@@ -23,7 +23,6 @@ const nextConfig = {
     },
   },
   transpilePackages: ["jose"],
-  serverExternalPackages: ["@duckdb/node-api"],
   async headers() {
     // Not content-hashed, and Vercel's default re-validates them on every render.
     const cacheControl = {
