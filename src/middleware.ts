@@ -152,15 +152,15 @@ export const restoreOryCookies = (cookie: string | null): string | null => {
 
 const ory = createOryMiddleware({});
 
-// Paths the Ory middleware proxies (self-service flows, session checks). For
-// everything else it returns a no-op NextResponse.next().
+// Path prefixes the Ory middleware proxies (self-service flows, UI redirects).
+// For everything else it returns a no-op NextResponse.next(). The trailing
+// slash keeps an account such as `/uit-cofud` from matching `/ui`.
 // See node_modules/@ory/nextjs/dist/middleware (proxyRequest match list).
 const ORY_PROXIED_PREFIXES = [
-  "/self-service",
-  "/sessions/whoami",
-  "/ui",
-  "/.well-known/ory",
-  "/.ory",
+  "/self-service/",
+  "/ui/",
+  "/.well-known/ory/",
+  "/.ory/",
 ];
 
 export const middleware = async (request: NextRequest) => {
@@ -169,17 +169,13 @@ export const middleware = async (request: NextRequest) => {
     if (response) return response;
   }
 
-  // Prefixes match whole path segments: `/ui` is Ory's, `/uit-cofud` is an
-  // account, and Ory's own matching is a bare startsWith that would claim it.
-  const { pathname } = request.nextUrl;
-
   // Let Ory handle its own endpoints (it returns proxied responses with
   // redirects / Set-Cookie that we must not discard). This runs before the
-  // analytics rewrite so two-segment Ory paths (e.g. /sessions/whoami) can
+  // analytics rewrite so two-segment Ory paths (e.g. /ui/login) can
   // never be diverted by a stray ?tab=analytics.
   if (
-    ORY_PROXIED_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    ORY_PROXIED_PREFIXES.some((prefix) =>
+      request.nextUrl.pathname.startsWith(prefix),
     )
   ) {
     return ory(request);

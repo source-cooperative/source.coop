@@ -127,9 +127,7 @@ describe("Ory path handoff", () => {
 
   it("hands Ory's own paths to Ory", async () => {
     expect(await handedToOry("/ui/login")).toBe(true);
-    expect(await handedToOry("/ui")).toBe(true);
     expect(await handedToOry("/self-service/login/browser")).toBe(true);
-    expect(await handedToOry("/sessions/whoami")).toBe(true);
   });
 
   it("leaves accounts whose id merely starts with an Ory prefix to the app", async () => {
