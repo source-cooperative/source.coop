@@ -6,9 +6,15 @@ import { NextRequest } from "next/server";
 import {
   handleCaseRedirect,
   config,
+  middleware,
   handleProductAnalyticsTab,
   restoreOryCookies,
 } from "./middleware";
+
+const mockOry = jest.fn();
+jest.mock("@ory/nextjs/middleware", () => ({
+  createOryMiddleware: () => (...args: unknown[]) => mockOry(...args),
+}));
 
 const rewriteTarget = (url: string): string | null =>
   handleProductAnalyticsTab(new NextRequest(url))?.headers.get(
@@ -106,5 +112,25 @@ describe("middleware matcher", () => {
 
   it("still runs for accounts whose id starts with an excluded prefix", () => {
     expect(matches("/imgur/Data")).toBe(true);
+  });
+});
+
+describe("Ory path handoff", () => {
+  const handedToOry = async (path: string) => {
+    mockOry.mockClear();
+    await middleware(new NextRequest(`https://source.coop${path}`));
+    return mockOry.mock.calls.length > 0;
+  };
+
+  it("hands Ory's own paths to Ory", async () => {
+    expect(await handedToOry("/ui/login")).toBe(true);
+    expect(await handedToOry("/ui")).toBe(true);
+    expect(await handedToOry("/self-service/login/browser")).toBe(true);
+    expect(await handedToOry("/sessions/whoami")).toBe(true);
+  });
+
+  it("leaves accounts whose id merely starts with an Ory prefix to the app", async () => {
+    expect(await handedToOry("/uit-cofud")).toBe(false);
+    expect(await handedToOry("/uiuc/data")).toBe(false);
   });
 });
