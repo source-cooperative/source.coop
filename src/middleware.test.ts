@@ -13,7 +13,10 @@ import {
 
 const mockOry = jest.fn();
 jest.mock("@ory/nextjs/middleware", () => ({
-  createOryMiddleware: () => (...args: unknown[]) => mockOry(...args),
+  createOryMiddleware:
+    () =>
+    (...args: unknown[]) =>
+      mockOry(...args),
 }));
 
 const rewriteTarget = (url: string): string | null =>

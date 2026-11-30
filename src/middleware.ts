@@ -169,13 +169,17 @@ export const middleware = async (request: NextRequest) => {
     if (response) return response;
   }
 
+  // Prefixes match whole path segments: `/ui` is Ory's, `/uit-cofud` is an
+  // account, and Ory's own matching is a bare startsWith that would claim it.
+  const { pathname } = request.nextUrl;
+
   // Let Ory handle its own endpoints (it returns proxied responses with
   // redirects / Set-Cookie that we must not discard). This runs before the
   // analytics rewrite so two-segment Ory paths (e.g. /sessions/whoami) can
   // never be diverted by a stray ?tab=analytics.
   if (
-    ORY_PROXIED_PREFIXES.some((prefix) =>
-      request.nextUrl.pathname.startsWith(prefix),
+    ORY_PROXIED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     )
   ) {
     return ory(request);
