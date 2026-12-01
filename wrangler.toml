@@ -1,7 +1,7 @@
 name = "source-coop"
 main = ".open-next/worker.js"
 compatibility_date = "2025-09-01"
-compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public", "enable_nodejs_fs_module"]
 
 # Runtime vars and secrets are set on each Worker in the dashboard (or with
 # `wrangler secret put`); keep_vars stops a deploy from wiping the vars.
