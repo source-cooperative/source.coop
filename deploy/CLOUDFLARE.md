@@ -56,16 +56,58 @@ Dashboard → Workers & Pages → create the Worker from the GitHub repo
 | --- | --- | --- |
 | Production branch | `main` (set it to the branch under test to trial one) | `main` |
 | Build command | `npx opennextjs-cloudflare build` | same |
-| Deploy command | `npx opennextjs-cloudflare deploy --env cf` | `... deploy --env staging` |
+| Deploy command | `npx wrangler d1 migrations apply CATALOG_DB --env cf --remote && npx opennextjs-cloudflare deploy --env cf` | same with `--env staging` |
 | Preview builds | on | off, until cutover |
 | Preview command | `npx opennextjs-cloudflare upload --env cf` | |
 
 Build variables and secrets (build-only, not visible at runtime): the
 `NEXT_PUBLIC_*` values, which Next inlines at build time, `ASSETS_BUCKET`,
 `ASSETS_DOMAIN`, `AWS_REGION`, `STAGE`, and `AWS_ACCESS_KEY_ID` /
-`AWS_SECRET_ACCESS_KEY` (Next prerenders the landing page against DynamoDB
-during the build). Workers Builds reads the Wrangler version from
-`package.json`, and Wrangler needs Node 22.12 or later (`.nvmrc`).
+`AWS_SECRET_ACCESS_KEY`. The landing page and feed render per request, so the
+build reads no database; the AWS pair is kept in case a prerendered page needs
+it again. Workers Builds reads the Wrangler version from `package.json`, and
+Wrangler needs Node 22.12 or later (`.nvmrc`). The deploy command migrates the
+catalog database first, so the build token needs **D1 Edit**; if the default
+token lacks it, create one and set it as `CLOUDFLARE_API_TOKEN`.
+
+## Catalog database
+
+Products, tags and what is observed about them live in a D1 database bound as
+`CATALOG_DB` (`wrangler.toml`; schema in `db/d1/migrations`). Each environment
+has its own, named `source-coop-<env>-catalog`, and the top-level
+`source-coop-catalog` is what local runs use. Per environment, once:
+
+1. `npx wrangler d1 create source-coop-<env>-catalog`, and put the printed
+   `database_id` in that environment's `d1_databases` entry in `wrangler.toml`.
+   (Left out, Wrangler tries to create the database on deploy, which needs the
+   same D1 Edit permission.)
+2. The deploy command applies pending migrations
+   (`wrangler d1 migrations apply CATALOG_DB --env <env> --remote`). Run it by
+   hand first to see the result before anything serves from it.
+3. Load the data from DynamoDB, which has been the source until now:
+
+   ```sh
+   RESET=1 npx tsx scripts/export-catalog.ts <stage> > catalog.sql   # prod is us-west-2
+   npx wrangler d1 execute CATALOG_DB --env <env> --remote --file catalog.sql
+   ```
+
+   The export is read-only, and the load replaces the catalog tables, so it is
+   safe to repeat until cutover. A tag some product carries that the tags table
+   lacks is added as a pending suggestion; the script names them.
+
+A new migration is a new numbered file in `db/d1/migrations`; never edit one
+that has been applied. Previews built from other branches (`upload`) use their
+Worker's database and don't migrate it, so a PR that changes the schema needs
+the migration applied by hand before its preview works.
+
+Locally, `npm run init-local` migrates and seeds wrangler's local copy
+(`.wrangler/state`), which `next dev` binds through `next.config.js`. To
+migrate without reseeding: `npx wrangler d1 migrations apply CATALOG_DB --local`.
+
+Time Travel restores the database to any minute of the last 30 days
+(`wrangler d1 time-travel restore`), which is the rollback for a bad load.
+Reads go to the primary; read replicas through the Sessions API (see the ADR)
+are not used yet.
 
 Storybook (`source-coop-ui`): build command `npm run build-storybook`, deploy
 command `npx wrangler deploy -c wrangler.storybook.toml`, preview command
