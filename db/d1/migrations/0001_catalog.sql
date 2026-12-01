@@ -2,59 +2,78 @@
 -- Search" (docs.source.coop#51). D1 enforces foreign keys by default; the
 -- tests turn them on explicitly because plain SQLite does not.
 --
--- Not here yet, because the ADR leaves them open: product_mirrors,
--- product_providers, and the FTS5/R*Tree search indexes.
+-- Not here yet, because the ADR leaves them open: product_providers and the
+-- FTS5/R*Tree search indexes.
 
 CREATE TABLE products (
-  id          TEXT PRIMARY KEY,           -- 'account_id/product_id'
-  account_id  TEXT NOT NULL,
-  product_id  TEXT NOT NULL,
-  title       TEXT NOT NULL,
-  description TEXT NOT NULL DEFAULT '',
-  license     TEXT,                       -- SPDX id
-  doi         TEXT CHECK (doi IS NULL OR doi GLOB '10.*/*'),
-  visibility  TEXT NOT NULL CHECK (visibility IN ('public', 'unlisted', 'restricted')),
-  disabled    INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
-  featured    INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0, 1)),
-  version     INTEGER NOT NULL DEFAULT 1, -- optimistic concurrency
-  created_at  TEXT NOT NULL,
-  updated_at  TEXT NOT NULL,
+  id             TEXT PRIMARY KEY,           -- 'account_id/product_id'
+  account_id     TEXT NOT NULL,
+  product_id     TEXT NOT NULL,
+  title          TEXT NOT NULL,
+  description    TEXT NOT NULL DEFAULT '',
+  license        TEXT,                       -- SPDX id
+  doi            TEXT CHECK (doi IS NULL OR doi GLOB '10.*/*'),
+  visibility     TEXT NOT NULL CHECK (visibility IN ('public', 'unlisted', 'restricted')),
+  disabled       INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+  featured       INTEGER NOT NULL DEFAULT 0, -- sort weight; 0 is not featured
+  primary_mirror TEXT,                       -- product_mirrors.mirror_key
+  version        INTEGER NOT NULL DEFAULT 1, -- optimistic concurrency
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL,
   CHECK (id = account_id || '/' || product_id),
   UNIQUE (account_id, product_id)
 );
+CREATE INDEX products_listing ON products (visibility, featured DESC, id);
+
+-- Where a product's objects live. `mirror_key` is the key the app has always
+-- used (a connection id, or a region name on legacy mirrors).
+CREATE TABLE product_mirrors (
+  product_id    TEXT NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+  mirror_key    TEXT NOT NULL,
+  connection_id TEXT NOT NULL,
+  prefix        TEXT NOT NULL,
+  is_primary    INTEGER NOT NULL CHECK (is_primary IN (0, 1)),
+  PRIMARY KEY (product_id, mirror_key)
+);
+CREATE INDEX product_mirrors_connection ON product_mirrors (connection_id);
 
 -- The controlled vocabulary ("tags" in the app, "keywords" in STAC).
+-- `status` is the one the database acts on; `outcome` keeps the app's finer
+-- record of what a review decided (a seeded tag has none).
+--   permitted  listed for everyone to pick
+--   suggested  awaiting an admin; a product may already carry it
+--   merged / rejected  decided against; kept, with what the decision changed,
+--                      so it can be undone
 CREATE TABLE keywords (
   term         TEXT PRIMARY KEY,
-  description  TEXT,
-  status       TEXT NOT NULL CHECK (status IN ('permitted', 'suggested')),
+  category     TEXT,
+  status       TEXT NOT NULL CHECK (status IN ('permitted', 'suggested', 'merged', 'rejected')),
+  outcome      TEXT CHECK (outcome IN ('approved', 'merged', 'rejected')),
   suggested_by TEXT,
-  promoted_by  TEXT,
-  promoted_at  TEXT
+  suggested_at TEXT,
+  reviewed_by  TEXT,
+  reviewed_at  TEXT,
+  merged_into  TEXT CHECK (merged_into IS NULL OR json_valid(merged_into)),
+  changed      TEXT CHECK (changed IS NULL OR json_valid(changed)),
+  previous     TEXT CHECK (previous IS NULL OR json_valid(previous))
 );
 
 CREATE TABLE product_keywords (
   product_id TEXT NOT NULL REFERENCES products (id) ON DELETE CASCADE,
   term       TEXT NOT NULL REFERENCES keywords (term),
+  position   INTEGER NOT NULL DEFAULT 0,    -- the order the maintainer gave
   PRIMARY KEY (product_id, term)
 );
+CREATE INDEX product_keywords_term ON product_keywords (term);
 
--- The foreign key blocks unknown terms; this blocks terms nobody has
--- promoted yet.
-CREATE TRIGGER product_keywords_permitted
+-- The foreign key blocks unknown terms; this blocks terms an admin turned
+-- down. Removing such a term from the products that carry it is the review
+-- decision's own writes, in the same transaction.
+CREATE TRIGGER product_keywords_usable
 BEFORE INSERT ON product_keywords
-WHEN (SELECT status FROM keywords WHERE term = NEW.term) <> 'permitted'
+WHEN (SELECT status FROM keywords WHERE term = NEW.term) IN ('merged', 'rejected')
 BEGIN
-  SELECT RAISE(ABORT, 'keyword is not permitted');
-END;
-
--- Demoting or renaming a term must not strand products that already use it.
-CREATE TRIGGER keywords_stay_permitted
-BEFORE UPDATE OF status, term ON keywords
-WHEN EXISTS (SELECT 1 FROM product_keywords WHERE term = OLD.term)
- AND (NEW.status <> 'permitted' OR NEW.term <> OLD.term)
-BEGIN
-  SELECT RAISE(ABORT, 'keyword is in use');
+  SELECT RAISE(ABORT, 'keyword is not usable');
 END;
 
 CREATE TABLE suggestions (
@@ -126,3 +145,8 @@ CREATE TRIGGER product_events_no_update BEFORE UPDATE ON product_events
 BEGIN SELECT RAISE(ABORT, 'product_events is append-only'); END;
 CREATE TRIGGER product_events_no_delete BEFORE DELETE ON product_events
 BEGIN SELECT RAISE(ABORT, 'product_events is append-only'); END;
+
+-- Lets a batch of writes undo itself: each guarded write is followed by an
+-- insert here that violates NOT NULL when the write did not change exactly one
+-- row, which aborts the whole batch. Rows only exist inside a batch.
+CREATE TABLE txn_guard (ok INTEGER NOT NULL);
