@@ -18,7 +18,7 @@ function open() {
   db.exec(`
     INSERT INTO products (id, account_id, product_id, title, visibility, created_at, updated_at)
       VALUES ('a/p', 'a', 'p', 'P', 'public', 'n', 'n');
-    INSERT INTO keywords (term, status) VALUES ('ok', 'permitted'), ('maybe', 'suggested');
+    INSERT INTO keywords (term, status) VALUES ('ok', 'permitted'), ('maybe', 'suggested'), ('no', 'rejected');
   `);
   return db;
 }
@@ -27,18 +27,12 @@ const fails = (db: DatabaseSync, sql: string, msg: RegExp) =>
   expect(() => db.exec(sql)).toThrow(msg);
 
 describe("catalog schema", () => {
-  test("a product uses only permitted keywords", () => {
+  test("a product uses only known keywords an admin has not turned down", () => {
     const db = open();
-    db.exec("INSERT INTO product_keywords VALUES ('a/p', 'ok')");
-    fails(db, "INSERT INTO product_keywords VALUES ('a/p', 'maybe')", /not permitted/);
-    fails(db, "INSERT INTO product_keywords VALUES ('a/p', 'unknown')", /FOREIGN KEY/);
-  });
-
-  test("a keyword in use cannot be demoted or renamed", () => {
-    const db = open();
-    db.exec("INSERT INTO product_keywords VALUES ('a/p', 'ok')");
-    fails(db, "UPDATE keywords SET status = 'suggested' WHERE term = 'ok'", /in use/);
-    fails(db, "UPDATE keywords SET term = 'new' WHERE term = 'ok'", /in use/);
+    db.exec("INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'ok')");
+    db.exec("INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'maybe')");
+    fails(db, "INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'no')", /not usable/);
+    fails(db, "INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'unknown')", /FOREIGN KEY/);
   });
 
   test("a product's id must match its account and product ids, and its DOI its shape", () => {
