@@ -66,15 +66,10 @@ CREATE TABLE product_keywords (
 );
 CREATE INDEX product_keywords_term ON product_keywords (term);
 
--- The foreign key blocks unknown terms; this blocks terms an admin turned
--- down. Removing such a term from the products that carry it is the review
--- decision's own writes, in the same transaction.
-CREATE TRIGGER product_keywords_usable
-BEFORE INSERT ON product_keywords
-WHEN (SELECT status FROM keywords WHERE term = NEW.term) IN ('merged', 'rejected')
-BEGIN
-  SELECT RAISE(ABORT, 'keyword is not usable');
-END;
+-- The foreign key blocks unknown terms. A term an admin turned down is kept
+-- on record, and undoing that decision puts it back on products before the
+-- term itself is reopened, so the database can't also refuse such terms; the
+-- app checks that a tag is usable before a product takes it.
 
 CREATE TABLE suggestions (
   id           TEXT PRIMARY KEY,
