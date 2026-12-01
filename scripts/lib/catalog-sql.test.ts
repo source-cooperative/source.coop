@@ -70,6 +70,19 @@ test("adds a tag the list lacks as a suggestion, so an admin sees it", async () 
   });
 });
 
+test.each([
+  ["https://doi.org/10.34911/rdnt.8snx6c", "10.34911/rdnt.8snx6c"],
+  ["http://dx.doi.org/10.1234/x", "10.1234/x"],
+  ["doi: 10.1234/x", "10.1234/x"],
+  ["10.1234/x", "10.1234/x"],
+])("stores the DOI %s bare", async (stored, bare) => {
+  const sqlite = migratedSqlite();
+  setCatalogDb(asD1(sqlite));
+  const p = product("p1", []);
+  sqlite.exec(catalogSql({ products: [{ ...p, metadata: { ...p.metadata, doi: stored } }], tags }).sql);
+  expect((await productsTable.listByAccount("o'brien")).products[0].metadata.doi).toBe(bare);
+});
+
 test("with reset, replaces what the catalog held", async () => {
   const sqlite = migratedSqlite();
   setCatalogDb(asD1(sqlite));

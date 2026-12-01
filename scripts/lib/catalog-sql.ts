@@ -11,6 +11,14 @@ const q = (v: unknown): string =>
         ? (v ? "1" : "0")
         : `'${String(v).replace(/'/g, "''")}'`;
 
+/**
+ * A DOI as the app stores it, bare (`10.1234/x`). Some stored ones carry the
+ * resolver's prefix (`https://doi.org/10.1234/x`), which the app would add a
+ * second time when rendering a link.
+ */
+const bareDoi = (doi: string | undefined) =>
+  doi?.trim().replace(/^(?:https?:\/\/)?(?:dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+
 const json = (v: unknown) => (v === undefined ? "NULL" : q(JSON.stringify(v)));
 
 const insert = (table: string, row: Record<string, string>) =>
@@ -78,7 +86,7 @@ export function catalogSql(
         product_id: q(p.product_id),
         title: q(p.title),
         description: q(p.description ?? ""),
-        doi: q(p.metadata?.doi),
+        doi: q(bareDoi(p.metadata?.doi)),
         visibility: q(p.visibility),
         disabled: q(!!p.disabled),
         featured: q(p.featured ?? 0),
