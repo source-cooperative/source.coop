@@ -10,7 +10,7 @@ import {
   type Tag,
   type TagChange,
 } from "@/lib/clients/database";
-import { MAX_TRANSACTION_ITEMS, type TransactItem } from "@/lib/clients/database/base";
+import { MAX_WRITES, type Write } from "@/lib/clients/d1";
 import { adminTagsUrl } from "@/lib/urls";
 import { canonTag } from "@/lib/tags/canon";
 import { TAG_CATEGORY_IDS } from "@/lib/tags/categories";
@@ -306,17 +306,17 @@ export async function updateTag(
 }
 
 /**
- * Applies writes in order, in as few transactions as DynamoDB allows, each
- * all or nothing. Answers how many had been written when one was refused, a
- * condition having failed or another write having raced it, or undefined
- * when every one was. Callers order the writes so that whatever repairs the
- * products is recorded before any product changes.
+ * Applies writes in order, in as few transactions as D1 allows, each all or
+ * nothing. Answers how many had been written when one was refused, a
+ * condition having failed, or undefined when every one was. Callers order the
+ * writes so that whatever repairs the products is recorded before any product
+ * changes.
  */
-async function commit(items: TransactItem[]): Promise<number | undefined> {
+async function commit(items: Write[]): Promise<number | undefined> {
   // ponytail: past one transaction the whole isn't atomic, only each batch;
   // a tag on 100+ products is rare, and a refused batch is reported.
-  for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
-    if (!(await tagsTable.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) return i;
+  for (let i = 0; i < items.length; i += MAX_WRITES) {
+    if (!(await tagsTable.transact(items.slice(i, i + MAX_WRITES)))) return i;
   }
 }
 

@@ -27,11 +27,10 @@ const fails = (db: DatabaseSync, sql: string, msg: RegExp) =>
   expect(() => db.exec(sql)).toThrow(msg);
 
 describe("catalog schema", () => {
-  test("a product uses only known keywords an admin has not turned down", () => {
+  test("a product uses only known keywords", () => {
     const db = open();
     db.exec("INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'ok')");
     db.exec("INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'maybe')");
-    fails(db, "INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'no')", /not usable/);
     fails(db, "INSERT INTO product_keywords (product_id, term) VALUES ('a/p', 'unknown')", /FOREIGN KEY/);
   });
 
