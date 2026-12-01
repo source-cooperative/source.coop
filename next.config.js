@@ -1,3 +1,9 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+// Under `next dev`, gives getCloudflareContext() the bindings in wrangler.toml
+// (the catalog's D1, persisted in .wrangler/state). It does nothing elsewhere.
+initOpenNextCloudflareForDev();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,

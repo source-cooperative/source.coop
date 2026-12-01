@@ -7,6 +7,7 @@ import "@testing-library/jest-dom";
 // The package is untransformed ESM. Tests that reach the catalog database use
 // setCatalogDb (src/lib/clients/__test-helpers__/d1.ts) and never get here.
 jest.mock("@opennextjs/cloudflare", () => ({
+  initOpenNextCloudflareForDev: () => {},
   getCloudflareContext: () => {
     throw new Error("No Cloudflare context in tests; use useTestCatalog()");
   },

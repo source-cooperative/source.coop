@@ -5,16 +5,18 @@ import { setCatalogDb, type D1Like, type D1Statement } from "../d1";
 
 const MIGRATIONS = join(process.cwd(), "db/d1/migrations");
 
-/**
- * A migrated in-memory SQLite behind the `D1Like` interface, with foreign
- * keys on as they are in D1. Batches run in a transaction, as D1's do.
- */
-export function createTestDb(): D1Like {
+/** An in-memory SQLite with every migration applied and foreign keys on, as in D1. */
+export function migratedSqlite(): DatabaseSync {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
   for (const f of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     sqlite.exec(readFileSync(join(MIGRATIONS, f), "utf8"));
   }
+  return sqlite;
+}
+
+/** `sqlite` behind the `D1Like` interface. Batches run in a transaction, as D1's do. */
+export function asD1(sqlite: DatabaseSync): D1Like {
   const statement = (sql: string, params: unknown[] = []): D1Statement & { sql: string; params: unknown[] } => ({
     sql,
     params,
@@ -40,6 +42,8 @@ export function createTestDb(): D1Like {
     },
   };
 }
+
+export const createTestDb = (): D1Like => asD1(migratedSqlite());
 
 /** A fresh catalog database for the current test. */
 export function useTestCatalog(): D1Like {

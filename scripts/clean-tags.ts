@@ -2,6 +2,11 @@
 /**
  * Clean the free-text tags products carry and build the tag corpus from them.
  *
+ * NOTE: this reads and writes the DynamoDB products and tags tables, which the
+ * app no longer uses (they live in the catalog D1 database). Previewing from
+ * DynamoDB or `--counts` still works; APPLY=1 would write to tables nothing
+ * reads. Port it to D1 before applying again.
+ *
  * Each tag is lowercased, stripped of `#`, split if it holds several tags, its
  * spaces turned into hyphens (`new zealand` is `new-zealand`), and mapped
  * through ALIASES to its canonical form (or dropped). A canonical tag

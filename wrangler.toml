@@ -19,6 +19,16 @@ binding = "IMAGES"
 [observability]
 enabled = true
 
+# The catalog: products, tags and what is observed about them. One database per
+# environment, never shared with another's data or with OpenNext's caches. The
+# top-level one is what `next dev` and `npm run cf:preview` use, locally.
+# `database_id` is left out until each is created (`wrangler d1 create`); see
+# "Catalog database" in deploy/CLOUDFLARE.md.
+[[d1_databases]]
+binding = "CATALOG_DB"
+database_name = "source-coop-catalog"
+migrations_dir = "db/d1/migrations"
+
 # Trial deployment at cf.source.coop, beside the live site.
 [env.cf]
 name = "source-coop-cf"
@@ -28,6 +38,7 @@ routes = [{ pattern = "cf.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-cf" }]
 
@@ -39,6 +50,7 @@ routes = [{ pattern = "staging.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-staging-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-staging-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-staging" }]
 
@@ -49,5 +61,6 @@ routes = [{ pattern = "source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-production-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-production-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-production" }]
