@@ -38,7 +38,7 @@ routes = [{ pattern = "cf.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
-d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalog", migrations_dir = "db/d1/migrations" }]
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalog", database_id = "2192bca8-ff56-4b7b-9168-45f25dc9a136", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-cf" }]
 
