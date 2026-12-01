@@ -29,12 +29,15 @@ binding = "CATALOG_DB"
 database_name = "source-coop-catalog"
 migrations_dir = "db/d1/migrations"
 
-# Trial deployment at cf.source.coop, beside the live site.
+# Trial deployment, beside the live site.
 [env.cf]
 name = "source-coop-cf"
 keep_vars = true
 preview_urls = true
-routes = [{ pattern = "cf.source.coop", custom_domain = true }]
+# source.coop's DNS is in Route 53, not Cloudflare, so a custom domain can't be
+# attached to this Worker (deploy fails with "Can't infer zone", code 10082).
+# The trial is served from its workers.dev URL until the DNS question is settled.
+workers_dev = true
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
