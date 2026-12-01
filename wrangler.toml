@@ -58,6 +58,8 @@ NEXT_PUBLIC_S3_ENDPOINT = "https://data.staging.source.coop"
 NEXT_PUBLIC_LOCATION_WS_URL = "wss://logs.staging.source.coop/ws"
 ASSETS_BUCKET = "assets.staging.source.coop"
 ASSETS_DOMAIN = "assets.staging.source.coop"
+ORY_OAUTH2_CLIENT_ID = "1123dfa8-469f-44fe-b9f4-9b76f06fd325"
+CF_ANALYTICS_DATASET = "source_data_proxy_production"
 
 [env.staging]
 name = "source-coop-staging"
