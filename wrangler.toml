@@ -45,6 +45,20 @@ d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalo
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-cf" }]
 
+# The trial runs against the dev stage and its staging services. These are the
+# non-secret values staging.source.coop already serves to every visitor (the
+# NEXT_PUBLIC_* ones are inlined into its JavaScript); secrets are set with
+# `wrangler secret put --env cf`. The NEXT_PUBLIC_* values must also be build
+# variables, because Next inlines them at build time.
+[env.cf.vars]
+STAGE = "dev"
+AWS_REGION = "us-east-1"
+NEXT_PUBLIC_ORY_SDK_URL = "https://auth.staging.source.coop"
+NEXT_PUBLIC_S3_ENDPOINT = "https://data.staging.source.coop"
+NEXT_PUBLIC_LOCATION_WS_URL = "wss://logs.staging.source.coop/ws"
+ASSETS_BUCKET = "assets.staging.source.coop"
+ASSETS_DOMAIN = "assets.staging.source.coop"
+
 [env.staging]
 name = "source-coop-staging"
 keep_vars = true
