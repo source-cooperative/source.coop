@@ -116,15 +116,21 @@ const READS = new Set(["GET", "HEAD"]);
  * session that could POST here would be a cross-site request forgery
  * surface, which server actions are protected from by Next's Origin check
  * and route handlers are not.
+ *
+ * The catalog pipeline's session has no account, which operations written for
+ * people assume. A route says `pipeline: true` to let it through; everywhere
+ * else it is anonymous.
  */
 export function withApiSession<P = Record<string, never>>(
-  handler: (ctx: ApiContext<P>) => Promise<Response>
+  handler: (ctx: ApiContext<P>) => Promise<Response>,
+  { pipeline = false }: { pipeline?: boolean } = {}
 ) {
   return withProblems(async (request, { params }: { params: Promise<P> }) => {
-    const session =
+    let session =
       READS.has(request.method) || request.headers.has("Authorization")
         ? await getApiSession(request)
         : null;
+    if (session?.pipeline && !pipeline) session = null;
     const text = READS.has(request.method) ? "" : await request.text();
     let body: unknown;
     try {
