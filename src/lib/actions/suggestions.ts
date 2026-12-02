@@ -67,8 +67,48 @@ export async function decideSuggestion(
   const result = await run(formData, "Decided.", undefined, async () =>
     ops.decideSuggestion(await getPageSession(), account_id, product_id, field(formData, "suggestion_id"), {
       status: field(formData, "status"),
+      decision_note: field(formData, "decision_note") || undefined,
     })
   );
   if (result.success) revalidatePath(editProductSuggestionsUrl(account_id, product_id));
   return result;
+}
+
+/**
+ * Decides every suggestion ticked on the review page the same way. Each goes
+ * through its own transaction, so one that went out of date is left alone and
+ * named in the message while the others are applied.
+ */
+export async function decideSuggestions(
+  _prevState: FormState<unknown>,
+  formData: FormData
+): Promise<FormState<unknown>> {
+  const account_id = field(formData, "account_id");
+  const product_id = field(formData, "product_id");
+  const ids = formData.getAll("suggestion_id").map(String);
+  if (!ids.length) {
+    return { success: false, data: formData, message: "Tick the suggestions to decide first.", fieldErrors: {} };
+  }
+  const status = field(formData, "status");
+  const session = await getPageSession();
+  const failed: string[] = [];
+  for (const id of ids) {
+    try {
+      const r = await ops.decideSuggestion(session, account_id, product_id, id, { status });
+      if (!r.ok) failed.push(id);
+    } catch (error) {
+      LOGGER.error("Error with a product suggestion", { operation: "suggestions", error });
+      failed.push(id);
+    }
+  }
+  revalidatePath(editProductSuggestionsUrl(account_id, product_id));
+  const done = ids.length - failed.length;
+  return {
+    success: failed.length === 0,
+    data: formData,
+    message: failed.length
+      ? `${done} decided; ${failed.length} could not be (out of date or already decided). Reload to see them.`
+      : `${done} decided.`,
+    fieldErrors: {},
+  };
 }

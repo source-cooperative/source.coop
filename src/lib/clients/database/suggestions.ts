@@ -194,6 +194,15 @@ export class SuggestionsTable {
     return row?.n ?? 0;
   }
 
+  /** How many of a product's suggestions are waiting for a decision. */
+  async countWaiting(product_id: string): Promise<number> {
+    const row = await first<{ n: number }>(
+      `SELECT count(*) AS n FROM (${SELECT} WHERE s.product_id = ?) WHERE state = 'pending'`,
+      product_id
+    );
+    return row?.n ?? 0;
+  }
+
   /** Records a suggestion against the product as it is now. */
   async create(s: NewSuggestion): Promise<Suggestion> {
     const id = crypto.randomUUID();

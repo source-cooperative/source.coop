@@ -4,6 +4,8 @@ import { Box, Heading, Link as RadixLink, Text } from "@radix-ui/themes";
 import { LoginRequired } from "@/components/core";
 import { SuggestChangeForm } from "@/components/features/suggestions";
 import { getPageSession } from "@/lib";
+import { suggestionsTable } from "@/lib/clients/database";
+import { MAX_PENDING_PERSON } from "@/lib/operations/suggestions";
 import { productUrl } from "@/lib/urls";
 import { getAuthorizedProduct } from "../../[[...path]]/data";
 
@@ -24,7 +26,7 @@ export default async function SuggestChangePage({ params }: PageProps) {
   if (!session?.account) return <LoginRequired />;
 
   return (
-    <Box mt="4" maxWidth="600px">
+    <Box mt="4" maxWidth="720px">
       <Heading size="6" mb="2">
         Suggest a change to {product.title || product_id}
       </Heading>
@@ -34,7 +36,18 @@ export default async function SuggestChangePage({ params }: PageProps) {
           <Link href={productUrl(account_id, product_id)}>Back to the product</Link>
         </RadixLink>
       </Text>
-      <SuggestChangeForm account_id={account_id} product_id={product_id} />
+      <SuggestChangeForm
+        account_id={account_id}
+        product_id={product_id}
+        current={{
+          title: product.title,
+          description: product.description ?? "",
+          doi: product.metadata.doi ?? null,
+          tags: product.metadata.tags ?? [],
+        }}
+        waiting={await suggestionsTable.countPending(session.account.account_id, `${account_id}/${product_id}`)}
+        limit={MAX_PENDING_PERSON}
+      />
     </Box>
   );
 }

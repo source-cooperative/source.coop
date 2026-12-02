@@ -1,17 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PublicAccount } from "@/types";
-import { ObservationList, ProductHistory } from "./ProductHistory";
+import { HistoryFilter, ProductHistory } from "./ProductHistory";
 
 /**
- * What changed on a product, and what is known about its data.
+ * What changed on a product, newest first and grouped by day.
  *
- * **History** lists every change, newest first, with who made it and when. A
- * change that came from an accepted suggestion says so. The pipeline is named
- * as the pipeline, and a person's name opens their card on hover.
- *
- * **Observations** are facts a source recorded about the data itself, such as
- * an object count: the latest of each key, with who recorded it and how much
- * of the data it covers.
+ * Each change says who made it, when, and how: a change from an accepted
+ * suggestion says whose suggestion it was, and the pipeline is named as the
+ * pipeline. The change itself is drawn as a diff for text and as marked tags
+ * for a list. The chips above filter by attribute, and are links, so a
+ * filtered view can be shared.
  */
 const meta = {
   title: "Features/Suggestions/ProductHistory",
@@ -24,6 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 const accounts = {
   alice: { account_id: "alice", name: "Alice Arkham", type: "individual" },
+  bob: { account_id: "bob", name: "Bob Innsmouth", type: "individual" },
 } as unknown as Record<string, PublicAccount>;
 
 const event = (id: number, attribute: string, old_value: unknown, new_value: unknown, extra = {}) => ({
@@ -41,51 +40,24 @@ const event = (id: number, attribute: string, old_value: unknown, new_value: unk
 export const History: Story = {
   args: {
     accounts,
+    suggestedBy: { s1: "bob" },
     events: [
-      event(4, "tags", ["ocean"], ["ocean", "sea-ice"], { source: "accepted-suggestion", suggestion_id: "s1" }),
-      event(3, "title", "Sea Ice", "Sea Ice Extent", { actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline" }),
-      event(2, "visibility", "restricted", "public"),
-      event(1, "title", null, "Sea Ice"),
+      event(5, "title", "Sea Ice", "Sea Ice Extent, monthly", { source: "accepted-suggestion", suggestion_id: "s1" }),
+      event(4, "tags", ["ocean"], ["ocean", "sea-ice"], {
+        actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
+        at: "2026-11-03T06:05:00.000Z",
+      }),
+      event(3, "doi", null, "10.5067/NSIDC-0051", { at: "2026-11-02T16:20:00.000Z" }),
+      event(2, "visibility", "restricted", "public", { at: "2026-11-02T10:00:00.000Z" }),
+      event(1, "title", null, "Sea Ice", { at: "2026-10-12T08:00:00.000Z" }),
     ],
   },
 };
 
 export const NoHistory: Story = { args: { accounts, events: [] } };
 
-export const Observations: Story = {
+/** The attribute chips; the current one is filled. */
+export const Filter: Story = {
   args: { accounts, events: [] },
-  render: () => (
-    <ObservationList
-      accounts={accounts}
-      observations={[
-        {
-          id: 2,
-          key: "object_count",
-          value: 1280,
-          source: "s3-inventory",
-          scope: "",
-          coverage: "complete",
-          evidence: "inventory 2026-11-01",
-          observed_at: "2026-11-01T00:00:00.000Z",
-          created_by: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
-        },
-        {
-          id: 1,
-          key: "bbox",
-          value: [-180, -90, 180, -50],
-          source: "probe",
-          scope: "",
-          coverage: "sampled",
-          evidence: null,
-          observed_at: "2026-10-20T12:00:00.000Z",
-          created_by: "alice",
-        },
-      ]}
-    />
-  ),
-};
-
-export const NoObservations: Story = {
-  args: { accounts, events: [] },
-  render: () => <ObservationList accounts={accounts} observations={[]} />,
+  render: () => <HistoryFilter current="tags" href={(a) => (a ? `?attribute=${a}` : "?")} />,
 };
