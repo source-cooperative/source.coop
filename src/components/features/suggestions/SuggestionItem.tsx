@@ -146,11 +146,11 @@ export function SuggestionItem({
         {stale && (
           <Text color="gray">
             This {ATTRIBUTE[s.attribute]?.toLowerCase()} changed after it was
-            suggested, so accepting it would overwrite that edit. What was asked
-            for:
+            suggested, so accepting it would overwrite that change. What it is
+            now, against what was asked for:
           </Text>
         )}
-        <Change suggestion={s} current={stale ? undefined : current} />
+        <Change suggestion={s} current={current} />
         {/* The reasoning is the suggester's own words, so it is set as a quotation they are credited for. */}
         <blockquote
           style={{

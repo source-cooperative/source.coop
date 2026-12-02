@@ -2,7 +2,8 @@ import type { Product } from "@/types";
 import { all, batch, first, transact, type Stmt, type Write } from "../d1";
 import { recordEvent, type Audit } from "./product-events";
 
-export type SuggestionAttribute = "title" | "description" | "doi" | "keywords" | "providers" | "license";
+export type SuggestionAttribute =
+  "title" | "description" | "doi" | "keywords" | "providers" | "license";
 export type SuggestionOp = "replace" | "append" | "remove";
 /** `stale` is not stored: a pending suggestion is stale once its product has changed. */
 export type SuggestionState = "pending" | "accepted" | "rejected" | "stale";
@@ -22,28 +23,43 @@ export interface Suggestion {
   decided_by: string | null;
   decided_at: string | null;
   decision_note: string | null;
+  /**
+   * Whether an accepted suggestion can be undone: false once its title,
+   * description or DOI was changed after it was accepted, since undoing it
+   * would overwrite that change. True for everything else.
+   */
+  reconsiderable: boolean;
 }
 
 /** A suggestion as stored, with where it sits in the list. */
-interface Row extends Omit<Suggestion, "value" | "status"> {
+interface Row extends Omit<Suggestion, "value" | "status" | "reconsiderable"> {
   seq: number;
   value: string;
   /** What the suggestion is now, `stale` included. */
   state: SuggestionState;
+  reconsiderable: 0 | 1;
 }
 
 /**
  * The suggestions with their current state. A pending suggestion to replace a
  * title, description or DOI is stale once that field has changed since, since
  * accepting it would overwrite a change it never saw. A tag suggestion never
- * is: adding or removing one tag does not depend on the others.
+ * is: adding or removing one tag does not depend on the others. The
+ * suggestion's own events, its acceptance and any undoing of it, don't count.
  */
 const SELECT = `
   SELECT s.*, s.rowid AS seq,
     CASE WHEN s.status = 'pending' AND s.attribute <> 'keywords' AND EXISTS (
         SELECT 1 FROM product_events e
-        WHERE e.product_id = s.product_id AND e.attribute = s.attribute AND e.at >= s.created_at)
-      THEN 'stale' ELSE s.status END AS state
+        WHERE e.product_id = s.product_id AND e.attribute = s.attribute AND e.at >= s.created_at
+          AND e.suggestion_id IS NOT s.id)
+      THEN 'stale' ELSE s.status END AS state,
+    CASE WHEN s.status = 'accepted' AND s.attribute IN ('title', 'description', 'doi') AND EXISTS (
+        SELECT 1 FROM product_events e
+        WHERE e.product_id = s.product_id AND e.attribute = s.attribute
+          AND e.id > COALESCE((SELECT MAX(a.id) FROM product_events a
+                               WHERE a.suggestion_id = s.id AND a.source = 'accepted-suggestion'), 0))
+      THEN 0 ELSE 1 END AS reconsiderable
   FROM suggestions s JOIN products p ON p.id = s.product_id`;
 
 const toSuggestion = (r: Row): Suggestion => ({
@@ -59,6 +75,7 @@ const toSuggestion = (r: Row): Suggestion => ({
   decided_by: r.decided_by,
   decided_at: r.decided_at,
   decision_note: r.decision_note,
+  reconsiderable: !!r.reconsiderable,
 });
 
 export interface NewSuggestion {
@@ -74,7 +91,12 @@ export interface NewSuggestion {
 }
 
 /** The write that decides a pending suggestion; it changes nothing once decided. */
-const decide = (id: string, status: "accepted" | "rejected", by: string, note?: string): Stmt => ({
+const decide = (
+  id: string,
+  status: "accepted" | "rejected",
+  by: string,
+  note?: string,
+): Stmt => ({
   sql: `UPDATE suggestions SET status = ?, decided_by = ?, decided_at = ?, decision_note = ?
         WHERE id = ? AND status = 'pending'`,
   params: [status, by, new Date().toISOString(), note ?? null, id],
@@ -101,17 +123,27 @@ function apply(product: Product, s: Suggestion, audit: Audit): Write {
       : s.op === "append"
         ? [...new Set([...tags, s.value as string])]
         : tags.filter((t) => t !== s.value);
-  const from = column ? (column === "doi" ? product.metadata.doi ?? null : product[column]) : tags;
+  const from = column
+    ? column === "doi"
+      ? (product.metadata.doi ?? null)
+      : product[column]
+    : tags;
   return {
     guard: {
       sql: `UPDATE products SET ${column ? `${column} = ?,` : ""} updated_at = ?, version = version + 1
             WHERE id = ? ${
               column
                 ? `AND NOT EXISTS (SELECT 1 FROM product_events e WHERE e.product_id = products.id
-                     AND e.attribute = ? AND e.at >= (SELECT created_at FROM suggestions WHERE id = ?))`
+                     AND e.attribute = ? AND e.at >= (SELECT created_at FROM suggestions WHERE id = ?)
+                     AND e.suggestion_id IS NOT ?)`
                 : ""
             }`,
-      params: [...(column ? [next] : []), at, id, ...(column ? [s.attribute, s.id] : [])],
+      params: [
+        ...(column ? [next] : []),
+        at,
+        id,
+        ...(column ? [s.attribute, s.id, s.id] : []),
+      ],
     },
     then: [
       ...(column
@@ -124,8 +156,20 @@ function apply(product: Product, s: Suggestion, audit: Audit): Write {
                 params: [id, s.value, id],
               },
             ]
-          : [{ sql: "DELETE FROM product_keywords WHERE product_id = ? AND term = ?", params: [id, s.value] }]),
-      recordEvent(id, audit, s.attribute === "keywords" ? "tags" : s.attribute, from, column ? next : to, at),
+          : [
+              {
+                sql: "DELETE FROM product_keywords WHERE product_id = ? AND term = ?",
+                params: [id, s.value],
+              },
+            ]),
+      recordEvent(
+        id,
+        audit,
+        s.attribute === "keywords" ? "tags" : s.attribute,
+        from,
+        column ? next : to,
+        at,
+      ),
     ],
   };
 }
@@ -142,7 +186,12 @@ export class SuggestionsTable {
    */
   async list(
     product_id: string,
-    opts: { status?: SuggestionState; created_by?: string; limit: number; before?: number }
+    opts: {
+      status?: SuggestionState;
+      created_by?: string;
+      limit: number;
+      before?: number;
+    },
   ): Promise<{ items: Suggestion[]; last: number | null }> {
     const where = ["s.product_id = ?"];
     const params: unknown[] = [product_id];
@@ -159,10 +208,13 @@ export class SuggestionsTable {
        ORDER BY seq DESC LIMIT ?`,
       ...params,
       ...(opts.status ? [opts.status] : []),
-      opts.limit + 1
+      opts.limit + 1,
     );
     const page = rows.slice(0, opts.limit);
-    return { items: page.map(toSuggestion), last: rows.length > opts.limit ? page[page.length - 1].seq : null };
+    return {
+      items: page.map(toSuggestion),
+      last: rows.length > opts.limit ? page[page.length - 1].seq : null,
+    };
   }
 
   /**
@@ -172,7 +224,10 @@ export class SuggestionsTable {
    * what someone else suggested.
    */
   async findSame(
-    s: Pick<NewSuggestion, "product_id" | "attribute" | "op" | "value" | "input_hash" | "created_by">
+    s: Pick<
+      NewSuggestion,
+      "product_id" | "attribute" | "op" | "value" | "input_hash" | "created_by"
+    >,
   ): Promise<Suggestion | null> {
     const row = await first<Row>(
       `SELECT * FROM (${SELECT} WHERE s.product_id = ? AND s.attribute = ? AND s.op = ? AND s.created_by = ?)
@@ -183,7 +238,7 @@ export class SuggestionsTable {
       s.op,
       s.created_by,
       JSON.stringify(s.value),
-      s.input_hash ?? null
+      s.input_hash ?? null,
     );
     return row ? toSuggestion(row) : null;
   }
@@ -193,7 +248,7 @@ export class SuggestionsTable {
     const row = await first<{ n: number }>(
       `SELECT count(*) AS n FROM (${SELECT} WHERE s.created_by = ? AND s.product_id = ?) WHERE state = 'pending'`,
       created_by,
-      product_id
+      product_id,
     );
     return row?.n ?? 0;
   }
@@ -202,7 +257,7 @@ export class SuggestionsTable {
   async countWaiting(product_id: string): Promise<number> {
     const row = await first<{ n: number }>(
       `SELECT count(*) AS n FROM (${SELECT} WHERE s.product_id = ?) WHERE state = 'pending'`,
-      product_id
+      product_id,
     );
     return row?.n ?? 0;
   }
@@ -210,24 +265,26 @@ export class SuggestionsTable {
   /** Records a suggestion against the product as it is now. */
   async create(s: NewSuggestion): Promise<Suggestion> {
     const id = crypto.randomUUID();
-    await batch([{
-      sql: `INSERT INTO suggestions (id, product_id, account_id, attribute, op, value, reasoning, created_by,
+    await batch([
+      {
+        sql: `INSERT INTO suggestions (id, product_id, account_id, attribute, op, value, reasoning, created_by,
                                 created_at, base_version, input_hash)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT version FROM products WHERE id = ?), ?)`,
-      params: [
-        id,
-        s.product_id,
-        s.account_id,
-        s.attribute,
-        s.op,
-        JSON.stringify(s.value),
-        s.reasoning ?? null,
-        s.created_by,
-        new Date().toISOString(),
-        s.product_id,
-        s.input_hash ?? null,
-      ],
-    }]);
+        params: [
+          id,
+          s.product_id,
+          s.account_id,
+          s.attribute,
+          s.op,
+          JSON.stringify(s.value),
+          s.reasoning ?? null,
+          s.created_by,
+          new Date().toISOString(),
+          s.product_id,
+          s.input_hash ?? null,
+        ],
+      },
+    ]);
     return (await this.get(id))!;
   }
 
@@ -236,10 +293,90 @@ export class SuggestionsTable {
    * accepted, together or not at all. False, with nothing written, when it was
    * decided meanwhile or the product changed since it was suggested.
    */
-  async accept(s: Suggestion, product: Product, audit: Audit, note?: string): Promise<boolean> {
+  async accept(
+    s: Suggestion,
+    product: Product,
+    audit: Audit,
+    note?: string,
+  ): Promise<boolean> {
     return transact([
       { guard: decide(s.id, "accepted", audit.actor, note) },
-      apply(product, s, { ...audit, source: "accepted-suggestion", suggestion_id: s.id }),
+      apply(product, s, {
+        ...audit,
+        source: "accepted-suggestion",
+        suggestion_id: s.id,
+      }),
+    ]);
+  }
+
+  /**
+   * Undoes an accepted suggestion: the field goes back to what it was before,
+   * the suggestion goes back to waiting, and the product's history records it
+   * as an edit by `by`, together or not at all. False, with nothing written,
+   * when the field was changed since it was accepted or the suggestion was
+   * decided meanwhile.
+   */
+  async revert(s: Suggestion, product: Product, by: string): Promise<boolean> {
+    if (s.attribute === "providers" || s.attribute === "license") return false;
+    const accepted = await first<{ id: number; old_value: string | null }>(
+      `SELECT id, old_value FROM product_events WHERE suggestion_id = ? AND source = 'accepted-suggestion'
+       ORDER BY id DESC LIMIT 1`,
+      s.id,
+    );
+    if (!accepted) return false;
+    const id = s.product_id;
+    const at = new Date().toISOString();
+    const before =
+      accepted.old_value === null ? null : JSON.parse(accepted.old_value);
+    const audit: Audit = { actor: by, source: "user", suggestion_id: s.id };
+    const reopen: Stmt = {
+      sql: `UPDATE suggestions SET status = 'pending', decided_by = NULL, decided_at = NULL, decision_note = NULL
+            WHERE id = ? AND status = 'accepted'`,
+      params: [s.id],
+    };
+    if (s.attribute === "keywords") {
+      const tags = product.metadata.tags ?? [];
+      const adding = s.op === "remove"; // undoing a removal puts the tag back
+      const to = adding
+        ? [...new Set([...tags, s.value as string])]
+        : tags.filter((t) => t !== s.value);
+      return transact([
+        { guard: reopen },
+        {
+          guard: {
+            sql: "UPDATE products SET updated_at = ?, version = version + 1 WHERE id = ?",
+            params: [at, id],
+          },
+          then: [
+            adding
+              ? {
+                  sql: `INSERT OR IGNORE INTO product_keywords (product_id, term, position)
+                        VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM product_keywords WHERE product_id = ?))`,
+                  params: [id, s.value, id],
+                }
+              : {
+                  sql: "DELETE FROM product_keywords WHERE product_id = ? AND term = ?",
+                  params: [id, s.value],
+                },
+            recordEvent(id, audit, "tags", tags, to, at),
+          ],
+        },
+      ]);
+    }
+    const column = s.attribute;
+    const from =
+      column === "doi" ? (product.metadata.doi ?? null) : product[column];
+    return transact([
+      { guard: reopen },
+      {
+        guard: {
+          sql: `UPDATE products SET ${column} = ?, updated_at = ?, version = version + 1
+                WHERE id = ? AND NOT EXISTS (SELECT 1 FROM product_events e
+                                             WHERE e.product_id = products.id AND e.attribute = ? AND e.id > ?)`,
+          params: [before, at, id, column, accepted.id],
+        },
+        then: [recordEvent(id, audit, column, from, before, at)],
+      },
     ]);
   }
 

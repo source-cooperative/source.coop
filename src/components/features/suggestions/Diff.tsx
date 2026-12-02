@@ -3,7 +3,11 @@ import { wordDiff } from "./wordDiff";
 
 const style = {
   added: { background: "var(--green-4)", color: "var(--green-11)" },
-  removed: { background: "var(--red-4)", color: "var(--red-11)", textDecoration: "line-through" },
+  removed: {
+    background: "var(--red-4)",
+    color: "var(--red-11)",
+    textDecoration: "line-through",
+  },
   same: {},
 } as const;
 
@@ -21,10 +25,12 @@ export function Diff({ from, to }: { from: string; to: string }) {
           <span key={i}>{p.text}</span>
         ) : (
           <span key={i} style={style[p.kind]}>
-            <VisuallyHidden>{p.kind === "added" ? "added: " : "removed: "}</VisuallyHidden>
+            <VisuallyHidden>
+              {p.kind === "added" ? "added: " : "removed: "}
+            </VisuallyHidden>
             {p.text}
           </span>
-        )
+        ),
       )}
     </Text>
   );

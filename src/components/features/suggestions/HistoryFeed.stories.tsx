@@ -35,7 +35,7 @@ const entry = (
   field: string,
   old_value: unknown,
   new_value: unknown,
-  extra: Partial<HistoryEntry> = {}
+  extra: Partial<HistoryEntry> = {},
 ): HistoryEntry => ({
   kind,
   at: "2026-11-03T09:00:00.000Z",
@@ -58,26 +58,66 @@ const catalog = {
 const providers = [
   { name: "Province of British Columbia", roles: ["producer", "licensor"] },
   { name: "Anthony Lukach", roles: ["processor"] },
-  { name: "Source Cooperative", roles: ["host"], url: "https://source.coop/alukach/bc-open-data" },
+  {
+    name: "Source Cooperative",
+    roles: ["host"],
+    url: "https://source.coop/alukach/bc-open-data",
+  },
 ];
 
-const run = { actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline", source: "s3-inventory", coverage: "complete" as const };
+const run = {
+  actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
+  source: "s3-inventory",
+  coverage: "complete" as const,
+};
 
 export const History: Story = {
   args: {
     accounts,
     entries: [
-      entry("suggestion", "title", "BC", "British Columbia Open Data", { suggested_by: "bob", source: "accepted-suggestion" }),
-      entry("suggestion", "description", "Open data from BC.", "Open data from the Province of British Columbia.", { suggested_by: "bob" }),
-      entry("edit", "tags", ["ocean"], ["ocean", "sea-ice"], { at: "2026-11-02T16:20:00.000Z" }),
-      entry("observation", "object_count", 118, 124, { ...run, at: "2026-10-08T04:30:00.000Z" }),
-      entry("observation", "total_bytes", 1_700_000_000, 1_800_000_000, { ...run, at: "2026-10-08T04:30:00.000Z" }),
-      entry("observation", "ext_histogram", { pmtiles: 12, parquet: 12, json: 51 }, { pmtiles: 14, parquet: 14, json: 51 }, {
+      entry("suggestion", "title", "BC", "British Columbia Open Data", {
+        suggested_by: "bob",
+        source: "accepted-suggestion",
+      }),
+      entry(
+        "suggestion",
+        "description",
+        "Open data from BC.",
+        "Open data from the Province of British Columbia.",
+        { suggested_by: "bob" },
+      ),
+      entry("edit", "tags", ["ocean"], ["ocean", "sea-ice"], {
+        at: "2026-11-02T16:20:00.000Z",
+      }),
+      entry("observation", "object_count", 118, 124, {
         ...run,
         at: "2026-10-08T04:30:00.000Z",
       }),
-      entry("observation", "providers", null, providers, { ...catalog, at: "2026-10-08T04:12:00.000Z" }),
-      entry("observation", "bbox", null, [[-139.5189999, 45.1788168, -112.2320003, 60.7189389]], { ...catalog, at: "2026-10-08T04:12:00.000Z" }),
+      entry("observation", "total_bytes", 1_700_000_000, 1_800_000_000, {
+        ...run,
+        at: "2026-10-08T04:30:00.000Z",
+      }),
+      entry(
+        "observation",
+        "ext_histogram",
+        { pmtiles: 12, parquet: 12, json: 51 },
+        { pmtiles: 14, parquet: 14, json: 51 },
+        {
+          ...run,
+          at: "2026-10-08T04:30:00.000Z",
+        },
+      ),
+      entry("observation", "providers", null, providers, {
+        ...catalog,
+        at: "2026-10-08T04:12:00.000Z",
+      }),
+      entry(
+        "observation",
+        "bbox",
+        null,
+        [[-139.5189999, 45.1788168, -112.2320003, 60.7189389]],
+        { ...catalog, at: "2026-10-08T04:12:00.000Z" },
+      ),
     ],
   },
 };
@@ -97,5 +137,10 @@ export const NoHistory: Story = { args: { accounts, entries: [] } };
 /** The kind tabs; the current one is underlined. Each is a link, so a filtered view can be shared. */
 export const Filter: Story = {
   args: { accounts, entries: [] },
-  render: () => <HistoryFilter current="observation" href={(k) => (k ? `?kind=${k}` : "?")} />,
+  render: () => (
+    <HistoryFilter
+      current="observation"
+      href={(k) => (k ? `?kind=${k}` : "?")}
+    />
+  ),
 };

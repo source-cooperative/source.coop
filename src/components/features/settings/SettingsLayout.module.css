@@ -26,6 +26,9 @@
   padding-left: 2em;
   border-left: 1px solid var(--gray-6);
   width: 100%;
+  /* A flex child never shrinks below its longest unbroken line unless told it
+     may, so without this a page of no-wrap rows runs past the container. */
+  min-width: 0;
 }
 
 /* Mobile */

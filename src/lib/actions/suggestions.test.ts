@@ -9,6 +9,7 @@ jest.mock("../api/utils", () => ({ getPageSession: jest.fn(async () => ({ accoun
 jest.mock("@/lib/operations/suggestions", () => ({
   createSuggestion: jest.fn(),
   decideSuggestion: jest.fn(),
+  decideSuggestions: jest.fn(),
 }));
 
 const form = (fields: Record<string, string>) => {
@@ -78,21 +79,22 @@ describe("decideSuggestions", () => {
     return data;
   };
 
-  test("decides each one and names how many failed", async () => {
-    (ops.decideSuggestion as jest.Mock)
-      .mockResolvedValueOnce({ ok: true, value: {} })
-      .mockResolvedValueOnce({ ok: false, error: "conflict", message: "Changed" })
-      .mockResolvedValueOnce({ ok: true, value: {} });
-    const state = await decideSuggestions(idle, many(["a", "b", "c"]));
-    expect(ops.decideSuggestion).toHaveBeenCalledTimes(3);
-    expect(state.success).toBe(false);
-    expect(state.message).toMatch(/2 decided; 1 could not be/);
+  test("says how many were decided, and where the ones that went out of date went", async () => {
+    (ops.decideSuggestions as jest.Mock).mockResolvedValue({ ok: true, value: { decided: 4, out_of_date: 1, failed: 0 } });
+    const state = await decideSuggestions(idle, many(["a", "b", "c", "d", "e"]));
+    expect(ops.decideSuggestions).toHaveBeenCalledWith(expect.anything(), "alice", "p", ["a", "b", "c", "d", "e"], "accepted");
+    expect(state).toMatchObject({ success: true, message: "4 accepted. 1 went out of date and moved to Out of date below." });
     expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  test("says only the count when all went through", async () => {
+    (ops.decideSuggestions as jest.Mock).mockResolvedValue({ ok: true, value: { decided: 2, out_of_date: 0, failed: 0 } });
+    expect(await decideSuggestions(idle, many(["a", "b"], "rejected"))).toMatchObject({ success: true, message: "2 rejected." });
   });
 
   test("asks for a selection when nothing is ticked", async () => {
     expect(await decideSuggestions(idle, many([]))).toMatchObject({ success: false });
-    expect(ops.decideSuggestion).not.toHaveBeenCalled();
+    expect(ops.decideSuggestions).not.toHaveBeenCalled();
   });
 });
 

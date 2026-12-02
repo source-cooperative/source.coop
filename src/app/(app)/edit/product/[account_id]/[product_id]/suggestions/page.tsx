@@ -52,12 +52,15 @@ export default async function SuggestionsPage({ params }: PageProps) {
   const [pending, stale, accepted, rejected] = states.map((r) =>
     r.ok ? r.value.items : [],
   );
-  const waiting = [...pending, ...stale];
+  const waiting = pending;
   const decided = [...accepted, ...rejected]
     .sort((a, b) => (b.decided_at ?? "").localeCompare(a.decided_at ?? ""))
     .slice(0, 20);
   const accounts = await actorAccounts(
-    [...waiting, ...decided].flatMap((s) => [s.created_by, s.decided_by]),
+    [...waiting, ...decided, ...stale].flatMap((s) => [
+      s.created_by,
+      s.decided_by,
+    ]),
   );
   const current = (attribute: string) =>
     attribute === "title"
@@ -79,7 +82,7 @@ export default async function SuggestionsPage({ params }: PageProps) {
         accounts={accounts}
         hideReasoning={!!shared && s.reasoning === shared}
         select={
-          open && acceptable ? (
+          s.status === "pending" && acceptable ? (
             <SelectSuggestion
               id={s.id}
               label={`Select this ${s.attribute} suggestion`}
@@ -95,12 +98,13 @@ export default async function SuggestionsPage({ params }: PageProps) {
               stale={s.status === "stale"}
               acceptable={acceptable}
             />
-          ) : s.status === "rejected" ? (
+          ) : s.status === "rejected" || s.status === "accepted" ? (
             <DecideSuggestion
               account_id={account_id}
               product_id={product_id}
               suggestion_id={s.id}
-              rejected
+              decided={s.status}
+              reconsiderable={s.reconsiderable}
             />
           ) : undefined
         }
@@ -160,6 +164,19 @@ export default async function SuggestionsPage({ params }: PageProps) {
             Decided
           </Heading>
           {decided.map((s) => item(s))}
+        </>
+      )}
+      {stale.length > 0 && (
+        <>
+          <Heading size="5" mt="4">
+            Out of date ({stale.length})
+          </Heading>
+          <Text color="gray" size="2">
+            The field was changed after these were suggested, so accepting them
+            would overwrite that change. They can be rejected, or the suggester
+            can propose again.
+          </Text>
+          {stale.map((s) => item(s))}
         </>
       )}
     </Flex>

@@ -45,6 +45,7 @@ const base = {
   decided_by: null,
   decided_at: null,
   decision_note: null,
+  reconsiderable: true,
 } as const;
 
 /** What a maintainer sees: the change, the current value, and the buttons. */
@@ -130,9 +131,8 @@ export const DescriptionDiff: Story = {
 /**
  * Suggestions grouped by who sent them, so a pipeline's run can be looked over
  * together. Tick any card, or the whole group, and **Accept** or **Reject**
- * decides them all. Each is decided on its own, so one that was already
- * decided, or whose field was edited after it was suggested, is left as it is
- * and the rest go through.
+ * decides them all. Only waiting suggestions have a tick, so decided and out of
+ * date ones cannot be in a selection.
  */
 export const ReviewQueue: Story = {
   args: { suggestion: base, accounts },
@@ -189,7 +189,11 @@ export const ReviewQueue: Story = {
   ),
 };
 
-/** Only Reject is offered. */
+/**
+ * Out of date: the field was changed after this was suggested. It sits in its
+ * own section below Decided, with no tick, and only Reject is offered. Opened,
+ * it shows the value today against what was asked for.
+ */
 export const OutOfDate: Story = {
   args: {
     suggestion: { ...base, status: "stale" },
@@ -206,6 +210,11 @@ export const OutOfDate: Story = {
   },
 };
 
+/**
+ * An accepted suggestion can be reconsidered: the field goes back to what it
+ * was before, the suggestion goes back to waiting, and the product's history
+ * records the revert. It asks first.
+ */
 export const Accepted: Story = {
   args: {
     suggestion: {
@@ -215,6 +224,41 @@ export const Accepted: Story = {
       decided_at: "2026-11-03T09:00:00.000Z",
     },
     accounts,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+        decided="accepted"
+      />
+    ),
+  },
+};
+
+/**
+ * Accepted, then the field was changed by someone else. Restoring the old
+ * value would overwrite that change, so Reconsider is off and its tooltip says
+ * to edit the field directly.
+ */
+export const AcceptedThenEdited: Story = {
+  args: {
+    ...Accepted.args,
+    suggestion: {
+      ...base,
+      status: "accepted",
+      decided_by: "alice",
+      decided_at: "2026-11-03T09:00:00.000Z",
+      reconsiderable: false,
+    },
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+        decided="accepted"
+        reconsiderable={false}
+      />
+    ),
   },
 };
 
@@ -238,7 +282,7 @@ export const Rejected: Story = {
         account_id="alice"
         product_id="sea-ice"
         suggestion_id="s1"
-        rejected
+        decided="rejected"
       />
     ),
   },
