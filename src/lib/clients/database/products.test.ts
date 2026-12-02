@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { ProductsTable } from "./products";
+import { productEventsTable } from "./product-events";
 import type { Account, Product, PublicAccount } from "@/types";
 import { accountsTable } from "./accounts";
 import { batch, transact } from "../d1";
@@ -37,6 +38,7 @@ const withTags = (tags: string[], extra: Partial<Product> = {}) =>
   makeProduct({ ...extra, metadata: { mirrors: {}, primary_mirror: "", ...extra.metadata, tags } });
 
 const table = new ProductsTable();
+const AUDIT = { actor: "tester", source: "user" as const };
 
 beforeEach(async () => {
   useTestCatalog();
@@ -61,33 +63,33 @@ describe("create and read", () => {
         doi: "10.1234/ftw",
       },
     });
-    await table.create(product);
+    await table.create(product, AUDIT);
     const stored = (await table.listByAccount("kerner-lab")).products[0];
     expect(stored).toEqual(product);
   });
 
   it("leaves tags off a product that has none", async () => {
-    await table.create(makeProduct());
+    await table.create(makeProduct(), AUDIT);
     expect((await table.listByAccount("kerner-lab")).products[0].metadata).not.toHaveProperty("tags");
   });
 
   it("refuses to create a product twice", async () => {
-    await table.create(makeProduct());
-    await expect(table.create(makeProduct())).rejects.toThrow();
+    await table.create(makeProduct(), AUDIT);
+    await expect(table.create(makeProduct(), AUDIT)).rejects.toThrow();
   });
 
   it("refuses a tag nobody has suggested", async () => {
-    await expect(table.create(withTags(["nope"]))).rejects.toThrow(/FOREIGN KEY/);
+    await expect(table.create(withTags(["nope"]), AUDIT)).rejects.toThrow(/FOREIGN KEY/);
     expect((await table.listByAccount("kerner-lab")).products).toEqual([]);
   });
 });
 
 describe("listPublic", () => {
   beforeEach(async () => {
-    await table.create(withTags(["ocean"], { product_id: "a", title: "Sea Ice Extent", description: "Monthly", featured: 0 }));
-    await table.create(withTags(["ocean", "sea"], { product_id: "b", title: "Chlorophyll", description: "Daily", featured: 2 }));
-    await table.create(makeProduct({ product_id: "c", title: "Fields", featured: 9 }));
-    await table.create(makeProduct({ product_id: "d", visibility: "unlisted" as never, featured: 9 }));
+    await table.create(withTags(["ocean"], { product_id: "a", title: "Sea Ice Extent", description: "Monthly", featured: 0 }), AUDIT);
+    await table.create(withTags(["ocean", "sea"], { product_id: "b", title: "Chlorophyll", description: "Daily", featured: 2 }), AUDIT);
+    await table.create(makeProduct({ product_id: "c", title: "Fields", featured: 9 }), AUDIT);
+    await table.create(makeProduct({ product_id: "d", visibility: "unlisted" as never, featured: 9 }), AUDIT);
   });
   const ids = (r: { products: Product[] }) => r.products.map((p) => p.product_id);
 
@@ -125,8 +127,8 @@ describe("listPublic", () => {
 
 describe("listByAccount", () => {
   it("lists one account's products by id, paging with a cursor", async () => {
-    for (const id of ["b", "a", "c"]) await table.create(makeProduct({ product_id: id }));
-    await table.create(makeProduct({ account_id: "other", product_id: "z" }));
+    for (const id of ["b", "a", "c"]) await table.create(makeProduct({ product_id: id }), AUDIT);
+    await table.create(makeProduct({ account_id: "other", product_id: "z" }), AUDIT);
     const first = await table.listByAccount("kerner-lab", 2);
     expect(first.products.map((p) => p.product_id)).toEqual(["a", "b"]);
     const rest = await table.listByAccount("kerner-lab", 2, first.lastEvaluatedKey);
@@ -143,17 +145,17 @@ describe("listProductsByConnectionId", () => {
     });
     await table.create(
       makeProduct({ product_id: "a", metadata: { mirrors: mirrors("aws-us-east-1", "conn-1"), primary_mirror: "aws-us-east-1" } })
-    );
+    , AUDIT);
     await table.create(
       makeProduct({ product_id: "b", metadata: { mirrors: mirrors("conn-1", "conn-2"), primary_mirror: "conn-1" } })
-    );
+    , AUDIT);
     expect((await table.listProductsByConnectionId("conn-1")).map((p) => p.product_id)).toEqual(["a"]);
   });
 });
 
 describe("update", () => {
   it("replaces fields, mirrors and tags, and bumps updated_at", async () => {
-    await table.create(withTags(["ocean", "sea"]));
+    await table.create(withTags(["ocean", "sea"]), AUDIT);
     const updated = await table.update(
       withTags(["ice"], {
         title: "New",
@@ -163,30 +165,30 @@ describe("update", () => {
           tags: ["ice"],
         },
       })
-    );
+    , undefined, AUDIT);
     expect(updated).toMatchObject({ title: "New", featured: 5, metadata: { primary_mirror: "c", tags: ["ice"] } });
     expect(Object.keys(updated.metadata.mirrors)).toEqual(["c"]);
     expect(updated.updated_at).not.toBe("2024-01-01T00:00:00Z");
   });
 
   it("refuses a write when the product changed since it was read", async () => {
-    await table.create(makeProduct());
-    await table.update(makeProduct({ title: "Theirs" }), { expectedUpdatedAt: "2024-01-01T00:00:00Z" });
+    await table.create(makeProduct(), AUDIT);
+    await table.update(makeProduct({ title: "Theirs" }), { expectedUpdatedAt: "2024-01-01T00:00:00Z" }, AUDIT);
     const error = await table
-      .update(makeProduct({ title: "Mine" }), { expectedUpdatedAt: "2024-01-01T00:00:00Z" })
+      .update(makeProduct({ title: "Mine" }), { expectedUpdatedAt: "2024-01-01T00:00:00Z" }, AUDIT)
       .catch((e) => e);
     expect(isConditionalCheckFailed(error)).toBe(true);
     expect((await table.listByAccount("kerner-lab")).products[0].title).toBe("Theirs");
   });
 
   it("refuses to update a product that is gone", async () => {
-    const error = await table.update(makeProduct()).catch((e) => e);
+    const error = await table.update(makeProduct(), undefined, AUDIT).catch((e) => e);
     expect(isConditionalCheckFailed(error)).toBe(true);
   });
 
   it("changes nothing when a tag in the update is not known", async () => {
-    await table.create(withTags(["ocean"]));
-    await expect(table.update(withTags(["nope"], { title: "New" }))).rejects.toThrow();
+    await table.create(withTags(["ocean"]), AUDIT);
+    await expect(table.update(withTags(["nope"], { title: "New" }), undefined, AUDIT)).rejects.toThrow();
     const [stored] = (await table.listByAccount("kerner-lab")).products;
     expect(stored).toMatchObject({ title: "Fields of the World (FTW)", metadata: { tags: ["ocean"] } });
   });
@@ -194,9 +196,9 @@ describe("update", () => {
 
 describe("tags", () => {
   beforeEach(async () => {
-    await table.create(withTags(["ocean", "sea"], { product_id: "a" }));
-    await table.create(withTags(["ocean"], { product_id: "b", visibility: "restricted" as never }));
-    await table.create(makeProduct({ product_id: "c" }));
+    await table.create(withTags(["ocean", "sea"], { product_id: "a" }), AUDIT);
+    await table.create(withTags(["ocean"], { product_id: "b", visibility: "restricted" as never }), AUDIT);
+    await table.create(makeProduct({ product_id: "c" }), AUDIT);
   });
 
   it("lists tagged products and those carrying a tag, whatever their visibility", async () => {
@@ -209,15 +211,15 @@ describe("tags", () => {
       (await table.listByAccount("kerner-lab")).products.find((p) => p.product_id === id)!.metadata.tags;
 
     it("replaces the tags while they are still as read", async () => {
-      expect(await transact([table.setTagsItem("kerner-lab", "a", ["ocean", "sea"], ["ice", "ocean"])])).toBe(true);
+      expect(await transact([table.setTagsItem("kerner-lab", "a", ["ocean", "sea"], ["ice", "ocean"], AUDIT)])).toBe(true);
       expect(await tagsOf("a")).toEqual(["ice", "ocean"]);
     });
 
     it("is refused, writing nothing, once the tags have moved on", async () => {
       expect(
         await transact([
-          table.setTagsItem("kerner-lab", "b", ["ocean"], ["ice"]),
-          table.setTagsItem("kerner-lab", "a", ["sea"], ["ice"]),
+          table.setTagsItem("kerner-lab", "b", ["ocean"], ["ice"], AUDIT),
+          table.setTagsItem("kerner-lab", "a", ["sea"], ["ice"], AUDIT),
         ])
       ).toBe(false);
       expect(await tagsOf("b")).toEqual(["ocean"]);
@@ -225,13 +227,13 @@ describe("tags", () => {
     });
 
     it("matches a product with no tags as []", async () => {
-      expect(await transact([table.setTagsItem("kerner-lab", "c", [], ["ice"])])).toBe(true);
+      expect(await transact([table.setTagsItem("kerner-lab", "c", [], ["ice"], AUDIT)])).toBe(true);
       expect(await tagsOf("c")).toEqual(["ice"]);
-      expect(await transact([table.setTagsItem("kerner-lab", "c", [], ["sea"])])).toBe(false);
+      expect(await transact([table.setTagsItem("kerner-lab", "c", [], ["sea"], AUDIT)])).toBe(false);
     });
 
     it("is refused for a product that is gone", async () => {
-      expect(await transact([table.setTagsItem("kerner-lab", "zzz", [], ["ice"])])).toBe(false);
+      expect(await transact([table.setTagsItem("kerner-lab", "zzz", [], ["ice"], AUDIT)])).toBe(false);
     });
   });
 });
@@ -242,8 +244,8 @@ describe("delete", () => {
       withTags(["ocean"], {
         metadata: { mirrors: { c: { connection_id: "c", prefix: "x/", is_primary: true } }, primary_mirror: "c", tags: ["ocean"] },
       })
-    );
-    await table.delete("kerner-lab", "fields-of-the-world");
+    , AUDIT);
+    await table.delete("kerner-lab", "fields-of-the-world", AUDIT);
     expect((await table.listByAccount("kerner-lab")).products).toEqual([]);
     expect(await table.listByTag("ocean")).toEqual([]);
     expect((await table.listProductsByConnectionId("c"))).toEqual([]);
@@ -283,7 +285,7 @@ describe("ProductsTable account attachment", () => {
   };
 
   it("attaches only the public view to a fetched product", async () => {
-    await table.create(makeProduct());
+    await table.create(makeProduct(), AUDIT);
     (accountsTable.fetchById as jest.Mock).mockResolvedValueOnce(account);
     expect((await table.fetchById("kerner-lab", "fields-of-the-world"))?.account).toEqual(expected);
   });
@@ -302,7 +304,7 @@ describe("ProductsTable account attachment", () => {
   });
 
   it("returns nothing for a fetched product whose account can't be found", async () => {
-    await table.create(makeProduct());
+    await table.create(makeProduct(), AUDIT);
     (accountsTable.fetchById as jest.Mock).mockResolvedValueOnce(null);
     expect(await table.fetchById("kerner-lab", "fields-of-the-world")).toBeNull();
   });
@@ -316,5 +318,72 @@ describe("ProductsTable account attachment", () => {
     // @ts-expect-error a full account carries emails, flags and its Ory identity
     const leak: PublicAccount = account;
     expect(leak).toBe(account);
+  });
+});
+
+describe("history", () => {
+  const id = "kerner-lab/fields-of-the-world";
+  const history = async () =>
+    (await productEventsTable.list(id, 100)).reverse().map((e) => ({
+      attribute: e.attribute,
+      from: e.old_value && JSON.parse(e.old_value),
+      to: e.new_value && JSON.parse(e.new_value),
+      actor: e.actor,
+      source: e.source,
+      suggestion_id: e.suggestion_id,
+    }));
+  const count = async () => (await productEventsTable.list(id, 100)).length;
+
+  it("records a new product's values, leaving out the empty ones", async () => {
+    await table.create(withTags(["ocean"]), AUDIT);
+    const events = await history();
+    expect(events.map((e) => e.attribute)).not.toContain("mirrors");
+    expect(events.find((e) => e.attribute === "tags")).toMatchObject({ from: null, to: ["ocean"], actor: "tester" });
+    expect(events.find((e) => e.attribute === "title")).toMatchObject({ to: "Fields of the World (FTW)" });
+  });
+
+  it("records only what an update changed, with the old and new value", async () => {
+    await table.create(makeProduct(), AUDIT);
+    const before = await count();
+    await table.update(makeProduct({ title: "New" }), undefined, { ...AUDIT, actor: "other" });
+    expect(await count()).toBe(before + 1);
+    expect((await history()).pop()).toMatchObject({
+      attribute: "title",
+      from: "Fields of the World (FTW)",
+      to: "New",
+      actor: "other",
+    });
+  });
+
+  it("names the suggestion an accepted change came from", async () => {
+    await table.create(makeProduct(), AUDIT);
+    await table.update(makeProduct({ description: "Better" }), undefined, {
+      actor: "maintainer",
+      source: "accepted-suggestion",
+      suggestion_id: "s1",
+    });
+    expect((await history()).pop()).toMatchObject({ source: "accepted-suggestion", suggestion_id: "s1" });
+  });
+
+  it("records a tag change made on its own", async () => {
+    await table.create(withTags(["ocean"]), AUDIT);
+    await transact([table.setTagsItem("kerner-lab", "fields-of-the-world", ["ocean"], ["ice"], AUDIT)]);
+    expect((await history()).pop()).toMatchObject({ attribute: "tags", from: ["ocean"], to: ["ice"] });
+  });
+
+  it("writes no event when the write is refused", async () => {
+    await table.create(makeProduct(), AUDIT);
+    const before = await count();
+    await transact([table.setTagsItem("kerner-lab", "fields-of-the-world", ["stale"], ["ice"], AUDIT)]);
+    await table
+      .update(makeProduct({ title: "X" }), { expectedUpdatedAt: "1999-01-01T00:00:00Z" }, AUDIT)
+      .catch(() => {});
+    expect(await count()).toBe(before);
+  });
+
+  it("keeps the history when the product is deleted", async () => {
+    await table.create(makeProduct(), AUDIT);
+    await table.delete("kerner-lab", "fields-of-the-world", AUDIT);
+    expect((await history()).pop()).toMatchObject({ attribute: "product", from: id, to: null });
   });
 });

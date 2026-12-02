@@ -62,7 +62,7 @@ beforeEach(async () => {
     ["alice", "b", 1],
     ["bob", "a", 0],
   ] as const) {
-    await productsTable.create(product(a, p, f));
+    await productsTable.create(product(a, p, f), { actor: "tester", source: "user" });
   }
 });
 
