@@ -5,6 +5,7 @@
 import { batch } from "@/lib/clients/d1";
 import { productsTable } from "@/lib/clients/database/products";
 import { productEventsTable } from "@/lib/clients/database/product-events";
+import { suggestionsTable } from "@/lib/clients/database/suggestions";
 import { useTestCatalog } from "@/lib/clients/__test-helpers__/d1";
 import { listProductEvents } from "./product-events";
 import { createSuggestion, decideSuggestion, listSuggestions } from "./suggestions";
@@ -55,6 +56,9 @@ beforeEach(async () => {
     }))
   );
   await productsTable.create(base, { actor: "alice", source: "user" });
+  // A suggestion made in the same millisecond as a change to its field counts
+  // as out of date, so let the product's own history settle first.
+  await new Promise((resolve) => setTimeout(resolve, 2));
 });
 
 const title = async () => (await productsTable.fetchById("alice", "p"))!.title;
@@ -93,6 +97,16 @@ describe("suggesting", () => {
     for (let i = 0; i < 5; i++) ok(await suggest(VISITOR, { value: `T${i}` }));
     expect(await suggest(VISITOR, { value: "T5" })).toMatchObject({ ok: false, error: "conflict" });
     ok(await suggest(person("bob"), { value: "T5" }));
+  });
+
+  test("counts what waits on a product for its maintainers, and drops what was decided or went stale", async () => {
+    const waiting = () => suggestionsTable.countWaiting("alice/p");
+    expect(await waiting()).toBe(0);
+    const { suggestion } = ok(await suggest(VISITOR, { value: "A" }));
+    ok(await suggest(person("bob"), { attribute: "keywords", op: "append", value: "sea" }));
+    expect(await waiting()).toBe(2);
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "rejected" }));
+    expect(await waiting()).toBe(1);
   });
 
   test("takes a pipeline's token, and nobody who is not signed in", async () => {

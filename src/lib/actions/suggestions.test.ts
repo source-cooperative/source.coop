@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { revalidatePath } from "next/cache";
 import * as ops from "@/lib/operations/suggestions";
-import { decideSuggestion, suggestChange } from "./suggestions";
+import { decideSuggestion, decideSuggestions, suggestChange } from "./suggestions";
 
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 jest.mock("@/lib/logging", () => ({ LOGGER: { error: jest.fn() } }));
@@ -71,7 +71,41 @@ describe("suggestChange", () => {
   });
 });
 
+describe("decideSuggestions", () => {
+  const many = (ids: string[], status = "accepted") => {
+    const data = form({ ...where, status });
+    ids.forEach((id) => data.append("suggestion_id", id));
+    return data;
+  };
+
+  test("decides each one and names how many failed", async () => {
+    (ops.decideSuggestion as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, value: {} })
+      .mockResolvedValueOnce({ ok: false, error: "conflict", message: "Changed" })
+      .mockResolvedValueOnce({ ok: true, value: {} });
+    const state = await decideSuggestions(idle, many(["a", "b", "c"]));
+    expect(ops.decideSuggestion).toHaveBeenCalledTimes(3);
+    expect(state.success).toBe(false);
+    expect(state.message).toMatch(/2 decided; 1 could not be/);
+    expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  test("asks for a selection when nothing is ticked", async () => {
+    expect(await decideSuggestions(idle, many([]))).toMatchObject({ success: false });
+    expect(ops.decideSuggestion).not.toHaveBeenCalled();
+  });
+});
+
 describe("decideSuggestion", () => {
+  test("passes a reason on as the decision note", async () => {
+    (ops.decideSuggestion as jest.Mock).mockResolvedValue({ ok: true, value: {} });
+    await decideSuggestion(idle, form({ ...where, suggestion_id: "s1", status: "rejected", decision_note: "too narrow" }));
+    expect(ops.decideSuggestion).toHaveBeenCalledWith(expect.anything(), "alice", "p", "s1", {
+      status: "rejected",
+      decision_note: "too narrow",
+    });
+  });
+
   test("decides, then refreshes the review page", async () => {
     (ops.decideSuggestion as jest.Mock).mockResolvedValue({ ok: true, value: {} });
     const state = await decideSuggestion(idle, form({ ...where, suggestion_id: "s1", status: "accepted" }));

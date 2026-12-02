@@ -35,7 +35,7 @@ const OPS = ["replace", "append", "remove"] as const;
 const STATES = ["pending", "accepted", "rejected", "stale"] as const;
 
 /** How many suggestions one creator may have waiting on a product. */
-const MAX_PENDING_PERSON = 5;
+export const MAX_PENDING_PERSON = 5;
 const MAX_PENDING_PIPELINE = 100;
 
 const keyword = z
