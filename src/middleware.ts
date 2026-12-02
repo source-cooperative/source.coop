@@ -1,5 +1,6 @@
 import { createOryMiddleware } from "@ory/nextjs/middleware";
 import { NextRequest, NextResponse } from "next/server";
+import { CONFIG } from "@/lib/config";
 import { LOGGER } from "@/lib/logging";
 import { productUrl } from "@/lib/urls";
 
@@ -148,6 +149,25 @@ export const restoreOryCookies = (cookie: string | null): string | null => {
     (_, name: string, value: string) => name + decodeURIComponent(value),
   );
   return restored === cookie ? null : restored;
+};
+
+// Workers returns fetch() responses with immutable headers, and the Ory proxy
+// edits them (it drops content-encoding and re-appends Set-Cookie), so on
+// Cloudflare it fails with an empty error some of the time. Copying the
+// response gives it headers that can be changed.
+const oryUrl = CONFIG.auth.api.backendUrl;
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const response = await nativeFetch(input, init);
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+  return oryUrl && url.startsWith(oryUrl)
+    ? new Response(response.body, response)
+    : response;
 };
 
 const ory = createOryMiddleware({});
