@@ -1,16 +1,19 @@
 import { z } from "zod";
 import {
   Actions,
+  DataConnection,
   Product,
+  ProductWithAccount,
   ProductCreationRequestSchema,
   ProductSchema,
   ProductResponse,
   ProductResponseSchema,
+  ProductVisibility,
   RepositoryPermissions,
   resolveMirrorPrefix,
   UserSession,
 } from "@/types";
-import { canListOnProfile, isAdmin, isAuthorized } from "@/lib/api/authz";
+import { canListOnProfile, isAdmin, isAuthorized, isProductDisabled } from "@/lib/api/authz";
 import { denyDataConnectionFor } from "@/lib/data-connections";
 import { LOGGER } from "@/lib/logging";
 import { getProxyCredentials } from "@/lib/actions/proxy-credentials";
@@ -179,6 +182,19 @@ const page = (
   next_cursor: encodeCursor(lastEvaluatedKey),
 });
 
+/** The refusal when `connection` doesn't allow `visibility`, or null when it does. */
+export const refuseVisibility = (
+  connection: DataConnection,
+  visibility: ProductVisibility,
+  field: string
+) =>
+  connection.allowed_visibilities.includes(visibility)
+    ? null
+    : invalid(
+        `The "${connection.name}" data connection does not allow ${visibility} products`,
+        field
+      );
+
 /**
  * Drops the cached pages that show a product, and its account's listing of
  * it, whichever adapter changed it.
@@ -192,11 +208,12 @@ export function revalidate(account_id: string, product_id?: string) {
 }
 
 /**
- * A refusal to act on `product`. A deactivated product is indistinguishable
- * from a missing one to anyone not allowed to see it.
+ * A refusal to act on `product`. A disabled product, deactivated or held by a
+ * disabled account, is indistinguishable from a missing one to anyone not
+ * allowed to see it.
  */
-const refuse = (session: UserSession | null, product: Product, message: string) =>
-  product.disabled && !isAuthorized(session, product, Actions.GetRepository)
+const refuse = (session: UserSession | null, product: ProductWithAccount, message: string) =>
+  isProductDisabled(product) && !isAuthorized(session, product, Actions.GetRepository)
     ? notFound(`Product ${product.account_id}/${product.product_id} not found`)
     : deny(session, message);
 
@@ -230,8 +247,8 @@ export async function listProducts(
       page(
         await hidePendingTags(
           result.products
-            .filter((p) => canListOnProfile(session, p))
-            .map((p) => ({ ...p, account: shown })),
+            .map((p) => ({ ...p, account: shown }))
+            .filter((p) => canListOnProfile(session, p)),
           editsTags(session)
         ),
         result.lastEvaluatedKey
@@ -247,8 +264,8 @@ export async function listProducts(
     featuredOnly,
   });
   const visible = await hidePendingTags(
-    await productsTable.attachAccounts(
-      result.products.filter((p) => isAuthorized(session, p, Actions.ListRepository))
+    (await productsTable.attachAccounts(result.products)).filter((p) =>
+      isAuthorized(session, p, Actions.ListRepository)
     ),
     editsTags(session)
   );
@@ -320,6 +337,7 @@ export async function createProduct(
     dataConnectionsTable.fetchById(data_connection_id),
   ]);
   if (!account) return notFound(`Account ${account_id} not found`);
+  if (account.disabled) return forbidden("This account is disabled and takes no new products");
   // ponytail: check-then-put, so two simultaneous creates can still race;
   // a conditional put in productsTable.create closes it if that ever matters.
   if (existing) return conflict(`Product ${account_id}/${product_id} already exists`);
@@ -335,12 +353,8 @@ export async function createProduct(
         "data_connection_id"
       );
   }
-  if (!connection.allowed_visibilities.includes(request.visibility)) {
-    return invalid(
-      `The "${connection.name}" data connection does not allow ${request.visibility} products`,
-      "visibility"
-    );
-  }
+  const refused = refuseVisibility(connection, request.visibility, "visibility");
+  if (refused) return refused;
   const plan = await planSuggestions(session, toSuggest, "suggest_tags");
   if (!plan.ok) return plan;
   const tags = await checkTags(requestedTags, [], plan.value.tags);
@@ -406,8 +420,8 @@ export async function updateProduct(
     changes.metadata = { ...product.metadata, tags: tags.value };
     writeSuggestions = async () => void (await plan.value.write());
   }
-  // The data connection is fixed at creation, so the allowed visibilities
-  // come from the primary mirror's. Without it there's no knowing what's
+  // The product is served from its primary mirror, so the allowed visibilities
+  // come from that mirror's connection. Without it there's no knowing what's
   // allowed, so the visibility stays as it is.
   const { visibility } = parsed.data;
   if (visibility && visibility !== product.visibility) {
@@ -422,12 +436,8 @@ export async function updateProduct(
         "visibility"
       );
     }
-    if (!connection.allowed_visibilities.includes(visibility)) {
-      return invalid(
-        `The "${connection.name}" data connection does not allow ${visibility} products`,
-        "visibility"
-      );
-    }
+    const refused = refuseVisibility(connection, visibility, "visibility");
+    if (refused) return refused;
   }
 
   // Every check has passed, so the suggestions land with the product.
