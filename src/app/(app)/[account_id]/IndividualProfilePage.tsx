@@ -1,5 +1,6 @@
 import {
   accountsTable,
+  catalogEntries,
   hidePendingTags,
   isOrganizationalAccount,
   membershipsTable,
@@ -41,6 +42,8 @@ export async function IndividualProfilePage({
     )
   );
 
+  const catalog = await catalogEntries(products);
+
   const memberships = (
     await membershipsTable.listByUser(account.account_id)
   ).filter((membership) =>
@@ -60,6 +63,7 @@ export async function IndividualProfilePage({
       account={account as IndividualAccount}
       isOwner={session?.account?.account_id === account.account_id}
       ownedProducts={products}
+      catalog={catalog}
       contributedProducts={[]}
       organizations={organizations}
       showWelcome={showWelcome}

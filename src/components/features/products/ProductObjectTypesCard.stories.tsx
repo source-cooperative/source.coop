@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { ProductObjectTypesCardSkeleton } from "./ProductCatalogStats";
-import { ProductObjectTypesCard } from "./ProductCatalogSummary";
+import { ProductObjectTypesCard } from "./ProductObjectTypesCard";
 
 /**
  * The Object types card in a product page's sidebar, between Details and

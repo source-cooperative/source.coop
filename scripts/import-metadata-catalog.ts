@@ -21,8 +21,9 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { CATALOG_URL } from "../src/lib/catalog";
 import { importSql, type CatalogRecord, type ProductState } from "./lib/catalog-import-sql";
+
+const CATALOG_URL = "https://data.source.coop/source/metadata-catalog/catalog.jsonl";
 
 /** The rows `sql` selects from the remote catalog database. */
 function select<T>(env: string, sql: string): T[] {

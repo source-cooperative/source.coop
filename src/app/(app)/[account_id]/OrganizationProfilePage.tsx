@@ -3,6 +3,7 @@ import { OrganizationProfile } from "@/components/features/profiles/Organization
 import { PendingInvitationBanner } from "@/components/features/memberships/PendingInvitationBanner";
 import {
   accountsTable,
+  catalogEntries,
   hidePendingTags,
   isIndividualAccount,
   membershipsTable,
@@ -86,6 +87,8 @@ export async function OrganizationProfilePage({
     )
   );
 
+  const catalog = await catalogEntries(products);
+
   // Check for pending invitation
   const pendingInvitation = await getPendingInvitation(account.account_id);
 
@@ -104,6 +107,7 @@ export async function OrganizationProfilePage({
           account={publicView(account)}
           email={account.emails?.find((e) => e.is_primary)?.address}
           products={products}
+          catalog={catalog}
           owners={owners.map(publicView)}
           admins={admins.map(publicView)}
           members={members.map(publicView)}

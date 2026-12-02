@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/layout";
 import { ProductsList } from "@/components/features/products/ProductsList";
 import { ProductsFilters } from "@/components/features/products/ProductsFilters";
 import { listProducts } from "@/lib/operations/products";
+import { catalogEntries } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
 import { Badge, Box, Flex, Text } from "@radix-ui/themes";
 
@@ -56,6 +57,7 @@ export default async function ProductsPage({
   const { items: products, next_cursor } = result.value;
 
   const hasActiveFilters = search || tags || featuredOnly;
+  const catalog = await catalogEntries(products);
 
   return (
     <Box>
@@ -88,6 +90,7 @@ export default async function ProductsPage({
 
       <ProductsList
         products={products}
+        catalog={catalog}
         pagination={{
           hasNextPage: !!next_cursor,
           hasPreviousPage: !!current,

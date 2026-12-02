@@ -119,7 +119,7 @@ export default async function Landing() {
                 </Heading>
                 {/* The landing page skips the catalog download (several MB)
                     that the object-type rows need. */}
-                <ProductsList products={products} grid showCatalog={false} />
+                <ProductsList products={products} grid />
               </Container>
             </Section>
             <Section px="4">
