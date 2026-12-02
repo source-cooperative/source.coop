@@ -9,6 +9,12 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public", "enable_
 # them. See deploy/CLOUDFLARE.md.
 keep_vars = true
 
+# esbuild's keepNames wraps functions in `__name(fn, "fn")`, a helper the
+# bundle defines for itself. next-themes (Radix Themes' ThemeProvider) sends a
+# function to the browser as inline script text, where `__name` does not exist,
+# so the theme script throws on every page.
+keep_names = false
+
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
