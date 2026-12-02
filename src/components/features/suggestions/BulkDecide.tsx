@@ -12,7 +12,10 @@ export const BULK_FORM = "bulk-decide";
 
 /** A tick for one suggestion, belonging to the bulk form wherever it sits in the page. */
 export function SelectSuggestion({ id, label }: { id: string; label: string }) {
-  return <input type="checkbox" form={BULK_FORM} name="suggestion_id" value={id} aria-label={label} style={{ width: 18, height: 18, margin: 0 }} />;
+  return (
+    // eslint-disable-next-line no-restricted-syntax -- A native checkbox is what lets it belong to the bulk form from outside it (`form=`) and be ticked for a whole group by setting `checked`; Themes' Checkbox keeps its state inside, and renders no form value outside a <form>.
+    <input type="checkbox" form={BULK_FORM} name="suggestion_id" value={id} aria-label={label} style={{ width: 18, height: 18, margin: 0 }} />
+  );
 }
 
 /** Ticks or clears every suggestion in the group around it. */
