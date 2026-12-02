@@ -1,7 +1,6 @@
 import "@radix-ui/themes/styles.css";
 import "@/styles/globals.css";
 import { ThemeProvider } from "@/styles/theme";
-import NextTopLoader from "nextjs-toploader";
 import { IBM_Plex_Sans } from "next/font/google";
 import { S3CredentialsProvider, UploadProvider } from "@/components";
 import { metadata } from "./metadata";
@@ -36,7 +35,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           defaultTheme="system"
           storageKey="source-theme"
         >
-          <NextTopLoader />
           <S3CredentialsProvider>
             <UploadProvider>
               {children}
