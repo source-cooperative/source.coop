@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
+import { recordUpstreamTrace } from "@/lib/tracing";
 import { getApiSession } from "./utils";
 import { OperationResult } from "@/lib/operations/result";
 import {
@@ -85,6 +86,7 @@ export function withProblems<C>(
   handler: (request: NextRequest, context: C) => Promise<Response>
 ) {
   return async (request: NextRequest, context: C): Promise<Response> => {
+    recordUpstreamTrace(request);
     try {
       return await withOccurrence(await handler(request, context), request);
     } catch (error) {

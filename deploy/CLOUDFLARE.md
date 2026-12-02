@@ -180,5 +180,20 @@ release. Delete the Vercel projects afterwards.
 - **Bundle size.** The Worker must fit Cloudflare's size limit (10 MiB
   compressed on the paid plan). Check the `cf:build` output when dependencies
   grow.
-- **Tracing.** `@vercel/otel` is removed; Workers Observability is on, with no
-  trace propagation to the data proxy.
+- **Tracing.** Workers traces are on (`observability.traces` in
+  `wrangler.toml`, 100% sampled, query strings redacted). Cloudflare can't yet
+  carry trace context to a plain `fetch`, nor join an incoming trace, so the
+  Worker and the data proxy keep separate traces, tied together by ID
+  (data.source.coop ADR-016):
+  - *Here → proxy.* Each S3 request and `/.sts` exchange sends a `traceparent`
+    built from this invocation's trace ID (`src/lib/tracing.ts`). The proxy logs
+    it as `trace_id` on its 5xx lines and returns it as `x-source-trace-id`.
+    Paste the ID into Workers Observability for `source-coop-*` to open the
+    page's trace. It goes to the proxy only.
+  - *Proxy → here.* The proxy forwards a `traceparent` on its `/api/v1` calls;
+    `withProblems` records its trace ID as the `upstream.trace_id` attribute on
+    the invocation's span. Query that attribute with a proxy `trace_id`.
+  - A trace the proxy never saw can't be found from it, and the reverse. The
+    only way to one joined waterfall today is a service binding (Cloudflare
+    joins those), which would mean calling the proxy through
+    `env.DATA_PROXY.fetch`; not done.

@@ -8,6 +8,7 @@ import "server-only";
 
 import { CONFIG } from "@/lib/config";
 import { LOGGER } from "@/lib/logging";
+import { traceHeaders } from "@/lib/tracing";
 
 export interface ProxyCredentials {
   accessKeyId: string;
@@ -81,6 +82,7 @@ export async function getProxyCredentials(
   const stsTimer = setTimeout(() => stsController.abort(), 15_000);
   const resp = await fetch(`${CONFIG.storage.endpoint}/.sts`, {
     method: "POST",
+    headers: traceHeaders(),
     body: stsBody,
     signal: stsController.signal,
   }).finally(() => clearTimeout(stsTimer));
