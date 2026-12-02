@@ -8,22 +8,30 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 interface Span {
   spanContext(): { traceId: string; spanId: string };
   setAttribute(key: string, value: string): void;
+  setStatus(status: { code: "ok" | "error" | "unset"; message?: string }): void;
+  recordException(error: Error): void;
+  updateName(name: string): void;
+}
+
+interface Tracing {
+  getActiveSpan(): Span | undefined;
+  enterSpan<T>(name: string, fn: (span: Span) => T): T;
 }
 
 /**
- * The invocation's active span, or undefined outside a Worker (`next dev`,
- * tests) and when the runtime lacks tracing.
+ * Workers tracing, or undefined outside a Worker (`next dev`, tests) and when
+ * the runtime lacks it.
  */
-function activeSpan(): Span | undefined {
+function workersTracing(): Tracing | undefined {
   try {
-    const { ctx } = getCloudflareContext() as {
-      ctx: { tracing?: { getActiveSpan(): Span | undefined } };
-    };
-    return ctx.tracing?.getActiveSpan();
+    return (getCloudflareContext() as { ctx: { tracing?: Tracing } }).ctx.tracing;
   } catch {
     return undefined;
   }
 }
+
+/** The invocation's active span, if there is one. */
+const activeSpan = (): Span | undefined => workersTracing()?.getActiveSpan();
 
 /**
  * A `traceparent` naming this invocation's Workers trace, to send to the data
@@ -61,4 +69,68 @@ const TRACEPARENT = /^[\da-f]{2}-([\da-f]{32})-[\da-f]{16}-[\da-f]{2}$/;
 export function recordUpstreamTrace(request: Request): void {
   const id = TRACEPARENT.exec(request.headers.get("traceparent") ?? "")?.[1];
   if (id && !/^0+$/.test(id)) activeSpan()?.setAttribute("upstream.trace_id", id);
+}
+
+type Attributes = Record<string, string | undefined>;
+
+/**
+ * Names the invocation after its route and tags it with ids, so traces group
+ * by route and can be queried by account or product. Ids only: attributes are
+ * stored and exported, so nothing secret goes in one.
+ */
+export function tagRequest(route: string, attributes: Attributes = {}): void {
+  const span = activeSpan();
+  if (!span) return;
+  span.updateName(route);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value) span.setAttribute(key, value);
+  }
+}
+
+/** A path with each route parameter's value put back as `[name]`. */
+export function routeOf(pathname: string, params: Record<string, unknown>): string {
+  let route = pathname;
+  for (const [name, value] of Object.entries(params)) {
+    if (typeof value === "string" && value) {
+      route = route.replace(`/${encodeURIComponent(value)}`, `/[${name}]`);
+    }
+  }
+  return route;
+}
+
+/**
+ * Marks the invocation as failed for Workers Issues, which groups recurring
+ * failures. `error` is kept as an exception on the span when there is one.
+ */
+export function reportFailure(message: string, error?: unknown): void {
+  const span = activeSpan();
+  if (!span) return;
+  if (error instanceof Error) span.recordException(error);
+  span.setStatus({ code: "error", message });
+}
+
+/**
+ * Runs `fn` in a named child span, so a trace shows our own steps beside the
+ * automatic fetch and D1 spans. A failure is recorded on the span and
+ * rethrown. Outside a Worker it just calls `fn`.
+ */
+export async function inSpan<T>(
+  name: string,
+  fn: () => Promise<T>,
+  attributes: Attributes = {}
+): Promise<T> {
+  const tracing = workersTracing();
+  if (!tracing) return fn();
+  return tracing.enterSpan(name, async (s) => {
+    for (const [key, value] of Object.entries(attributes)) {
+      if (value) s.setAttribute(key, value);
+    }
+    try {
+      return await fn();
+    } catch (error) {
+      if (error instanceof Error) s.recordException(error);
+      s.setStatus({ code: "error", message: name });
+      throw error;
+    }
+  });
 }

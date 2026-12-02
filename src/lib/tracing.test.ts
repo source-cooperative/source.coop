@@ -2,7 +2,15 @@ import { jest } from "@jest/globals";
 import { S3Client, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { S3StorageClient } from "@/lib/storage/s3";
-import { recordUpstreamTrace, traceHeaders, traceparent } from "./tracing";
+import {
+  inSpan,
+  recordUpstreamTrace,
+  reportFailure,
+  routeOf,
+  tagRequest,
+  traceHeaders,
+  traceparent,
+} from "./tracing";
 
 jest.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: jest.fn() }));
 
@@ -62,6 +70,71 @@ describe("recordUpstreamTrace", () => {
       expect(setAttribute).not.toHaveBeenCalled();
     }
   );
+});
+
+describe("route tagging and failures", () => {
+  const calls: string[] = [];
+  const span = {
+    spanContext: () => ({ traceId: TRACE, spanId: SPAN }),
+    setAttribute: (k: string, v: string) => calls.push(`attr ${k}=${v}`),
+    setStatus: (s: { code: string; message?: string }) =>
+      calls.push(`status ${s.code} ${s.message}`),
+    recordException: (e: Error) => calls.push(`exception ${e.message}`),
+    updateName: (n: string) => calls.push(`name ${n}`),
+  };
+  beforeEach(() => {
+    calls.length = 0;
+    (getCloudflareContext as jest.Mock).mockReturnValue({
+      ctx: {
+        tracing: {
+          getActiveSpan: () => span,
+          enterSpan: (_name: string, fn: (s: typeof span) => unknown) => fn(span),
+        },
+      },
+    });
+  });
+
+  it("names the span after the route and skips empty ids", () => {
+    tagRequest("GET /[a]", { "account.id": "acme", "product.id": undefined });
+    expect(calls).toEqual(["name GET /[a]", "attr account.id=acme"]);
+  });
+
+  it("turns a path back into its route", () => {
+    expect(
+      routeOf("/api/v1/products/acme/data/events", {
+        account_id: "acme",
+        product_id: "data",
+      })
+    ).toBe("/api/v1/products/[account_id]/[product_id]/events");
+  });
+
+  it("marks a failure with its exception", () => {
+    reportFailure("boom", new Error("bad"));
+    expect(calls).toEqual(["exception bad", "status error boom"]);
+  });
+
+  it("records a failing span and rethrows", async () => {
+    await expect(
+      inSpan(
+        "step",
+        async () => {
+          throw new Error("nope");
+        },
+        { "account.id": "acme" }
+      )
+    ).rejects.toThrow("nope");
+    expect(calls).toEqual(["attr account.id=acme", "exception nope", "status error step"]);
+    await expect(inSpan("ok", async () => 7)).resolves.toBe(7);
+  });
+
+  it("just runs the step outside a Worker", async () => {
+    (getCloudflareContext as jest.Mock).mockImplementation(() => {
+      throw new Error("no context");
+    });
+    await expect(inSpan("step", async () => 1)).resolves.toBe(1);
+    expect(() => tagRequest("x")).not.toThrow();
+    expect(() => reportFailure("x")).not.toThrow();
+  });
 });
 
 describe("S3StorageClient", () => {

@@ -193,6 +193,21 @@ release. Delete the Vercel projects afterwards.
   - *Proxy → here.* The proxy forwards a `traceparent` on its `/api/v1` calls;
     `withProblems` records its trace ID as the `upstream.trace_id` attribute on
     the invocation's span. Query that attribute with a proxy `trace_id`.
+  - *Inside the Worker.* Page and API routes rename their span to the route
+    (`GET /[account_id]/[product_id]/[[...path]]`) and set `account.id` and
+    `product.id`, so traces group by route and filter by product. `inSpan`
+    adds named spans for the Ory exchange and the suggestion operations. A 5xx
+    or thrown error marks the span as failed, which feeds Workers Issues
+    (`observability.issues`). Outside development each log line is one JSON
+    object, so Query Builder can filter on `level`, `operation` and metadata.
+    Attributes are stored and exported: ids only, never secrets.
+  - *One backend for both Workers.* Not set up. Workers can export traces and
+    logs over OTLP to Honeycomb, Grafana, Axiom and others
+    (`observability.traces.destinations`, naming a destination created under
+    Observability > Destinations); exporting both Workers to one backend shows
+    their traces side by side, though still not joined. It needs a vendor
+    choice and credentials, and the proxy's ADR-015 removed its external sink
+    on cost grounds, so it is a decision rather than a setting.
   - A trace the proxy never saw can't be found from it, and the reverse. The
     only way to one joined waterfall today is a service binding (Cloudflare
     joins those), which would mean calling the proxy through

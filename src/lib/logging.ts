@@ -32,7 +32,19 @@ export class Logger {
   ): string {
     const timestamp = new Date().toISOString();
     const { operation, context: ctx, metadata } = context;
-    return `[${timestamp}] ${level.toUpperCase()} - ${operation} - ${message}${
+    // One JSON object per line outside development, so Workers Logs indexes
+    // `level`, `operation` and each `metadata` field for the Query Builder.
+    // Workers attaches the invocation's trace ID to the line itself.
+    if (!this.isDevelopment) {
+      return JSON.stringify({
+        ...metadata,
+        level,
+        message,
+        operation,
+        context: ctx,
+      });
+    }
+    return`[${timestamp}] ${level.toUpperCase()} - ${operation} - ${message}${
       ctx ? ` - ${ctx}` : ""
     }${metadata ? ` - ${JSON.stringify(metadata)}` : ""}`;
   }
