@@ -8,6 +8,8 @@ import {
   type ListObjectsV2CommandInput,
 } from "@aws-sdk/client-s3";
 import { NoAuthSigner } from "@smithy/core";
+import type { FinalizeRequestMiddleware } from "@smithy/types";
+import { traceparent } from "@/lib/tracing";
 import type { Readable } from "stream";
 import { LOGGER } from "@/lib/logging";
 import type { ProductObject } from "@/types/product";
@@ -95,6 +97,25 @@ export class S3StorageClient {
       ];
     }
     this.client = new S3Client(clientConfig);
+    // After signing, so the header is never part of the signature and nothing
+    // done to it in transit can fail a signed request.
+    const addTraceparent =
+      <I extends object, O extends object>(): FinalizeRequestMiddleware<I, O> =>
+      (next) =>
+      async (args) => {
+        const value = traceparent();
+        const { headers } = args.request as { headers?: Record<string, string> };
+        if (value && headers) headers.traceparent = value;
+        return next(args);
+      };
+    this.client.middlewareStack.addRelativeTo(
+      addTraceparent(),
+      {
+        name: "traceparentMiddleware",
+        relation: "after",
+        toMiddleware: "httpSigningMiddleware",
+      }
+    );
   }
 
   async listObjects(params: ListObjectsParams): Promise<ListObjectsResult> {

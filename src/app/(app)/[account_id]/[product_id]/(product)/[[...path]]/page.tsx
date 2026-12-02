@@ -6,6 +6,7 @@ import { isAccessDeniedError } from "@/lib/storage/s3";
 import { isAuthorized, isProductDisabled } from "@/lib/api/authz";
 import { Actions, DataConnection, ProductMirror, ProductObject } from "@/types";
 import { readProxyCredentials } from "@/lib/services/proxy-credentials-read";
+import { tagRequest } from "@/lib/tracing";
 import { getAuthorizedProduct } from "./data";
 import { ProxyCredentialsGate } from "@/components/features/products/ProxyCredentialsGate";
 import { ProductDataUnavailable } from "@/components/features/products/ProductDataUnavailable";
@@ -42,6 +43,10 @@ export default async function ProductPathPage({ params }: PageProps) {
   let { account_id, product_id, path } = await params;
   path = path?.map((p) => decodeURIComponent(p)) || [];
   const objectPath = path.join("/");
+  tagRequest("GET /[account_id]/[product_id]/[[...path]]", {
+    "account.id": account_id,
+    "product.id": product_id,
+  });
 
   // Fetch + authorize. Throws a 404 for missing products or unauthorized
   // viewers, so the S3 reads below never run for someone who may not read this

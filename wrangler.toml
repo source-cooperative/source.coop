@@ -16,7 +16,21 @@ binding = "ASSETS"
 [images]
 binding = "IMAGES"
 
+# Traces are what follow a request into the data proxy and back (see "Tracing"
+# in deploy/CLOUDFLARE.md). Traces store the URL of every outbound request, so
+# the query string is redacted; Ory's login challenges travel in one. Traces are
+# billed by volume from 2026-12-01; set `head_sampling_rate` under
+# `observability.traces` to trace a fraction once production traffic is on it.
 [observability]
+enabled = true
+redact_query_string = true
+
+[observability.traces]
+enabled = true
+
+# Groups recurring failures. A route that answers 5xx or throws marks its span
+# as an error (src/lib/tracing.ts `reportFailure`), which is what it groups on.
+[observability.issues]
 enabled = true
 
 # The catalog: products, tags and what is observed about them. One database per
@@ -39,7 +53,7 @@ preview_urls = true
 # The trial is served from its workers.dev URL until the DNS question is settled.
 workers_dev = true
 images = { binding = "IMAGES" }
-observability = { enabled = true }
+observability = { enabled = true, redact_query_string = true, traces = { enabled = true }, issues = { enabled = true } }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalog", database_id = "2192bca8-ff56-4b7b-9168-45f25dc9a136", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
@@ -67,7 +81,7 @@ keep_vars = true
 preview_urls = true
 routes = [{ pattern = "staging.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
-observability = { enabled = true }
+observability = { enabled = true, redact_query_string = true, traces = { enabled = true }, issues = { enabled = true } }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-staging-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-staging-next-cache" }]
@@ -78,7 +92,7 @@ name = "source-coop-production"
 keep_vars = true
 routes = [{ pattern = "source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
-observability = { enabled = true }
+observability = { enabled = true, redact_query_string = true, traces = { enabled = true }, issues = { enabled = true } }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-production-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-production-next-cache" }]

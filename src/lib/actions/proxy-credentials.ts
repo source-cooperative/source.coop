@@ -8,6 +8,7 @@ import "server-only";
 
 import { CONFIG } from "@/lib/config";
 import { LOGGER } from "@/lib/logging";
+import { inSpan, traceHeaders } from "@/lib/tracing";
 
 export interface ProxyCredentials {
   accessKeyId: string;
@@ -66,7 +67,7 @@ export async function getProxyCredentials(
     throw new Error("Unauthorized: no verified identity provided");
   }
 
-  const idToken = await getOryIdToken(identityId);
+  const idToken = await inSpan("ory.id_token", () => getOryIdToken(identityId));
 
   // The token goes in a form-encoded POST body, not the query string: fetch
   // spans (instrumentation.ts) record the full URL, and a token there would be
@@ -81,6 +82,7 @@ export async function getProxyCredentials(
   const stsTimer = setTimeout(() => stsController.abort(), 15_000);
   const resp = await fetch(`${CONFIG.storage.endpoint}/.sts`, {
     method: "POST",
+    headers: traceHeaders(),
     body: stsBody,
     signal: stsController.signal,
   }).finally(() => clearTimeout(stsTimer));

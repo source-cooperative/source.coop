@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
+import {
+  recordUpstreamTrace,
+  reportFailure,
+  routeOf,
+  tagRequest,
+} from "@/lib/tracing";
 import { getApiSession } from "./utils";
 import { OperationResult } from "@/lib/operations/result";
 import {
@@ -85,13 +91,17 @@ export function withProblems<C>(
   handler: (request: NextRequest, context: C) => Promise<Response>
 ) {
   return async (request: NextRequest, context: C): Promise<Response> => {
+    recordUpstreamTrace(request);
     try {
-      return await withOccurrence(await handler(request, context), request);
+      const response = await withOccurrence(await handler(request, context), request);
+      if (response.status >= 500) reportFailure(`HTTP ${response.status}`);
+      return response;
     } catch (error) {
       LOGGER.error("Unhandled API error", {
         operation: `${request.method} ${request.nextUrl.pathname}`,
         error,
       });
+      reportFailure("Unhandled API error", error);
       return problemAt(request, problem("internal", "Internal server error"));
     }
   };
@@ -138,6 +148,13 @@ export function withApiSession<P = Record<string, never>>(
     } catch {
       return problemResponse(problem("invalid", "Request body is not valid JSON"));
     }
-    return handler({ request, session, params: await params, body });
+    const resolved = await params;
+    const ids = resolved as Record<string, string | undefined>;
+    const { account_id, product_id } = ids;
+    tagRequest(`${request.method} ${routeOf(request.nextUrl.pathname, ids)}`, {
+      "account.id": account_id,
+      "product.id": product_id,
+    });
+    return handler({ request, session, params: resolved, body });
   });
 }

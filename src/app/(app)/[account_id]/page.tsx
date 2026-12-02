@@ -16,6 +16,7 @@ import { OrganizationProfilePage } from "@/app/(app)/[account_id]/OrganizationPr
 import { Actions, isServiceAccount } from "@/types";
 import { isAuthorized } from "@/lib/api/authz";
 import { getPageSession } from "@/lib/api/utils";
+import { tagRequest } from "@/lib/tracing";
 import { accountsTable, isOrganizationalAccount } from "@/lib/clients/database";
 import { IndividualProfilePage } from "./IndividualProfilePage";
 import {
@@ -46,6 +47,7 @@ export async function generateMetadata({
 export default async function AccountPage({ params, searchParams }: PageProps) {
   const { account_id } = await params;
   const showWelcome = Object.hasOwn(await searchParams, "welcome");
+  tagRequest("GET /[account_id]", { "account.id": account_id });
 
   const [account, session] = await Promise.all([
     accountsTable.fetchById(account_id),

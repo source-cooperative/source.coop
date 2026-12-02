@@ -10,6 +10,7 @@ import {
   type Suggestion,
 } from "@/lib/clients/database";
 import { LOGGER } from "@/lib/logging";
+import { inSpan } from "@/lib/tracing";
 import { canonTag } from "@/lib/tags/canon";
 import { revalidate } from "./products";
 import {
@@ -158,7 +159,13 @@ async function check(
  * you already proposed and is waiting, or what a maintainer rejected for the
  * same input, finds that suggestion instead, so a pipeline may retry freely.
  */
-export async function createSuggestion(
+export const createSuggestion = (...args: Parameters<typeof create>) =>
+  inSpan("suggestion.create", () => create(...args), {
+    "account.id": args[1],
+    "product.id": args[2],
+  });
+
+async function create(
   session: UserSession | null,
   account_id: string,
   product_id: string,
@@ -249,7 +256,13 @@ export async function listSuggestions(
  * description or DOI it replaces has changed since, because it would overwrite
  * a change its author never saw. Deciding it the same way twice is not an error.
  */
-export async function decideSuggestion(
+export const decideSuggestion = (...args: Parameters<typeof decide>) =>
+  inSpan("suggestion.decide", () => decide(...args), {
+    "account.id": args[1],
+    "product.id": args[2],
+  });
+
+async function decide(
   session: UserSession | null,
   account_id: string,
   product_id: string,
