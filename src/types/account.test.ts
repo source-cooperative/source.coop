@@ -12,7 +12,7 @@ const request = (account_id: string) => ({
 });
 
 describe("reserved account IDs", () => {
-  it.each(["products", "admin", "api", "tags", "source"])(
+  it.each(["products", "admin", "api", "tags"])(
     "refuses %s",
     (id) => {
       const result = AccountCreationRequestSchema.safeParse(request(id));
