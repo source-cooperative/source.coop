@@ -131,8 +131,8 @@ export default async function ProductLayout({
           <ProductMetaCard product={product} />
 
           {/* Whole-product object types from the metadata catalog, fetched
-              client-side; absent until it loads or when the product has no
-              entry. */}
+              client-side for this product alone: a skeleton until it loads,
+              then the card, or nothing when the product has no entry. */}
           <ProductCatalogSummary accountId={account_id} productId={product_id} />
 
           {/* Public requests summary, only at the product root, the same for every viewer (managers
