@@ -62,10 +62,11 @@ export function BulkDecide({ account_id, product_id }: { account_id: string; pro
         <Text size="2" style={{ flexGrow: 1 }} role={state.success ? "status" : "alert"}>
           {state.message || "Each is applied on its own; one that went out of date is skipped and named."}
         </Text>
-        <Button type="submit" name="status" value="accepted" variant="solid" color="gray" highContrast disabled={pending || !selected}>
+        {/* The bar is dark, so the buttons are light on it rather than the theme's. */}
+        <Button type="submit" name="status" value="accepted" color="gray" style={{ background: "var(--gray-1)", color: "var(--gray-12)" }} disabled={pending || !selected}>
           Accept {selected || ""}
         </Button>
-        <Button type="submit" name="status" value="rejected" variant="outline" color="gray" highContrast disabled={pending || !selected}>
+        <Button type="submit" name="status" value="rejected" color="gray" disabled={pending || !selected}>
           Reject {selected || ""}
         </Button>
       </Flex>

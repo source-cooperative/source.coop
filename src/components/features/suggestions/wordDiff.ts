@@ -5,8 +5,10 @@ export interface Part {
 
 /** A word-level diff, from a longest-common-subsequence over words and the spaces between them. */
 export function wordDiff(from: string, to: string): Part[] {
-  const a = from.split(/(\s+)/).filter(Boolean);
-  const b = to.split(/(\s+)/).filter(Boolean);
+  // Punctuation is its own token, so "Extent" to "Extent, monthly" adds ", monthly".
+  const tokens = (s: string) => s.split(/(\s+|[.,;:!?()])/).filter(Boolean);
+  const a = tokens(from);
+  const b = tokens(to);
   const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)
