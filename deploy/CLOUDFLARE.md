@@ -97,7 +97,9 @@ has its own, named `source-coop-<env>-catalog`, and the top-level
 
 4. Bring in what the metadata catalog knows (`catalog.jsonl`): each product's
    object statistics and STAC fields as observations, and a pending suggestion
-   wherever its title, description, DOI or tags differ from the catalog's.
+   wherever its title, description, DOI or tags differ from the catalog's. Its
+   providers and license are suggestions too, but a product has no field for
+   them yet, so a maintainer can reject them and not accept them.
    The product pages and lists read their object-type cards from these
    observations, so a database without them shows none.
 

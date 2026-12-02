@@ -51,7 +51,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
  * The SQL that records what the metadata catalog knows about each product that
  * is also in the catalog database: object statistics and STAC fields as
  * observations, and wherever its title, description, DOI or tags differ from
- * the product's, a pending suggestion for a maintainer. Every row has a key
+ * the product's, a pending suggestion for a maintainer. Its providers and
+ * license are suggestions too, though a product has no field for them yet. Every row has a key
  * that makes running it again a no-op, and a suggestion a maintainer decided
  * is never proposed again.
  *
@@ -132,7 +133,6 @@ export function importSql(
         .filter(([, c]) => Array.isArray(c))
     );
     stac("table_columns", Object.keys(columns).length ? columns : null);
-    stac("providers", Array.isArray(entry.providers) && entry.providers.length ? entry.providers : null);
     stac("store_format", str(entry.store_format) || null);
 
     if (product.disabled) continue;
@@ -149,6 +149,13 @@ export function importSql(
     }
     const doi = DoiSchema.safeParse(entry.sci_doi);
     if (doi.success && doi.data !== product.doi) suggest(product, account_id, "doi", "replace", doi.data, reasoning("doi"));
+
+    // Products have no field for these yet, so they wait as suggestions that cannot be accepted.
+    if (Array.isArray(entry.providers) && entry.providers.length && JSON.stringify(entry.providers).length <= MAX_VALUE_CHARS) {
+      suggest(product, account_id, "providers", "replace", entry.providers, reasoning("providers"));
+    }
+    const license = str(entry.license);
+    if (license && license.length <= 200) suggest(product, account_id, "license", "replace", license, reasoning("license"));
 
     const have = new Set(product.keywords);
     const tags = new Set((Array.isArray(entry.keywords) ? entry.keywords : []).filter((k): k is string => typeof k === "string").map(canonTag).filter(Boolean));

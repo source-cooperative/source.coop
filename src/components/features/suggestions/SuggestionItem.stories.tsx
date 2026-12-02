@@ -155,3 +155,25 @@ export const Rejected: Story = {
     accounts,
   },
 };
+
+/**
+ * The catalog's providers, recorded for when products have a field for them.
+ * Until then the card says so and offers only Reject, and it has no tick for
+ * deciding several at once.
+ */
+export const NotYetAcceptable: Story = {
+  args: {
+    suggestion: {
+      ...base,
+      attribute: "providers",
+      value: [
+        { name: "Province of British Columbia", roles: ["producer", "licensor"] },
+        { name: "Source Cooperative", roles: ["host"] },
+      ],
+      created_by: "pipeline:metadata-catalog-import",
+    },
+    accounts,
+    acceptable: false,
+    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" acceptable={false} />,
+  },
+};

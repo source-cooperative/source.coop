@@ -31,6 +31,8 @@ import {
 extendZodWithOpenApi(z);
 
 const ATTRIBUTES = ["title", "description", "doi", "keywords"] as const;
+/** Recorded by a pipeline from what it read, but not yet something a product has a field for, so they can be read and rejected and not accepted. */
+export const UNACCEPTABLE = ["providers", "license"] as const;
 const OPS = ["replace", "append", "remove"] as const;
 const STATES = ["pending", "accepted", "rejected", "stale"] as const;
 
@@ -75,7 +77,9 @@ export const CreateSuggestionSchema = z
 export const SuggestionSchema = z
   .object({
     id: z.string(),
-    attribute: z.enum(ATTRIBUTES),
+    attribute: z.enum([...ATTRIBUTES, ...UNACCEPTABLE]).openapi({
+      description: "What it would change. `providers` and `license` have no field on a product yet, so they cannot be accepted.",
+    }),
     op: z.enum(OPS),
     value: z.unknown().nullable(),
     reasoning: z.string().nullable(),
@@ -143,6 +147,9 @@ async function check(
       return (value ?? null) === (product.metadata.doi ?? null)
         ? "The product already has this DOI"
         : null;
+    case "providers":
+    case "license":
+      return `Products have no ${attribute} field yet`;
     case "keywords":
       if (op === "remove") return tags.includes(value as string) ? null : "The product doesn't have this tag";
       if (tags.includes(value as string)) return "The product already has this tag";

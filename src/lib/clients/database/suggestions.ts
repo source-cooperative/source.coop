@@ -2,7 +2,7 @@ import type { Product } from "@/types";
 import { all, batch, first, transact, type Stmt, type Write } from "../d1";
 import { recordEvent, type Audit } from "./product-events";
 
-export type SuggestionAttribute = "title" | "description" | "doi" | "keywords";
+export type SuggestionAttribute = "title" | "description" | "doi" | "keywords" | "providers" | "license";
 export type SuggestionOp = "replace" | "append" | "remove";
 /** `stale` is not stored: a pending suggestion is stale once its product has changed. */
 export type SuggestionState = "pending" | "accepted" | "rejected" | "stale";
@@ -86,6 +86,10 @@ const decide = (id: string, status: "accepted" | "rejected", by: string, note?: 
  * change made meanwhile cancels the transaction.
  */
 function apply(product: Product, s: Suggestion, audit: Audit): Write {
+  // The operation refuses these before it gets here; products have no field for them yet.
+  if (s.attribute === "providers" || s.attribute === "license") {
+    throw new Error(`A product has no ${s.attribute} to change`);
+  }
   const id = s.product_id;
   const at = new Date().toISOString();
   const column = s.attribute === "keywords" ? null : s.attribute;

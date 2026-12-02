@@ -17,11 +17,14 @@ export function DecideSuggestion({
   product_id,
   suggestion_id,
   stale = false,
+  acceptable = true,
 }: {
   account_id: string;
   product_id: string;
   suggestion_id: string;
   stale?: boolean;
+  /** False when the product has no field for the attribute yet: only Reject is offered. */
+  acceptable?: boolean;
 }) {
   const [state, action, pending] = useActionState(decideSuggestion, idle);
   const [rejecting, setRejecting] = useState(false);
@@ -41,7 +44,7 @@ export function DecideSuggestion({
           </Flex>
         )}
         <Flex gap="2" align="center" wrap="wrap">
-          {!stale && !rejecting && (
+          {!stale && acceptable && !rejecting && (
             <Button type="submit" name="status" value="accepted" size="2" highContrast disabled={pending}>
               Accept
             </Button>

@@ -4,6 +4,7 @@ import type { PublicAccount } from "@/types";
 import type { SuggestionResponse } from "@/lib/operations/suggestions";
 import { ActorName } from "./ActorName";
 import { Diff } from "./Diff";
+import { formatObservation } from "./format";
 
 const STATUS: Record<SuggestionResponse["status"], { label: string; color: "amber" | "green" | "gray" | "red" }> = {
   pending: { label: "Awaiting review", color: "amber" },
@@ -12,7 +13,7 @@ const STATUS: Record<SuggestionResponse["status"], { label: string; color: "ambe
   stale: { label: "Out of date", color: "gray" },
 };
 
-const ATTRIBUTE: Record<string, string> = { title: "Title", description: "Description", doi: "DOI", keywords: "Tags" };
+const ATTRIBUTE: Record<string, string> = { title: "Title", description: "Description", doi: "DOI", keywords: "Tags", providers: "Providers", license: "License" };
 
 const mono = { fontFamily: "var(--code-font-family)" };
 
@@ -26,6 +27,10 @@ function Change({ suggestion: s, current }: { suggestion: SuggestionResponse; cu
         {adding ? "+" : "−"} {value}
       </Badge>
     );
+  }
+  // The product has no such field, so there is nothing to compare with.
+  if (s.attribute === "providers" || s.attribute === "license") {
+    return <Text as="div" style={{ whiteSpace: "pre-line" }}>{s.attribute === "license" ? value : formatObservation("providers", s.value)}</Text>;
   }
   // With nothing to compare to (a decided suggestion), show what was asked for.
   const from = current === undefined || current === null ? "" : String(current);
@@ -50,6 +55,7 @@ export function SuggestionItem({
   accounts,
   actions,
   select,
+  acceptable = true,
 }: {
   suggestion: SuggestionResponse;
   /** What the product has now for the attribute, to compare with. */
@@ -57,6 +63,8 @@ export function SuggestionItem({
   accounts: Record<string, PublicAccount>;
   actions?: ReactNode;
   select?: ReactNode;
+  /** False when the product has no field for the attribute yet. */
+  acceptable?: boolean;
 }) {
   const { label, color } = STATUS[s.status];
   const stale = s.status === "stale";
@@ -79,6 +87,9 @@ export function SuggestionItem({
           </Text>
         )}
         <Change suggestion={s} current={stale ? undefined : current} />
+        {!acceptable && s.status === "pending" && (
+          <Text size="1" color="gray">Products have no {ATTRIBUTE[s.attribute]?.toLowerCase()} field yet, so this can be rejected but not accepted.</Text>
+        )}
         {s.reasoning && <Text color="gray">“{s.reasoning}”</Text>}
         <Text size="1" color="gray">
           <ActorName id={s.created_by} accounts={accounts} /> ·{" "}

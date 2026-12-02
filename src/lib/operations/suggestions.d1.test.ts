@@ -212,6 +212,19 @@ describe("deciding", () => {
     expect(ok(await suggest(PIPELINE, {})).created).toBe(true);
   });
 
+  test("a providers suggestion can be rejected but not accepted, as products have no such field", async () => {
+    const created = await suggestionsTable.create({
+      product_id: "alice/p",
+      account_id: "alice",
+      attribute: "providers",
+      op: "replace",
+      value: [{ name: "Someone" }],
+      created_by: "pipeline:metadata-catalog-import",
+    });
+    expect(await decideSuggestion(OWNER, "alice", "p", created.id, { status: "accepted" })).toMatchObject({ ok: false, error: "conflict" });
+    expect(await decideSuggestion(OWNER, "alice", "p", created.id, { status: "rejected" })).toMatchObject({ ok: true });
+  });
+
   test("accepting one suggestion leaves those about other fields, and tags, ready", async () => {
     const t = ok(await suggest(PIPELINE, {})).suggestion;
     const d = ok(await suggest(PIPELINE, { attribute: "description", value: "Better" })).suggestion;

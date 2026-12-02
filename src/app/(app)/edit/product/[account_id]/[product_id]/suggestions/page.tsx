@@ -6,7 +6,7 @@ import { getPageSession } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { productsTable } from "@/lib/clients/database";
 import { actorAccounts } from "@/lib/clients/lookups-actors";
-import { listSuggestions } from "@/lib/operations/suggestions";
+import { listSuggestions, UNACCEPTABLE } from "@/lib/operations/suggestions";
 import {
   ActorName,
   BulkDecide,
@@ -51,13 +51,15 @@ export default async function SuggestionsPage({ params }: PageProps) {
 
   const item = (s: (typeof waiting)[number]) => {
     const open = s.status === "pending" || s.status === "stale";
+    const acceptable = !(UNACCEPTABLE as readonly string[]).includes(s.attribute);
     return (
       <SuggestionItem
         key={s.id}
         suggestion={s}
         current={open ? current(s.attribute) : undefined}
         accounts={accounts}
-        select={open ? <SelectSuggestion id={s.id} label={`Select this ${s.attribute} suggestion`} /> : undefined}
+        acceptable={acceptable}
+        select={open && acceptable ? <SelectSuggestion id={s.id} label={`Select this ${s.attribute} suggestion`} /> : undefined}
         actions={
           open ? (
             <DecideSuggestion
@@ -65,6 +67,7 @@ export default async function SuggestionsPage({ params }: PageProps) {
               product_id={product_id}
               suggestion_id={s.id}
               stale={s.status === "stale"}
+              acceptable={acceptable}
             />
           ) : undefined
         }

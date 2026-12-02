@@ -11,6 +11,10 @@ export function describeSuggestion({ attribute, op, value }: Pick<SuggestionResp
       return `Change the ${attribute} to ${quoted(value)}`;
     case "doi":
       return op === "remove" ? "Remove the DOI" : `Set the DOI to ${value}`;
+    case "providers":
+      return "Record the providers of this data";
+    case "license":
+      return `Record the license as ${quoted(value)}`;
     case "keywords":
       return `${op === "append" ? "Add" : "Remove"} the tag ${value}`;
   }

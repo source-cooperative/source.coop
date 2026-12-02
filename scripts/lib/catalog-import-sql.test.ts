@@ -35,7 +35,6 @@ const drafted = (extra: CatalogRecord = {}): CatalogRecord => ({
   cataloged_at: "2026-06-26T21:39:58+00:00",
   extent: { spatial: { bbox: [[-10, -5, 10, 5]] }, temporal: { interval: [["2020-01-01T00:00:00Z", null]] } },
   assets: { "2026": { "table:columns": [{ name: "geometry", type: "GEOMETRY" }] }, readme: {} },
-  providers: [{ name: "Someone", roles: ["producer"] }],
   _review: ["description: AI guess, verify with the publisher"],
   ...extra,
 });
@@ -64,7 +63,7 @@ test("records statistics and STAC fields as observations a reader finds as the l
   const { items } = await observationsTable.list("org/data", { limit: 50 });
   const byKey = Object.fromEntries(items.map((o) => [o.key, o]));
   expect(Object.keys(byKey).sort()).toEqual(
-    ["bbox", "ext_bytes", "ext_histogram", "object_count", "providers", "table_columns", "temporal_extent", "total_bytes"]
+    ["bbox", "ext_bytes", "ext_histogram", "object_count", "table_columns", "temporal_extent", "total_bytes"]
   );
   expect(byKey.object_count).toMatchObject({
     value: 4,
@@ -106,7 +105,7 @@ test("a second run adds nothing, and a decided suggestion is not proposed again"
   sqlite.exec(importSql({ entries: [drafted()], products: [p], usableTags }, { now: "2026-12-03T00:00:00.000Z" }).sql);
 
   expect((await suggestionsTable.list("org/data", { limit: 50 })).items).toHaveLength(4);
-  expect((await observationsTable.list("org/data", { limit: 50 })).items).toHaveLength(8);
+  expect((await observationsTable.list("org/data", { limit: 50 })).items).toHaveLength(7);
   expect((await suggestionsTable.get(title.id))!.status).toBe("rejected");
 });
 
@@ -132,8 +131,14 @@ test("proposes a DOI only when it is a valid one, and counts catalog entries wit
 
 test("leaves out a value too large for one statement and says so", () => {
   const p = product("org/data");
-  const { report } = importSql({ entries: [drafted({ providers: [{ name: "x".repeat(60_000) }] })], products: [p], usableTags });
-  expect(report.skipped).toEqual([expect.stringContaining("org/data: providers")]);
+  const { report } = importSql({ entries: [drafted({ bbox: null, extent: { spatial: { bbox: [Array.from({ length: 20_000 }, () => 1.23456789)] } } })], products: [p], usableTags });
+  expect(report.skipped).toEqual([expect.stringContaining("org/data: bbox")]);
+});
+
+test("records providers and license as suggestions, not observations", () => {
+  const p = product("org/data");
+  const { report } = importSql({ entries: [drafted({ license: "CC-BY-4.0", providers: [{ name: "Someone", roles: ["producer"] }] })], products: [p], usableTags });
+  expect(report.suggestions).toMatchObject({ providers: 1, license: 1 });
 });
 
 test("quotes apostrophes in titles", async () => {
