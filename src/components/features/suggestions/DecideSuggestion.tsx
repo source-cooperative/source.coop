@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button, Flex, Text, TextArea } from "@radix-ui/themes";
+import { Button, Flex, Text, TextArea, Tooltip } from "@radix-ui/themes";
 import { decideSuggestion } from "@/lib/actions/suggestions";
 import type { FormState } from "@/components/core/DynamicForm";
 
@@ -87,6 +87,16 @@ export function DecideSuggestion({
         )}
         {!rejected && (
           <Flex gap="2" align="center" wrap="wrap">
+            {!stale && !acceptable && !rejecting && (
+              <Tooltip content="Unable to accept: the data model doesn't yet support this field">
+                {/* A disabled button gets no pointer events, so the span carries the tooltip. */}
+                <span tabIndex={0}>
+                  <Button type="button" size="2" highContrast disabled>
+                    Accept
+                  </Button>
+                </span>
+              </Tooltip>
+            )}
             {!stale && acceptable && !rejecting && (
               <Button
                 type="submit"

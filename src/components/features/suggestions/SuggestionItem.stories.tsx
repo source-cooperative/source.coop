@@ -52,7 +52,13 @@ export const Pending: Story = {
     suggestion: base,
     current: "Sea Ice Extent",
     accounts,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+      />
+    ),
   },
 };
 
@@ -65,10 +71,17 @@ export const FromThePipeline: Story = {
       op: "append",
       value: "sea-ice",
       reasoning: "Appears in 14 of the 20 sampled README files.",
-      created_by: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
+      created_by:
+        "pipeline:github:source-cooperative/metadata-catalog-pipeline",
     },
     accounts,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+      />
+    ),
   },
 };
 
@@ -79,13 +92,22 @@ export const DescriptionDiff: Story = {
       ...base,
       id: "s2",
       attribute: "description",
-      value: "Monthly sea ice extent for the Arctic and Antarctic, derived from passive microwave imagery from 1978-10 onward.",
+      value:
+        "Monthly sea ice extent for the Arctic and Antarctic, derived from passive microwave imagery from 1978-10 onward.",
       reasoning: null,
-      created_by: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
+      created_by:
+        "pipeline:github:source-cooperative/metadata-catalog-pipeline",
     },
-    current: "Monthly sea ice extent for the Arctic and Antarctic, derived from passive microwave imagery since 1979.",
+    current:
+      "Monthly sea ice extent for the Arctic and Antarctic, derived from passive microwave imagery since 1979.",
     accounts,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s2" />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s2"
+      />
+    ),
   },
 };
 
@@ -99,23 +121,51 @@ export const ReviewQueue: Story = {
   args: { suggestion: base, accounts },
   render: () => (
     <Flex direction="column" gap="2" data-group>
-      <Flex align="center" gap="3" p="3" style={{ background: "var(--gray-3)" }}>
+      <Flex
+        align="center"
+        gap="3"
+        p="3"
+        style={{ background: "var(--gray-3)" }}
+      >
         <SelectGroup label="Select everything from Bob Innsmouth" />
         <Text weight="bold">Bob Innsmouth</Text>
-        <Text size="2" color="gray">2 suggestions</Text>
+        <Text size="2" color="gray">
+          2 suggestions
+        </Text>
       </Flex>
       <SuggestionItem
         suggestion={base}
         current="Sea Ice Extent"
         accounts={accounts}
-        select={<SelectSuggestion id="s1" label="Select this title suggestion" />}
-        actions={<DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" />}
+        select={
+          <SelectSuggestion id="s1" label="Select this title suggestion" />
+        }
+        actions={
+          <DecideSuggestion
+            account_id="alice"
+            product_id="sea-ice"
+            suggestion_id="s1"
+          />
+        }
       />
       <SuggestionItem
-        suggestion={{ ...base, id: "s3", attribute: "keywords", op: "remove", value: "ocean", reasoning: null }}
+        suggestion={{
+          ...base,
+          id: "s3",
+          attribute: "keywords",
+          op: "remove",
+          value: "ocean",
+          reasoning: null,
+        }}
         accounts={accounts}
         select={<SelectSuggestion id="s3" label="Select this tag suggestion" />}
-        actions={<DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s3" />}
+        actions={
+          <DecideSuggestion
+            account_id="alice"
+            product_id="sea-ice"
+            suggestion_id="s3"
+          />
+        }
       />
       <BulkDecide account_id="alice" product_id="sea-ice" />
     </Flex>
@@ -128,13 +178,25 @@ export const OutOfDate: Story = {
     suggestion: { ...base, status: "stale" },
     current: "Sea Ice Extent (revised)",
     accounts,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" stale />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+        stale
+      />
+    ),
   },
 };
 
 export const Accepted: Story = {
   args: {
-    suggestion: { ...base, status: "accepted", decided_by: "alice", decided_at: "2026-11-03T09:00:00.000Z" },
+    suggestion: {
+      ...base,
+      status: "accepted",
+      decided_by: "alice",
+      decided_at: "2026-11-03T09:00:00.000Z",
+    },
     accounts,
   },
 };
@@ -154,14 +216,21 @@ export const Rejected: Story = {
       decision_note: "The DOI is correct; it resolves to this dataset.",
     },
     accounts,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" rejected />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+        rejected
+      />
+    ),
   },
 };
 
 /**
  * The catalog's providers, recorded for when products have a field for them.
- * Until then the card says so and offers only Reject, and it has no tick for
- * deciding several at once.
+ * Until then Accept is disabled, and its tooltip says why. Reject still works,
+ * and the card has no tick for deciding several at once.
  */
 export const NotYetAcceptable: Story = {
   args: {
@@ -169,13 +238,23 @@ export const NotYetAcceptable: Story = {
       ...base,
       attribute: "providers",
       value: [
-        { name: "Province of British Columbia", roles: ["producer", "licensor"] },
+        {
+          name: "Province of British Columbia",
+          roles: ["producer", "licensor"],
+        },
         { name: "Source Cooperative", roles: ["host"] },
       ],
       created_by: "pipeline:metadata-catalog-import",
     },
     accounts,
     acceptable: false,
-    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" acceptable={false} />,
+    actions: (
+      <DecideSuggestion
+        account_id="alice"
+        product_id="sea-ice"
+        suggestion_id="s1"
+        acceptable={false}
+      />
+    ),
   },
 };
