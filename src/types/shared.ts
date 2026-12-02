@@ -57,7 +57,6 @@ export const RESERVED_ACCOUNT_IDS: ReadonlySet<string> = new Set([
   "img",
   "logo",
   // Held for future routes
-  "source",
   "tags",
   "explain",
   "docs",
