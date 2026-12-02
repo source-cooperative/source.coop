@@ -22,6 +22,9 @@ const LEAD = {
   observation: { mark: "◉", label: "Observed", color: "blue" },
 } as const;
 
+/** Observed values are data, so they are set as code: columns of digits line up and nothing is mistaken for prose. */
+const MONO = { fontFamily: "var(--code-font-family)", fontSize: "var(--font-size-1)" } as const;
+
 const day = (at: string) => new Date(at).toLocaleDateString("en-US", { dateStyle: "long" });
 const time = (at: string) => new Date(at).toLocaleTimeString("en-US", { timeStyle: "short" });
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
@@ -56,12 +59,12 @@ function Change({ entry: e }: { entry: HistoryEntry }) {
     // What a reader needs to weigh the value, on a line of its own and in words.
     const caveats = [
       c.from === null && "No earlier value to compare with",
-      e.coverage === "estimate" && "Estimated, not counted from the objects",
-      e.coverage === "sampled" && "Sampled from some of the objects",
+      e.coverage === "estimate" && "Estimate: the source did not check everything this describes",
+      e.coverage === "sampled" && "Sample: the source checked only part of what this describes",
     ].filter(Boolean);
     return (
       <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
-        <Text as="div" style={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+        <Text as="div" style={{ ...MONO, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
           {c.from !== null && !block && (
             <>
               <Text color="gray">{c.from}</Text>
@@ -78,7 +81,7 @@ function Change({ entry: e }: { entry: HistoryEntry }) {
           )}
         </Text>
         {block && c.from !== null && (
-          <Text as="div" size="1" color="gray" style={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+          <Text as="div" size="1" color="gray" style={{ ...MONO, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
             Before:{"\n"}
             {c.from}
           </Text>

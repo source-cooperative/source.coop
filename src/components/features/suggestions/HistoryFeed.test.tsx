@@ -57,8 +57,8 @@ describe("HistoryFeed", () => {
 
   it("says in words when a value has no earlier one or was only estimated", () => {
     render(<HistoryFeed accounts={{}} entries={[entry({ old_value: null, coverage: "estimate" }), entry({ field: "total_bytes", coverage: "sampled" })]} />);
-    expect(screen.getByText(/No earlier value to compare with · Estimated, not counted from the objects/)).toBeInTheDocument();
-    expect(screen.getByText("Sampled from some of the objects")).toBeInTheDocument();
+    expect(screen.getByText(/No earlier value to compare with · Estimate: the source did not check everything this describes/)).toBeInTheDocument();
+    expect(screen.getByText("Sample: the source checked only part of what this describes")).toBeInTheDocument();
   });
 
   it("says when there is nothing yet", () => {
