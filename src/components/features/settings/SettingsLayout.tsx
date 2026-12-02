@@ -88,6 +88,7 @@ export function SettingsLayout({ children, menuItems }: SettingsLayoutProps) {
                 <Link
                   key={item.id}
                   href={item.href}
+                  prefetch={false}
                   target={item.external ? "_blank" : undefined}
                   rel={item.external ? "noopener noreferrer" : undefined}
                   className={`${styles.settingsMenuItem} ${
