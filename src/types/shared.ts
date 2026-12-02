@@ -63,6 +63,7 @@ export const RESERVED_ACCOUNT_IDS: ReadonlySet<string> = new Set([
   "docs",
   "settings",
   "login",
+  "blog",
 ]);
 export const isReservedAccountId = (id: string) =>
   RESERVED_ACCOUNT_IDS.has(id.toLowerCase());
