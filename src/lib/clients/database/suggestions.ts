@@ -142,8 +142,14 @@ export class SuggestionsTable {
   ): Promise<{ items: Suggestion[]; last: number | null }> {
     const where = ["s.product_id = ?"];
     const params: unknown[] = [product_id];
-    if (opts.created_by) (where.push("s.created_by = ?"), params.push(opts.created_by));
-    if (opts.before) (where.push("s.rowid < ?"), params.push(opts.before));
+    if (opts.created_by) {
+      where.push("s.created_by = ?");
+      params.push(opts.created_by);
+    }
+    if (opts.before) {
+      where.push("s.rowid < ?");
+      params.push(opts.before);
+    }
     const rows = await all<Row>(
       `SELECT * FROM (${SELECT} WHERE ${where.join(" AND ")}) ${opts.status ? "WHERE state = ?" : ""}
        ORDER BY seq DESC LIMIT ?`,
