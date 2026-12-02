@@ -105,7 +105,10 @@ export async function createObservation(
   if (!created_by) return unauthenticated();
   const parsed = CreateObservationSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
-  const { observed_at = new Date().toISOString(), evidence, ...rest } = parsed.data;
+  const { observed_at: given, evidence, ...rest } = parsed.data;
+  // One spelling of the instant, so the same moment written two ways is one
+  // observation, and "latest" (a string comparison in SQL) orders by time.
+  const observed_at = new Date(given ?? Date.now()).toISOString();
   if (Date.parse(observed_at) > Date.now() + CLOCK_SKEW_MS) {
     return invalid("An observation cannot be from the future", "observed_at");
   }
