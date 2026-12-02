@@ -1,6 +1,6 @@
 import { publicView } from "@/types";
 import { ReactNode } from "react";
-import { Pencil1Icon, PersonIcon, Link1Icon } from "@radix-ui/react-icons";
+import { Pencil1Icon, PersonIcon, Link1Icon, ChatBubbleIcon, ClockIcon } from "@radix-ui/react-icons";
 import { Flex } from "@radix-ui/themes";
 import {
   SettingsLayout,
@@ -20,6 +20,8 @@ import {
   editProductDetailsUrl,
   editProductMembershipsUrl,
   editProductDataConnectionsUrl,
+  editProductSuggestionsUrl,
+  editProductHistoryUrl,
 } from "@/lib/urls";
 import { getManageableAccounts } from "@/lib/clients/lookups";
 
@@ -99,6 +101,20 @@ export default async function ProductLayout({
       href: editProductDataConnectionsUrl(account_id, product_id),
       icon: <Link1Icon width="16" height="16" />,
       condition: canEditProduct || isAdmin(session),
+    },
+    {
+      id: "suggestions",
+      label: "Suggestions",
+      href: editProductSuggestionsUrl(account_id, product_id),
+      icon: <ChatBubbleIcon width="16" height="16" />,
+      condition: canEditProduct,
+    },
+    {
+      id: "history",
+      label: "History",
+      href: editProductHistoryUrl(account_id, product_id),
+      icon: <ClockIcon width="16" height="16" />,
+      condition: canEditProduct,
     },
   ];
 
