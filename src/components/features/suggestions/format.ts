@@ -24,11 +24,25 @@ export function formatObservation(key: string, value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-/** Whole days between an observation and now. */
-export const daysSince = (at: string, now = Date.now()) => Math.floor((now - new Date(at).getTime()) / 86_400_000);
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** How long ago, in words: "today", "2 days ago". */
-export function ago(at: string, now = Date.now()): string {
-  const d = daysSince(at, now);
-  return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+/**
+ * How an observed value moved, in the words a person reads: the value it had
+ * (null the first time), the value it has, and for a number the signed
+ * difference. A map of counts or sizes (a histogram) shows only the entries
+ * that moved, so one changed file type isn't buried in the rest.
+ */
+export function observationChange(key: string, from: unknown, to: unknown): { from: string | null; to: string; delta: string | null } {
+  if (isMap(to) && (from === null || isMap(from))) {
+    const was = from ?? {};
+    const moved = Object.keys({ ...was, ...to }).filter((k) => JSON.stringify(was[k]) !== JSON.stringify(to[k]));
+    const show = (m: Record<string, unknown>) =>
+      moved.filter((k) => k in m).map((k) => `${k} ${formatObservation(key, m[k])}`).join(", ") || null;
+    return { from: from === null ? null : show(was), to: show(to) ?? "none", delta: null };
+  }
+  const delta =
+    typeof from === "number" && typeof to === "number"
+      ? `${to >= from ? "+" : "−"}${formatObservation(key, Math.abs(to - from))}`
+      : null;
+  return { from: from === null ? null : formatObservation(key, from), to: formatObservation(key, to), delta };
 }
