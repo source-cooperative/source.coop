@@ -85,6 +85,30 @@ export class ObservationsTable {
     const page = rows.slice(0, opts.limit);
     return { items: page.map(toObservation), last: rows.length > opts.limit ? page[page.length - 1].id : null };
   }
+
+  /**
+   * The observations that changed a value, newest first, each with the value
+   * it replaced (null the first time a source reports a key). A source that
+   * reports the same value again changed nothing, so it is left out. Resumes
+   * strictly before `before`, an `observed_at`.
+   */
+  async changes(
+    product_id: string,
+    opts: { limit: number; before?: string }
+  ): Promise<(Observation & { previous: unknown })[]> {
+    const rows = await all<Row & { previous: string | null }>(
+      `SELECT * FROM (
+         SELECT o.*, LAG(o.value) OVER (PARTITION BY o.key, o.scope, o.source ORDER BY o.observed_at, o.id) AS previous
+         FROM observations o WHERE o.product_id = ?
+       )
+       WHERE (previous IS NULL OR previous != value) ${opts.before ? "AND observed_at < ?" : ""}
+       ORDER BY observed_at DESC, id DESC LIMIT ?`,
+      product_id,
+      ...(opts.before ? [opts.before] : []),
+      opts.limit
+    );
+    return rows.map(({ previous, ...r }) => ({ ...toObservation(r), previous: previous === null ? null : JSON.parse(previous) }));
+  }
 }
 
 /** Which observation key fills which field of a catalog entry. */
