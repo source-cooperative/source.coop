@@ -10,20 +10,26 @@ export const CATALOG_API = "/api/catalog";
 const productKey = (entry: CatalogEntry) =>
   `${entry.account_id}/${entry.product_id}`;
 
+/** One line of the catalog file as an entry, or undefined if it is not a valid one. */
+export function parseCatalogLine(line: string): CatalogEntry | undefined {
+  if (!line.trim()) return undefined;
+  try {
+    const result = CatalogEntrySchema.safeParse(JSON.parse(line));
+    if (!result.success) return undefined;
+    const entry = result.data;
+    if (entry.id !== undefined && entry.id !== productKey(entry))
+      return undefined;
+    return entry;
+  } catch {
+    return undefined;
+  }
+}
+
 export function parseCatalog(text: string): Map<string, CatalogEntry> {
   const entries = new Map<string, CatalogEntry>();
   for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    try {
-      const result = CatalogEntrySchema.safeParse(JSON.parse(line));
-      if (result.success) {
-        const entry = result.data;
-        if (entry.id !== undefined && entry.id !== productKey(entry)) continue;
-        entries.set(productKey(entry), entry);
-      }
-    } catch {
-      continue;
-    }
+    const entry = parseCatalogLine(line);
+    if (entry) entries.set(productKey(entry), entry);
   }
   return entries;
 }
@@ -44,9 +50,12 @@ export function loadCatalog(): Promise<Map<string, CatalogEntry>> {
   if (!catalogRequest) {
     catalogRequest = fetch(CATALOG_API)
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Catalog request: ${response.status}`);
+        if (!response.ok)
+          throw new Error(`Catalog request: ${response.status}`);
         const entries: CatalogEntry[] = await response.json();
-        return (loadedCatalog = new Map(entries.map((e) => [productKey(e), e])));
+        return (loadedCatalog = new Map(
+          entries.map((e) => [productKey(e), e]),
+        ));
       })
       .catch((error: unknown) => {
         catalogRequest = undefined;
@@ -54,4 +63,36 @@ export function loadCatalog(): Promise<Map<string, CatalogEntry>> {
       });
   }
   return catalogRequest;
+}
+
+const productRequests = new Map<string, Promise<CatalogEntry | null>>();
+
+/**
+ * One product's catalog entry, or null when it has none or the request fails.
+ * The promise is cached per product so `use()` gets the same one on every
+ * render; a failure is forgotten so the next visit retries.
+ */
+export function loadProductCatalogEntry(
+  accountId: string,
+  productId: string,
+): Promise<CatalogEntry | null> {
+  const key = `${accountId}/${productId}`;
+  let request = productRequests.get(key);
+  if (!request) {
+    request = fetch(
+      `${CATALOG_API}/${encodeURIComponent(accountId)}/${encodeURIComponent(productId)}`,
+    )
+      .then(async (response) => {
+        if (response.status === 404) return null;
+        if (!response.ok)
+          throw new Error(`Catalog request: ${response.status}`);
+        return (await response.json()) as CatalogEntry;
+      })
+      .catch(() => {
+        productRequests.delete(key);
+        return null;
+      });
+    productRequests.set(key, request);
+  }
+  return request;
 }
