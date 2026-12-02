@@ -27,7 +27,7 @@ const EMPTY = new Set(["[]", "{}"]);
 
 const json = (v: unknown) => (v === undefined || v === null ? null : JSON.stringify(v));
 
-const event = (
+export const recordEvent = (
   product_id: string,
   audit: Audit,
   attribute: string,
@@ -54,16 +54,16 @@ export function productEvents(
   const subject = before ?? after;
   if (!subject) return [];
   const id = `${subject.account_id}/${subject.product_id}`;
-  if (!after) return [event(id, audit, "product", id, null, at)];
+  if (!after) return [recordEvent(id, audit, "product", id, null, at)];
   const was = before ? attributes(before) : {};
   return Object.entries(attributes(after))
     .filter(([key, value]) => json(value) !== json(was[key] ?? null) && (before || !EMPTY.has(json(value)!)))
-    .map(([key, value]) => event(id, audit, key, before ? was[key] : null, value, at));
+    .map(([key, value]) => recordEvent(id, audit, key, before ? was[key] : null, value, at));
 }
 
 /** The event for a change to a product's tags alone. */
 export const tagsEvent = (id: string, from: string[], to: string[], audit: Audit): Stmt[] =>
-  json(from) === json(to) ? [] : [event(id, audit, "tags", from, to, new Date().toISOString())];
+  json(from) === json(to) ? [] : [recordEvent(id, audit, "tags", from, to, new Date().toISOString())];
 
 export interface ProductEvent {
   id: number;

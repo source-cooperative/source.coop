@@ -5,4 +5,5 @@ export * from "./memberships";
 export * from "./product-events";
 export * from "./products";
 export * from "./service-account-keys";
+export * from "./suggestions";
 export * from "./tags";
