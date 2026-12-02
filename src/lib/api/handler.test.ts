@@ -99,6 +99,20 @@ describe("withApiSession", () => {
     expect(getApiSession).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the catalog pipeline only to routes that name it", async () => {
+    const pipeline = { identity_id: null, pipeline: { repository: "o/r", actor: "pipeline:github:o/r" } };
+    (getApiSession as jest.Mock).mockResolvedValue(pipeline);
+    const open = withApiSession<{ id: string }>(handler as never, { pipeline: true });
+    const req = () =>
+      new NextRequest("http://localhost/api/v1/x", { method: "POST", headers: { Authorization: "Bearer t" } });
+    const params = { params: Promise.resolve({ id: "x" }) };
+
+    await route(req(), params);
+    expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ session: null }));
+    await open(req(), params);
+    expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ session: pipeline }));
+  });
+
   it("refuses a body that isn't JSON", async () => {
     const res = await call({ method: "PATCH", body: "{", headers: { Authorization: "Bearer t" } });
     expect(res.status).toBe(400);
