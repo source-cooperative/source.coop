@@ -26,7 +26,11 @@ const ATTRIBUTE: Record<string, string> = {
   license: "License",
 };
 
-const mono = { fontFamily: "var(--code-font-family)" };
+/** What a suggestion would put in the database is set as code, as in History. */
+const mono = {
+  fontFamily: "var(--code-font-family)",
+  fontSize: "var(--font-size-1)",
+};
 
 /** The change itself: a diff for text, and a marked chip for a tag. */
 function Change({
@@ -45,7 +49,7 @@ function Change({
         size="2"
         color={adding ? "green" : "red"}
         variant="soft"
-        style={{ alignSelf: "flex-start" }}
+        style={{ ...mono, alignSelf: "flex-start" }}
       >
         {adding ? "+" : "−"} {value}
       </Badge>
@@ -54,7 +58,7 @@ function Change({
   // The product has no such field, so there is nothing to compare with.
   if (s.attribute === "providers" || s.attribute === "license") {
     return (
-      <Text as="div" style={{ whiteSpace: "pre-line" }}>
+      <Text as="div" style={{ ...mono, whiteSpace: "pre-line" }}>
         {s.attribute === "license"
           ? value
           : formatObservation("providers", s.value)}
@@ -65,7 +69,7 @@ function Change({
   const from = current === undefined || current === null ? "" : String(current);
   const to = s.op === "remove" ? "" : value;
   return (
-    <div style={s.attribute === "doi" ? mono : undefined}>
+    <div style={mono}>
       <Diff from={current === undefined ? "" : from} to={to} />
       {current === undefined && s.op === "remove" && (
         <Text color="gray">Remove the DOI</Text>
@@ -79,7 +83,12 @@ function Summary({ suggestion: s }: { suggestion: SuggestionResponse }) {
   if (s.attribute === "keywords") {
     const adding = s.op === "append";
     return (
-      <Badge size="2" color={adding ? "green" : "red"} variant="soft">
+      <Badge
+        size="2"
+        color={adding ? "green" : "red"}
+        variant="soft"
+        style={mono}
+      >
         {adding ? "+" : "−"} {String(s.value)}
       </Badge>
     );
@@ -89,7 +98,7 @@ function Summary({ suggestion: s }: { suggestion: SuggestionResponse }) {
     s.attribute === "providers"
       ? formatObservation("providers", s.value).replace(/\n/g, " · ")
       : String(s.value ?? "");
-  return <span style={s.attribute === "doi" ? mono : undefined}>{text}</span>;
+  return <span style={mono}>{text}</span>;
 }
 
 /**
