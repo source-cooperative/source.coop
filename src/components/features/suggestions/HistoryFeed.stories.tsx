@@ -49,6 +49,18 @@ const entry = (
   ...extra,
 });
 
+const catalog = {
+  actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
+  source: "metadata-catalog",
+  coverage: "estimate" as const,
+};
+
+const providers = [
+  { name: "Province of British Columbia", roles: ["producer", "licensor"] },
+  { name: "Anthony Lukach", roles: ["processor"] },
+  { name: "Source Cooperative", roles: ["host"], url: "https://source.coop/alukach/bc-open-data" },
+];
+
 const run = { actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline", source: "s3-inventory", coverage: "complete" as const };
 
 export const History: Story = {
@@ -64,14 +76,20 @@ export const History: Story = {
         ...run,
         at: "2026-10-08T04:30:00.000Z",
       }),
-      entry("observation", "bbox", null, [-139.52, 45.18, -112.23, 60.72], {
-        actor: "pipeline:github:source-cooperative/metadata-catalog-pipeline",
-        source: "metadata-catalog",
-        coverage: "estimate",
-        at: "2026-10-08T04:12:00.000Z",
-      }),
+      entry("observation", "providers", null, providers, { ...catalog, at: "2026-10-08T04:12:00.000Z" }),
+      entry("observation", "bbox", null, [[-139.5189999, 45.1788168, -112.2320003, 60.7189389]], { ...catalog, at: "2026-10-08T04:12:00.000Z" }),
     ],
   },
+};
+
+/**
+ * The same feed on a phone. Below the small breakpoint each batch stacks: its
+ * lead word, then each field above its value, so a long value has the whole
+ * width instead of what is left beside two label columns.
+ */
+export const OnAPhone: Story = {
+  ...History,
+  globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
 export const NoHistory: Story = { args: { accounts, entries: [] } };

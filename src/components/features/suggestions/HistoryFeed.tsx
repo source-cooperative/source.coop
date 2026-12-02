@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Flex, Text } from "@radix-ui/themes";
+import { Badge, Box, Flex, Text } from "@radix-ui/themes";
 import type { PublicAccount } from "@/types";
 import type { HistoryEntry } from "@/lib/operations/product-history";
 import { ActorName } from "./ActorName";
@@ -51,33 +51,44 @@ export function batches(entries: HistoryEntry[]): { label: string; batches: Hist
 function Change({ entry: e }: { entry: HistoryEntry }) {
   if (e.kind === "observation") {
     const c = observationChange(e.field, e.old_value, e.new_value);
+    // A value of several lines (providers, boxes) is a block, with what it replaced under it.
+    const block = c.to.includes("\n");
+    // What a reader needs to weigh the value, on a line of its own and in words.
+    const caveats = [
+      c.from === null && "No earlier value to compare with",
+      e.coverage === "estimate" && "Estimated, not counted from the objects",
+      e.coverage === "sampled" && "Sampled from some of the objects",
+    ].filter(Boolean);
     return (
-      <Text as="span" style={{ overflowWrap: "anywhere" }}>
-        {c.from !== null && (
-          <>
-            <Text color="gray">{c.from}</Text>
-            <Text color="gray" mx="1" aria-label="became">
-              →
+      <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+        <Text as="div" style={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+          {c.from !== null && !block && (
+            <>
+              <Text color="gray">{c.from}</Text>
+              <Text color="gray" mx="1" aria-label="became">
+                →
+              </Text>
+            </>
+          )}
+          {c.to}
+          {c.delta && (
+            <Text size="1" color="gray" ml="2">
+              {c.delta}
             </Text>
-          </>
-        )}
-        {c.to}
-        {c.delta && (
-          <Text size="1" color="gray" ml="2">
-            {c.delta}
+          )}
+        </Text>
+        {block && c.from !== null && (
+          <Text as="div" size="1" color="gray" style={{ overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+            Before:{"\n"}
+            {c.from}
           </Text>
         )}
-        {c.from === null && (
-          <Text size="1" color="gray" ml="2">
-            first seen
+        {caveats.length > 0 && (
+          <Text as="div" size="1" color="gray">
+            {caveats.join(" · ")}
           </Text>
         )}
-        {e.coverage && e.coverage !== "complete" && (
-          <Badge size="1" color="gray" variant="outline" ml="2">
-            {e.coverage}
-          </Badge>
-        )}
-      </Text>
+      </Flex>
     );
   }
   if (e.field === "tags") {
@@ -181,24 +192,21 @@ export function HistoryFeed({
               const lead = LEAD[batch[0].kind];
               return (
                 <li key={`${batch[0].kind}-${batch[0].at}-${batch[0].field}`} style={{ borderBottom: "1px solid var(--gray-4)", padding: "var(--space-2) 0" }}>
-                  <Flex gap="3" align="start">
-                    <Text size="2" weight="bold" color={lead.color} style={{ width: 96, flex: "none" }}>
-                      <span aria-hidden>{lead.mark}</span> {lead.label}
-                    </Text>
-                    <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+                  {/* Side by side from the small breakpoint up; stacked below it, where three columns leave the value no room. */}
+                  <Flex gap={{ initial: "1", sm: "3" }} direction={{ initial: "column", sm: "row" }} align="start">
+                    <Box width={{ initial: "auto", sm: "88px" }} flexShrink="0">
+                      <Text size="1" weight="bold" color={lead.color}>
+                        <span aria-hidden>{lead.mark}</span> {lead.label}
+                      </Text>
+                    </Box>
+                    <Flex direction="column" gap="2" style={{ minWidth: 0, width: "100%" }}>
                       {batch.map((e) => (
-                        <Flex key={`${e.field}-${e.at}`} gap="2" align="baseline">
-                          <Text
-                            size="2"
-                            weight="bold"
-                            style={{
-                              width: 104,
-                              flex: "none",
-                              ...(e.kind === "observation" ? { fontFamily: "var(--code-font-family)", fontSize: "var(--font-size-1)" } : {}),
-                            }}
-                          >
-                            {e.kind === "observation" ? e.field : (NAMES[e.field] ?? e.field.replace("_", " "))}
-                          </Text>
+                        <Flex key={`${e.field}-${e.at}`} gap={{ initial: "0", sm: "2" }} direction={{ initial: "column", sm: "row" }} align={{ initial: "start", sm: "baseline" }}>
+                          <Box width={{ initial: "auto", sm: "120px" }} flexShrink="0">
+                            <Text size="1" weight="bold" style={e.kind === "observation" ? { fontFamily: "var(--code-font-family)" } : undefined}>
+                              {e.kind === "observation" ? e.field : (NAMES[e.field] ?? e.field.replace("_", " "))}
+                            </Text>
+                          </Box>
                           <Change entry={e} />
                         </Flex>
                       ))}

@@ -16,6 +16,16 @@ describe("formatObservation", () => {
     expect(formatObservation("crs", "EPSG:3413")).toBe("EPSG:3413");
     expect(formatObservation("formats", { parquet: 3 })).toBe('{"parquet":3}');
   });
+
+  it("puts each box and each provider on a line of its own", () => {
+    expect(formatObservation("bbox", [[-180, 60, 180, 90], [1, 2, 3, 4]])).toBe("-180, 60, 180, 90\n1, 2, 3, 4");
+    expect(
+      formatObservation("providers", [
+        { name: "Province of BC", roles: ["producer", "licensor"], url: "https://x.test" },
+        { name: "Source" },
+      ])
+    ).toBe("Province of BC (producer, licensor)\nSource");
+  });
 });
 
 describe("observationChange", () => {
