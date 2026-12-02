@@ -5,7 +5,12 @@ import { Button, Flex, Text, TextArea } from "@radix-ui/themes";
 import { decideSuggestion } from "@/lib/actions/suggestions";
 import type { FormState } from "@/components/core/DynamicForm";
 
-const idle: FormState<unknown> = { fieldErrors: {}, data: new FormData(), message: "", success: false };
+const idle: FormState<unknown> = {
+  fieldErrors: {},
+  data: new FormData(),
+  message: "",
+  success: false,
+};
 
 /**
  * Accept and Reject for one suggestion. Reject asks for a reason first, which
@@ -18,6 +23,7 @@ export function DecideSuggestion({
   suggestion_id,
   stale = false,
   acceptable = true,
+  rejected = false,
 }: {
   account_id: string;
   product_id: string;
@@ -25,6 +31,8 @@ export function DecideSuggestion({
   stale?: boolean;
   /** False when the product has no field for the attribute yet: only Reject is offered. */
   acceptable?: boolean;
+  /** True for a rejected suggestion: the one choice is to put it back to waiting. */
+  rejected?: boolean;
 }) {
   const [state, action, pending] = useActionState(decideSuggestion, idle);
   const [rejecting, setRejecting] = useState(false);
@@ -35,40 +43,103 @@ export function DecideSuggestion({
       <input type="hidden" name="product_id" value={product_id} />
       <input type="hidden" name="suggestion_id" value={suggestion_id} />
       <Flex direction="column" gap="2">
-        {rejecting && (
-          <Flex direction="column" gap="2" p="3" style={{ background: "var(--gray-3)" }}>
-            <Text as="label" size="2" weight="medium" htmlFor={reasonId}>
-              Why are you rejecting it? <Text color="gray" weight="regular">Sent to the person who suggested it.</Text>
-            </Text>
-            <TextArea id={reasonId} name="decision_note" rows={2} maxLength={1000} autoFocus />
+        {rejected && (
+          <Flex gap="2" align="center">
+            <Button
+              type="submit"
+              name="status"
+              value="pending"
+              size="2"
+              variant="soft"
+              color="gray"
+              disabled={pending}
+            >
+              Reconsider
+            </Button>
+            {state.message && !state.success && (
+              <Text size="1" color="red" role="alert">
+                {state.message}
+              </Text>
+            )}
           </Flex>
         )}
-        <Flex gap="2" align="center" wrap="wrap">
-          {!stale && acceptable && !rejecting && (
-            <Button type="submit" name="status" value="accepted" size="2" highContrast disabled={pending}>
-              Accept
-            </Button>
-          )}
-          {rejecting ? (
-            <>
-              <Button type="submit" name="status" value="rejected" size="2" color="red" disabled={pending}>
-                Reject with this reason
-              </Button>
-              <Button type="button" size="2" variant="ghost" color="gray" onClick={() => setRejecting(false)}>
-                Cancel
-              </Button>
-            </>
-          ) : (
-            <Button type="button" size="2" variant="soft" color="gray" disabled={pending} onClick={() => setRejecting(true)}>
-              Reject…
-            </Button>
-          )}
-          {state.message && !state.success && (
-            <Text size="1" color="red" role="alert">
-              {state.message}
+        {!rejected && rejecting && (
+          <Flex
+            direction="column"
+            gap="2"
+            p="3"
+            style={{ background: "var(--gray-3)" }}
+          >
+            <Text as="label" size="2" weight="medium" htmlFor={reasonId}>
+              Why are you rejecting it?{" "}
+              <Text color="gray" weight="regular">
+                Sent to the person who suggested it.
+              </Text>
             </Text>
-          )}
-        </Flex>
+            <TextArea
+              id={reasonId}
+              name="decision_note"
+              rows={2}
+              maxLength={1000}
+              autoFocus
+            />
+          </Flex>
+        )}
+        {!rejected && (
+          <Flex gap="2" align="center" wrap="wrap">
+            {!stale && acceptable && !rejecting && (
+              <Button
+                type="submit"
+                name="status"
+                value="accepted"
+                size="2"
+                highContrast
+                disabled={pending}
+              >
+                Accept
+              </Button>
+            )}
+            {rejecting ? (
+              <>
+                <Button
+                  type="submit"
+                  name="status"
+                  value="rejected"
+                  size="2"
+                  color="red"
+                  disabled={pending}
+                >
+                  Reject with this reason
+                </Button>
+                <Button
+                  type="button"
+                  size="2"
+                  variant="ghost"
+                  color="gray"
+                  onClick={() => setRejecting(false)}
+                >
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="2"
+                variant="soft"
+                color="gray"
+                disabled={pending}
+                onClick={() => setRejecting(true)}
+              >
+                Reject…
+              </Button>
+            )}
+            {state.message && !state.success && (
+              <Text size="1" color="red" role="alert">
+                {state.message}
+              </Text>
+            )}
+          </Flex>
+        )}
       </Flex>
     </form>
   );

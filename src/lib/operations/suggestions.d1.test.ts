@@ -212,6 +212,17 @@ describe("deciding", () => {
     expect(ok(await suggest(PIPELINE, {})).created).toBe(true);
   });
 
+  test("a rejected suggestion can be reconsidered, an accepted one cannot", async () => {
+    const { suggestion } = ok(await suggest(PIPELINE, {}));
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "rejected", decision_note: "no" }));
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({
+      ok: true,
+      value: { status: "pending", decided_by: null, decision_note: null },
+    });
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "accepted" }));
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({ ok: false, error: "conflict" });
+  });
+
   test("a providers suggestion can be rejected but not accepted, as products have no such field", async () => {
     const created = await suggestionsTable.create({
       product_id: "alice/p",

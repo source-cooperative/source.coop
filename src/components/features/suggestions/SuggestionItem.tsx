@@ -23,7 +23,7 @@ function Change({ suggestion: s, current }: { suggestion: SuggestionResponse; cu
   if (s.attribute === "keywords") {
     const adding = s.op === "append";
     return (
-      <Badge size="2" color={adding ? "green" : "red"} variant="soft">
+      <Badge size="2" color={adding ? "green" : "red"} variant="soft" style={{ alignSelf: "flex-start" }}>
         {adding ? "+" : "−"} {value}
       </Badge>
     );
@@ -56,6 +56,7 @@ export function SuggestionItem({
   actions,
   select,
   acceptable = true,
+  hideReasoning = false,
 }: {
   suggestion: SuggestionResponse;
   /** What the product has now for the attribute, to compare with. */
@@ -65,6 +66,8 @@ export function SuggestionItem({
   select?: ReactNode;
   /** False when the product has no field for the attribute yet. */
   acceptable?: boolean;
+  /** True when the page already says this reason once for the whole group. */
+  hideReasoning?: boolean;
 }) {
   const { label, color } = STATUS[s.status];
   const stale = s.status === "stale";
@@ -90,7 +93,7 @@ export function SuggestionItem({
         {!acceptable && s.status === "pending" && (
           <Text size="1" color="gray">Products have no {ATTRIBUTE[s.attribute]?.toLowerCase()} field yet, so this can be rejected but not accepted.</Text>
         )}
-        {s.reasoning && <Text color="gray">“{s.reasoning}”</Text>}
+        {s.reasoning && !hideReasoning && <Text color="gray">“{s.reasoning}”</Text>}
         <Text size="1" color="gray">
           <ActorName id={s.created_by} accounts={accounts} /> ·{" "}
           <time dateTime={s.created_at}>{new Date(s.created_at).toLocaleDateString("en-US", { dateStyle: "medium" })}</time>

@@ -139,6 +139,7 @@ export const Accepted: Story = {
   },
 };
 
+/** A rejected suggestion can be put back to waiting, for when the decision was a slip or the facts changed. */
 export const Rejected: Story = {
   args: {
     suggestion: {
@@ -153,6 +154,7 @@ export const Rejected: Story = {
       decision_note: "The DOI is correct; it resolves to this dataset.",
     },
     accounts,
+    actions: <DecideSuggestion account_id="alice" product_id="sea-ice" suggestion_id="s1" rejected />,
   },
 };
 

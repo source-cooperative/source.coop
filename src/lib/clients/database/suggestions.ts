@@ -243,6 +243,19 @@ export class SuggestionsTable {
     ]);
   }
 
+  /** Puts a rejected suggestion back to waiting. False when it was not rejected. */
+  async reopen(s: Suggestion): Promise<boolean> {
+    return transact([
+      {
+        guard: {
+          sql: `UPDATE suggestions SET status = 'pending', decided_by = NULL, decided_at = NULL, decision_note = NULL
+                WHERE id = ? AND status = 'rejected'`,
+          params: [s.id],
+        },
+      },
+    ]);
+  }
+
   /** Marks a pending suggestion rejected. False when it was decided meanwhile. */
   async reject(s: Suggestion, by: string, note?: string): Promise<boolean> {
     return transact([{ guard: decide(s.id, "rejected", by, note) }]);

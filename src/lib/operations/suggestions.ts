@@ -105,7 +105,9 @@ export const ListSuggestionsQuerySchema = PageQuerySchema.extend({
 
 export const DecideSuggestionSchema = z
   .object({
-    status: z.enum(["accepted", "rejected"]),
+    status: z.enum(["accepted", "rejected", "pending"]).openapi({
+      description: "`pending` puts a rejected suggestion back to waiting for a decision; an accepted one cannot be reopened.",
+    }),
     decision_note: z.string().trim().max(1000).optional().openapi({
       description: "Why, for the person who suggested it.",
     }),
@@ -279,6 +281,15 @@ export async function decideSuggestion(
 
   const { status, decision_note } = parsed.data;
   if (s.status === status) return ok(s);
+  if (status === "pending") {
+    if (s.status !== "rejected") {
+      return conflict(
+        s.status === "accepted" ? "An accepted suggestion changed the product. Edit the product to undo it." : "This suggestion is already waiting."
+      );
+    }
+    if (!(await suggestionsTable.reopen(s))) return conflict("This suggestion changed while you were deciding. Reload and look again.");
+    return ok((await suggestionsTable.get(suggestion_id))!);
+  }
   if (s.status === "accepted" || s.status === "rejected") {
     return conflict(`This suggestion was already ${s.status}.`);
   }
