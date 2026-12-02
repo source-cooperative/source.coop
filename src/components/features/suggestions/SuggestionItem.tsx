@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Badge, Card, Flex, Text } from "@radix-ui/themes";
+import { Badge, Flex, Text } from "@radix-ui/themes";
 import type { PublicAccount } from "@/types";
 import type { SuggestionResponse } from "@/lib/operations/suggestions";
 import { ActorName } from "./ActorName";
 import { Diff } from "./Diff";
+import { Expandable } from "./Expandable";
 import { formatObservation } from "./format";
 
 const STATUS: Record<
@@ -73,11 +74,30 @@ function Change({
   );
 }
 
+/** What the change would set, on one line, for a row that is not open. */
+function Summary({ suggestion: s }: { suggestion: SuggestionResponse }) {
+  if (s.attribute === "keywords") {
+    const adding = s.op === "append";
+    return (
+      <Badge size="2" color={adding ? "green" : "red"} variant="soft">
+        {adding ? "+" : "−"} {String(s.value)}
+      </Badge>
+    );
+  }
+  if (s.attribute === "doi" && s.op === "remove") return <>Remove the DOI</>;
+  const text =
+    s.attribute === "providers"
+      ? formatObservation("providers", s.value).replace(/\n/g, " · ")
+      : String(s.value ?? "");
+  return <span style={s.attribute === "doi" ? mono : undefined}>{text}</span>;
+}
+
 /**
- * One suggested change, as a maintainer reviews it: the change drawn as a
- * diff against what the product has now, who proposed it and why, and who
- * decided it. `actions` is where Accept and Reject go, and `select` is where a
- * checkbox for deciding several at once goes.
+ * One suggested change, as a maintainer reviews it: a single line saying what
+ * it would set, which opens to the change drawn as a diff against what the
+ * product has now, who proposed it and why, and who decided it. `actions` is
+ * where Accept and Reject go, and `select` is where a checkbox for deciding
+ * several at once goes.
  */
 export function SuggestionItem({
   suggestion: s,
@@ -85,7 +105,6 @@ export function SuggestionItem({
   accounts,
   actions,
   select,
-  acceptable = true,
   hideReasoning = false,
 }: {
   suggestion: SuggestionResponse;
@@ -94,30 +113,36 @@ export function SuggestionItem({
   accounts: Record<string, PublicAccount>;
   actions?: ReactNode;
   select?: ReactNode;
-  /** False when the product has no field for the attribute yet. */
-  acceptable?: boolean;
   /** True when the page already says this reason once for the whole group. */
   hideReasoning?: boolean;
 }) {
   const { label, color } = STATUS[s.status];
   const stale = s.status === "stale";
   return (
-    <Card style={stale ? { borderStyle: "dashed", opacity: 0.85 } : undefined}>
-      <Flex direction="column" gap="3">
-        <Flex justify="between" align="center" gap="3">
-          <Flex align="center" gap="3">
-            {select}
-            <Text
-              size="1"
-              weight="bold"
-              color="gray"
-              style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}
-            >
-              {ATTRIBUTE[s.attribute] ?? s.attribute}
-            </Text>
-          </Flex>
-          <Badge color={color}>{label}</Badge>
+    <Expandable
+      muted={stale}
+      lead={
+        <Flex align="center" gap="3" style={{ width: "8.5rem", flex: "none" }}>
+          {select}
+          <Text
+            size="1"
+            weight="bold"
+            color="gray"
+            style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}
+          >
+            {ATTRIBUTE[s.attribute] ?? s.attribute}
+          </Text>
         </Flex>
+      }
+      summary={<Summary suggestion={s} />}
+      trail={
+        <Flex align="center" gap="3">
+          {s.status !== "pending" && <Badge color={color}>{label}</Badge>}
+          {actions}
+        </Flex>
+      }
+    >
+      <Flex direction="column" gap="3">
         {stale && (
           <Text color="gray">
             This {ATTRIBUTE[s.attribute]?.toLowerCase()} changed after it was
@@ -157,8 +182,7 @@ export function SuggestionItem({
             {s.decision_note && <>: {s.decision_note}</>}
           </Text>
         )}
-        {actions}
       </Flex>
-    </Card>
+    </Expandable>
   );
 }

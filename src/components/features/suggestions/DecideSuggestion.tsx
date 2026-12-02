@@ -68,7 +68,7 @@ export function DecideSuggestion({
             direction="column"
             gap="2"
             p="3"
-            style={{ background: "var(--gray-3)" }}
+            style={{ background: "var(--gray-3)", minWidth: "18rem" }}
           >
             <Text as="label" size="2" weight="medium" htmlFor={reasonId}>
               Why are you rejecting it?{" "}

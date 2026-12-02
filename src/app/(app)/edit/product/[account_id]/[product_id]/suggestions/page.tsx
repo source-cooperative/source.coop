@@ -77,7 +77,6 @@ export default async function SuggestionsPage({ params }: PageProps) {
         suggestion={s}
         current={open ? current(s.attribute) : undefined}
         accounts={accounts}
-        acceptable={acceptable}
         hideReasoning={!!shared && s.reasoning === shared}
         select={
           open && acceptable ? (
@@ -130,7 +129,7 @@ export default async function SuggestionsPage({ params }: PageProps) {
         const [common, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
         const shared = n && n > 1 ? common : undefined;
         return (
-          <Flex key={creator} direction="column" gap="2" data-group>
+          <Flex key={creator} direction="column" data-group>
             <Flex
               align="center"
               gap="3"

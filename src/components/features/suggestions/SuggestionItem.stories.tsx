@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PublicAccount } from "@/types";
 import { Flex, Text } from "@radix-ui/themes";
+import { userEvent, within } from "storybook/test";
 import { BulkDecide, SelectGroup, SelectSuggestion } from "./BulkDecide";
 import { DecideSuggestion } from "./DecideSuggestion";
 import { SuggestionItem } from "./SuggestionItem";
@@ -62,6 +63,21 @@ export const Pending: Story = {
   },
 };
 
+/**
+ * A suggestion is one line until it is opened: its type, what it would set,
+ * and the buttons. Opening it replaces the line with the change against what
+ * the product has now, and the suggester's reason as a quotation they are
+ * credited for.
+ */
+export const Open: Story = {
+  ...Pending,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { expanded: false }),
+    );
+  },
+};
+
 /** From the catalog pipeline, which has no account to show. */
 export const FromThePipeline: Story = {
   args: {
@@ -120,7 +136,7 @@ export const DescriptionDiff: Story = {
 export const ReviewQueue: Story = {
   args: { suggestion: base, accounts },
   render: () => (
-    <Flex direction="column" gap="2" data-group>
+    <Flex direction="column" data-group>
       <Flex
         align="center"
         gap="3"
@@ -247,7 +263,6 @@ export const NotYetAcceptable: Story = {
       created_by: "pipeline:metadata-catalog-import",
     },
     accounts,
-    acceptable: false,
     actions: (
       <DecideSuggestion
         account_id="alice"
