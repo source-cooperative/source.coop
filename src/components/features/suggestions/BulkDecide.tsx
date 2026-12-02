@@ -37,7 +37,9 @@ export function SelectGroup({ label }: { label: string }) {
 
 /**
  * Accepts or rejects every ticked suggestion. Each is decided on its own, so
- * one that went out of date is skipped and named while the rest go through.
+ * one that cannot be decided (already decided, or its field was edited since it
+ * was suggested) is left as it is while the rest go through, and the message
+ * says how many were left.
  */
 export function BulkDecide({ account_id, product_id }: { account_id: string; product_id: string }) {
   const [state, action, pending] = useActionState(decideSuggestions, idle);
@@ -63,7 +65,7 @@ export function BulkDecide({ account_id, product_id }: { account_id: string; pro
       <Flex align="center" gap="3" wrap="wrap">
         <Text weight="medium">{selected} selected</Text>
         <Text size="2" style={{ flexGrow: 1 }} role={state.success ? "status" : "alert"}>
-          {state.message || "Each is applied on its own; one that went out of date is skipped and named."}
+          {state.message || "Each is decided on its own. One that was already decided, or whose field was edited after it was suggested, is left as it is."}
         </Text>
         {/* The bar is dark, so the buttons are light on it rather than the theme's. */}
         <Button type="submit" name="status" value="accepted" color="gray" style={{ background: "var(--gray-1)", color: "var(--gray-12)" }} disabled={pending || !selected}>

@@ -130,8 +130,9 @@ export const DescriptionDiff: Story = {
 /**
  * Suggestions grouped by who sent them, so a pipeline's run can be looked over
  * together. Tick any card, or the whole group, and **Accept** or **Reject**
- * decides them all; each goes through on its own, so one that went out of
- * date is skipped and named.
+ * decides them all. Each is decided on its own, so one that was already
+ * decided, or whose field was edited after it was suggested, is left as it is
+ * and the rest go through.
  */
 export const ReviewQueue: Story = {
   args: { suggestion: base, accounts },
