@@ -18,7 +18,7 @@ registry.registerPath({
   tags: ["Suggestions"],
   summary: "List a product's suggestions",
   description:
-    "Returns suggested changes to a product, newest first, as pages. People who may edit the product see everyone's. Everyone else sees the ones they made.\n\nA pending suggestion is `stale` once the product has changed, and can only be rejected.",
+    "Returns suggested changes to a product, newest first, as pages. People who may edit the product see everyone's. Everyone else sees the ones they made.\n\nA pending suggestion is `stale` once the title, description or DOI it would replace has changed, and can only be rejected.",
   security: bearer,
   request: { params: productParams, query: ListSuggestionsQuerySchema },
   responses: {
@@ -46,7 +46,7 @@ registry.registerPath({
   tags: ["Suggestions"],
   summary: "Suggest a change to a product",
   description:
-    "Proposes a new title, description or DOI, or a tag to add or remove. Nothing changes until someone who may edit the product accepts it.\n\nAnyone who may read the product may suggest. So may the catalog pipeline, which signs in with its GitHub Actions token. Suggesting what is already waiting, or what a maintainer rejected for the same `input_hash`, returns that suggestion with 200 and creates nothing, so you may retry safely.\n\nYou may have 5 suggestions awaiting review on a product; a sixth returns 409. The pipeline may have 100.",
+    "Proposes a new title, description or DOI, or a tag to add or remove. Nothing changes until someone who may edit the product accepts it.\n\nAnyone who may read the product may suggest. So may the catalog pipeline, which signs in with its GitHub Actions token. Suggesting what you already suggested and is waiting, or what a maintainer rejected for the same `input_hash`, returns your suggestion with 200 and creates nothing, so you may retry safely.\n\nYou may have 5 suggestions awaiting review on a product; a sixth returns 409. The pipeline may have 100.",
   security: bearer,
   request: {
     params: productParams,

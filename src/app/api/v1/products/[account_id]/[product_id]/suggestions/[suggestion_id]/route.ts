@@ -14,7 +14,7 @@ registry.registerPath({
   tags: ["Suggestions"],
   summary: "Accept or reject a suggestion",
   description:
-    "Only people who may edit the product decide. Accepting applies the change to the product and records it in the product's history, with the suggestion it came from.\n\nA suggestion is refused with 409 once the product has changed since it was suggested, or once it is decided the other way; reject it and ask for a new one. Deciding the same way twice returns the suggestion with 200.",
+    "Only people who may edit the product decide. Accepting applies the change to the product and records it in the product's history, with the suggestion it came from.\n\nA suggestion is refused with 409 once the title, description or DOI it replaces has changed since it was suggested, or once it is decided the other way; reject it and ask for a new one. Deciding the same way twice returns the suggestion with 200.",
   security: bearer,
   request: {
     params: productParams.extend({ suggestion_id: productParams.shape.product_id.openapi({ description: "The suggestion's ID." }) }),

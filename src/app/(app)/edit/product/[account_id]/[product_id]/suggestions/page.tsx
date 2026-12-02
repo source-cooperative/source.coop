@@ -24,16 +24,25 @@ export default async function SuggestionsPage({ params }: PageProps) {
   const [session, product] = await Promise.all([getPageSession(), productsTable.fetchById(account_id, product_id)]);
   if (!product || !isAuthorized(session, product, Actions.PutRepository)) notFound();
 
-  const result = await listSuggestions(session, account_id, product_id, { limit: "100" });
-  if (!result.ok) notFound();
-  const { items } = result.value;
-  const accounts = await actorAccounts(items.flatMap((s) => [s.created_by, s.decided_by]));
-  const waiting = items.filter((s) => s.status === "pending" || s.status === "stale");
-  const decided = items.filter((s) => s.status === "accepted" || s.status === "rejected");
+  // Each state on its own, so a long run of decided suggestions can't push a
+  // waiting one off the page: every waiting suggestion is shown, and the
+  // decided ones are the latest few.
+  const states = await Promise.all(
+    (["pending", "stale", "accepted", "rejected"] as const).map((status) =>
+      listSuggestions(session, account_id, product_id, { status, limit: status === "accepted" || status === "rejected" ? "20" : "100" })
+    )
+  );
+  if (states.some((r) => !r.ok)) notFound();
+  const [pending, stale, accepted, rejected] = states.map((r) => (r.ok ? r.value.items : []));
+  const waiting = [...pending, ...stale];
+  const decided = [...accepted, ...rejected]
+    .sort((a, b) => (b.decided_at ?? "").localeCompare(a.decided_at ?? ""))
+    .slice(0, 20);
+  const accounts = await actorAccounts([...waiting, ...decided].flatMap((s) => [s.created_by, s.decided_by]));
   const current = (attribute: string) =>
     attribute === "title" ? product.title : attribute === "description" ? product.description : product.metadata.doi ?? null;
 
-  const list = (rows: typeof items) =>
+  const list = (rows: typeof waiting) =>
     rows.map((s) => (
       <SuggestionItem
         key={s.id}
