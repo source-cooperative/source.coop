@@ -12,7 +12,7 @@ import { Suspense } from "react";
 import { PendingInvitationBanner } from "@/components/features/memberships/PendingInvitationBanner";
 import { ProductSummaryCard } from "@/components/features/products/ProductSummaryCard";
 import { ProductDisabledCallout } from "@/components/features/products/ProductDisabledCallout";
-import { ProductCatalogSummary } from "@/components/features/products/ProductCatalogSummary";
+import { ProductObjectTypesCard } from "@/components/features/products/ProductObjectTypesCard";
 import { ProductMetaCard } from "@/components/features/products/ProductMetaCard";
 import { ProductContentsCard } from "@/components/features/products/object-browser/ProductContentsCard";
 import {
@@ -24,7 +24,7 @@ import { isAnalyticsConfigured } from "@/lib/clients/analytics";
 import { Dropzone } from "@/components/features/uploader/Dropzone";
 import { getPageSession } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
-import { dataConnectionsTable } from "@/lib/clients/database";
+import { catalogEntries, dataConnectionsTable } from "@/lib/clients/database";
 import { Actions } from "@/types/shared";
 import { Box, Flex, Grid } from "@radix-ui/themes";
 import { getPendingInvitation } from "@/lib/actions/memberships";
@@ -54,12 +54,15 @@ export default async function ProductLayout({
   // Hide data-editing controls when the backing data connection is read-only
   const primaryMirror =
     product.metadata.mirrors[product.metadata.primary_mirror];
-  const [dataConnection, pendingInvitation] = await Promise.all([
-    primaryMirror
-      ? dataConnectionsTable.fetchById(primaryMirror.connection_id)
-      : null,
-    getPendingInvitation(account_id, product_id),
-  ]);
+  const [dataConnection, pendingInvitation, catalogByProduct] =
+    await Promise.all([
+      primaryMirror
+        ? dataConnectionsTable.fetchById(primaryMirror.connection_id)
+        : null,
+      getPendingInvitation(account_id, product_id),
+      catalogEntries([{ account_id, product_id }]),
+    ]);
+  const catalog = catalogByProduct[`${account_id}/${product_id}`];
   const canWriteData =
     !!dataConnection &&
     !dataConnection.read_only &&
@@ -130,10 +133,9 @@ export default async function ProductLayout({
         <Flex width="100%" className="product-meta" direction="column" gap="4">
           <ProductMetaCard product={product} />
 
-          {/* Whole-product object types from the metadata catalog, fetched
-              client-side for this product alone: a skeleton until it loads,
-              then the card, or nothing when the product has no entry. */}
-          <ProductCatalogSummary accountId={account_id} productId={product_id} />
+          {/* Whole-product object types, from the statistics observed for
+              this product; nothing when it has none. */}
+          <ProductObjectTypesCard entry={catalog} />
 
           {/* Public requests summary, only at the product root, the same for every viewer (managers
               reach /-/analytics via the ANALYTICS tab). Streams in after

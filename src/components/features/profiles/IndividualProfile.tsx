@@ -10,6 +10,7 @@ import { PlusIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import type { IndividualAccount, Product, PublicAccount } from "@/types";
 import { publicView } from "@/types";
+import type { CatalogEntry } from "@/types/catalog";
 import { editAccountProfileUrl, newProductUrl } from "@/lib/urls";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProductsList } from "../products/ProductsList";
@@ -23,6 +24,8 @@ interface IndividualProfileProps {
   isOwner: boolean; // Whether the current user is the owner of the account
   ownedProducts: Product[];
   contributedProducts: Product[];
+  /** Object statistics by `account/product`, for the products listed. */
+  catalog?: Record<string, CatalogEntry>;
   organizations: PublicAccount[];
   showWelcome?: boolean;
   canEdit: boolean;
@@ -34,6 +37,7 @@ export function IndividualProfile({
   isOwner,
   ownedProducts,
   contributedProducts,
+  catalog,
   organizations,
   showWelcome = false,
   canEdit,
@@ -132,7 +136,7 @@ export function IndividualProfile({
             )}
           </Flex>
           {ownedProducts.length > 0 ? (
-            <ProductsList products={ownedProducts} />
+            <ProductsList products={ownedProducts} catalog={catalog} />
           ) : (
             <Text as="p" size="2">
               No products available.
@@ -146,7 +150,7 @@ export function IndividualProfile({
           <Heading size="4" mb="2">
             Contributions
           </Heading>
-          <ProductsList products={contributedProducts} />
+          <ProductsList products={contributedProducts} catalog={catalog} />
         </Box>
       )}
     </Box>
