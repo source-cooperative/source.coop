@@ -47,6 +47,7 @@ import {
 } from "./result";
 import { canonTag } from "@/lib/tags/canon";
 import { publicView } from "@/types";
+import { auditAs } from "./audit";
 import { planSuggestions } from "./tags";
 
 export const ListProductsQuerySchema = PageQuerySchema.extend({
@@ -380,7 +381,7 @@ export async function createProduct(
       },
     },
   };
-  await productsTable.create(product);
+  await productsTable.create(product, auditAs(session));
   revalidate(account_id);
   return ok(product);
 }
@@ -443,7 +444,7 @@ export async function updateProduct(
   await writeSuggestions();
   const updated = {
     // The row as written, with the account it doesn't store.
-    ...(await productsTable.update({ ...product, ...changes })),
+    ...(await productsTable.update({ ...product, ...changes }, undefined, auditAs(session!))),
     account: product.account,
   };
   revalidate(account_id, product_id);
@@ -506,7 +507,7 @@ export async function deleteProduct(
     await storage.deleteByPrefix(account_id, `${product_id}/`);
   }
   await membershipsTable.deleteByProduct(account_id, product_id);
-  await productsTable.delete(account_id, product_id);
+  await productsTable.delete(account_id, product_id, auditAs(session));
   revalidate(account_id, product_id);
 
   LOGGER.info("Product deleted", {

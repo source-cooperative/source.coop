@@ -145,7 +145,7 @@ describe("addMirror", () => {
     expect(written().metadata.primary_mirror).toBe("c");
     expect(productsTable.update).toHaveBeenCalledWith(expect.anything(), {
       expectedUpdatedAt: "2026-01-01T00:00:00Z",
-    });
+    }, expect.objectContaining({ source: "user" }));
   });
 
   test("a later mirror leaves the primary alone", async () => {
