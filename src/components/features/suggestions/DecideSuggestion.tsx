@@ -9,8 +9,7 @@ const idle: FormState<unknown> = { fieldErrors: {}, data: new FormData(), messag
 
 /**
  * Accept and Reject for one suggestion. A stale suggestion can only be
- * rejected, because accepting it would change a product that is no longer the
- * one it was written about.
+ * rejected, because accepting it would overwrite a change its author never saw.
  */
 export function DecideSuggestion({
   account_id,

@@ -85,7 +85,7 @@ export const SuggestionSchema = z
     created_at: z.string().datetime(),
     status: z.enum(STATES).openapi({
       description:
-        "`pending` until a maintainer decides. A pending suggestion is `stale` once the product has changed, and can only be rejected.",
+        "`pending` until a maintainer decides. A pending suggestion is `stale` once the field it would replace has changed, and can only be rejected.",
     }),
     decided_by: z.string().nullable(),
     decided_at: z.string().datetime().nullable(),
@@ -155,8 +155,8 @@ async function check(
 /**
  * Proposes a change to a product's title, description, DOI or tags. It waits
  * for a maintainer, and changes nothing until one accepts it. Proposing what
- * is already waiting, or what a maintainer rejected for the same input, finds
- * that suggestion instead, so a pipeline may retry freely.
+ * you already proposed and is waiting, or what a maintainer rejected for the
+ * same input, finds that suggestion instead, so a pipeline may retry freely.
  */
 export async function createSuggestion(
   session: UserSession | null,
@@ -185,6 +185,7 @@ export async function createSuggestion(
     op,
     value: value.data,
     input_hash,
+    created_by,
   });
   if (same) return ok({ suggestion: same, created: false });
 
@@ -244,9 +245,9 @@ export async function listSuggestions(
 
 /**
  * A maintainer's decision on a suggestion. Accepting changes the product, and
- * its history says the suggestion it came from; it is refused once the product
- * has changed since, because the suggestion was made about a product that is
- * no longer there. Deciding it the same way twice is not an error.
+ * its history says the suggestion it came from; it is refused once the title,
+ * description or DOI it replaces has changed since, because it would overwrite
+ * a change its author never saw. Deciding it the same way twice is not an error.
  */
 export async function decideSuggestion(
   session: UserSession | null,
@@ -281,7 +282,7 @@ export async function decideSuggestion(
     applied = await suggestionsTable.reject(s, by, decision_note);
   } else {
     if (s.status === "stale") {
-      return conflict("The product has changed since this was suggested. Reject it and ask for a new suggestion.");
+      return conflict("That field has changed since this was suggested. Reject it and ask for a new suggestion.");
     }
     const why = await check(product, s);
     if (why) return conflict(`${why}, so there is nothing to accept. Reject it instead.`);
@@ -291,7 +292,7 @@ export async function decideSuggestion(
   if (!applied) {
     return conflict(
       now?.status === "stale"
-        ? "The product changed while you were deciding. Reload and look again."
+        ? "That field changed while you were deciding. Reload and look again."
         : `This suggestion was ${now?.status ?? "removed"} while you were deciding. Reload and look again.`
     );
   }

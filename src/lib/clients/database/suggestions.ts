@@ -32,10 +32,18 @@ interface Row extends Omit<Suggestion, "value" | "status"> {
   state: SuggestionState;
 }
 
-/** The suggestions with their current state, which the product's version decides. */
+/**
+ * The suggestions with their current state. A pending suggestion to replace a
+ * title, description or DOI is stale once that field has changed since, since
+ * accepting it would overwrite a change it never saw. A tag suggestion never
+ * is: adding or removing one tag does not depend on the others.
+ */
 const SELECT = `
   SELECT s.*, s.rowid AS seq,
-    CASE WHEN s.status = 'pending' AND p.version > s.base_version THEN 'stale' ELSE s.status END AS state
+    CASE WHEN s.status = 'pending' AND s.attribute <> 'keywords' AND EXISTS (
+        SELECT 1 FROM product_events e
+        WHERE e.product_id = s.product_id AND e.attribute = s.attribute AND e.at >= s.created_at)
+      THEN 'stale' ELSE s.status END AS state
   FROM suggestions s JOIN products p ON p.id = s.product_id`;
 
 const toSuggestion = (r: Row): Suggestion => ({
@@ -74,8 +82,8 @@ const decide = (id: string, status: "accepted" | "rejected", by: string, note?: 
 
 /**
  * The write that makes a suggestion's change to its product. It lands only
- * while the product is still at the version the suggestion was made against,
- * and bumps it, so a change made meanwhile cancels the transaction.
+ * while the field it replaces is unchanged since the suggestion was made, so a
+ * change made meanwhile cancels the transaction.
  */
 function apply(product: Product, s: Suggestion, audit: Audit): Write {
   const id = s.product_id;
@@ -93,8 +101,13 @@ function apply(product: Product, s: Suggestion, audit: Audit): Write {
   return {
     guard: {
       sql: `UPDATE products SET ${column ? `${column} = ?,` : ""} updated_at = ?, version = version + 1
-            WHERE id = ? AND version = (SELECT base_version FROM suggestions WHERE id = ?)`,
-      params: [...(column ? [next] : []), at, id, s.id],
+            WHERE id = ? ${
+              column
+                ? `AND NOT EXISTS (SELECT 1 FROM product_events e WHERE e.product_id = products.id
+                     AND e.attribute = ? AND e.at >= (SELECT created_at FROM suggestions WHERE id = ?))`
+                : ""
+            }`,
+      params: [...(column ? [next] : []), at, id, ...(column ? [s.attribute, s.id] : [])],
     },
     then: [
       ...(column
@@ -143,19 +156,22 @@ export class SuggestionsTable {
   }
 
   /**
-   * The suggestion that already says this: one still waiting for the same
-   * change, or one a maintainer rejected for the same input.
+   * The suggestion by the same creator that already says this: one still
+   * waiting for the same change, or one a maintainer rejected for the same
+   * input. Only the creator's own, so a retry finds it without anyone learning
+   * what someone else suggested.
    */
   async findSame(
-    s: Pick<NewSuggestion, "product_id" | "attribute" | "op" | "value" | "input_hash">
+    s: Pick<NewSuggestion, "product_id" | "attribute" | "op" | "value" | "input_hash" | "created_by">
   ): Promise<Suggestion | null> {
     const row = await first<Row>(
-      `SELECT * FROM (${SELECT} WHERE s.product_id = ? AND s.attribute = ? AND s.op = ?)
+      `SELECT * FROM (${SELECT} WHERE s.product_id = ? AND s.attribute = ? AND s.op = ? AND s.created_by = ?)
        WHERE (state = 'pending' AND value = ?) OR (state = 'rejected' AND input_hash = ?)
        ORDER BY seq DESC LIMIT 1`,
       s.product_id,
       s.attribute,
       s.op,
+      s.created_by,
       JSON.stringify(s.value),
       s.input_hash ?? null
     );

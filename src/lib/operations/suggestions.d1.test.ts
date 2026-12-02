@@ -67,10 +67,18 @@ describe("suggesting", () => {
     expect(await title()).toBe("One");
   });
 
-  test("returns the waiting suggestion for the same change, so a retry is safe", async () => {
+  test("returns your own waiting suggestion for the same change, so a retry is safe", async () => {
     const first = ok(await suggest(VISITOR, {}));
-    const again = ok(await suggest(person("bob"), {}));
+    const again = ok(await suggest(VISITOR, {}));
     expect(again).toMatchObject({ created: false, suggestion: { id: first.suggestion.id } });
+  });
+
+  test("never hands back what someone else suggested", async () => {
+    const theirs = ok(await suggest(VISITOR, { reasoning: "private" }));
+    const mine = ok(await suggest(person("bob"), {}));
+    expect(mine.created).toBe(true);
+    expect(mine.suggestion).toMatchObject({ created_by: "bob", reasoning: null });
+    expect(mine.suggestion.id).not.toBe(theirs.suggestion.id);
   });
 
   test("does not propose again what a maintainer rejected for the same input", async () => {
@@ -177,17 +185,30 @@ describe("deciding", () => {
 
   test("refuses to accept once the product has changed, and says the suggestion is stale", async () => {
     const { suggestion } = ok(await suggest(PIPELINE, {}));
-    await productsTable.update({ ...base, description: "Edited" }, undefined, { actor: "alice", source: "user" });
+    await productsTable.update({ ...base, title: "Edited" }, undefined, { actor: "alice", source: "user" });
     expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "accepted" })).toMatchObject({
       ok: false,
       error: "conflict",
     });
-    expect(await title()).toBe("One");
+    expect(await title()).toBe("Edited");
     const stale = ok<{ items: { id: string }[] }>(await listSuggestions(OWNER, "alice", "p", { status: "stale" }));
     expect(stale.items.map((i) => i.id)).toEqual([suggestion.id]);
     // A stale suggestion can still be turned down, and a fresh one proposed.
     expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "rejected" })).toMatchObject({ ok: true });
     expect(ok(await suggest(PIPELINE, {})).created).toBe(true);
+  });
+
+  test("accepting one suggestion leaves those about other fields, and tags, ready", async () => {
+    const t = ok(await suggest(PIPELINE, {})).suggestion;
+    const d = ok(await suggest(PIPELINE, { attribute: "description", value: "Better" })).suggestion;
+    const k = ok(await suggest(PIPELINE, { attribute: "keywords", op: "append", value: "sea" })).suggestion;
+    ok(await decideSuggestion(OWNER, "alice", "p", t.id, { status: "accepted" }));
+    const states = ok<{ items: { id: string; status: string }[] }>(await listSuggestions(OWNER, "alice", "p", { status: "pending" }));
+    expect(states.items.map((i) => i.id).sort()).toEqual([d.id, k.id].sort());
+    ok(await decideSuggestion(OWNER, "alice", "p", d.id, { status: "accepted" }));
+    ok(await decideSuggestion(OWNER, "alice", "p", k.id, { status: "accepted" }));
+    const product = (await productsTable.fetchById("alice", "p"))!;
+    expect([product.title, product.description, product.metadata.tags]).toEqual(["Two", "Better", ["ocean", "sea"]]);
   });
 
   test("deciding the same way twice is no error; the other way is a conflict", async () => {

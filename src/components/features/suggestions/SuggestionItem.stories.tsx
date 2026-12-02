@@ -11,9 +11,10 @@ import { SuggestionItem } from "./SuggestionItem";
  * pipeline names the pipeline rather than an account. A person's name opens
  * their card on hover.
  *
- * A pending suggestion is **out of date** once the product has changed since
- * it was made, and can then only be rejected: accepting it would change a
- * product that is no longer the one it was written about.
+ * A pending suggestion is **out of date** once the title, description or DOI
+ * it would replace has changed since it was made, and can then only be
+ * rejected: accepting it would overwrite a change its author never saw. Tag
+ * suggestions are never out of date.
  */
 const meta = {
   title: "Features/Suggestions/SuggestionItem",
