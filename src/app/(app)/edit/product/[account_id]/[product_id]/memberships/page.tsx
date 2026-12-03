@@ -29,12 +29,14 @@ interface PageProps {
 
 export default async function MembershipsPage({ params }: PageProps) {
   const { account_id, product_id } = await params;
-  const account = await accountsTable.fetchById(account_id);
-  const userSession = await getPageSession();
+  const [account, userSession, product] = await Promise.all([
+    accountsTable.fetchById(account_id),
+    getPageSession(),
+    productsTable.fetchById(account_id, product_id),
+  ]);
   if (!account || !userSession) {
     notFound();
   }
-  const product = await productsTable.fetchById(account_id, product_id);
   if (!product) {
     notFound();
   }
@@ -43,10 +45,10 @@ export default async function MembershipsPage({ params }: PageProps) {
     redirect(editAccountProfileUrl(account_id));
   }
 
-  const memberships = await membershipsTable.listByAccount(
-    account_id,
-    product_id
-  );
+  const [memberships, orgMemberships] = await Promise.all([
+    membershipsTable.listByAccount(account_id, product_id),
+    membershipsTable.listByAccount(account_id),
+  ]);
   const activeMemberships = memberships.sort((a, b) => {
     // Define role hierarchy: Owners > Maintainers > Writers > Readers
     const roleOrder = {
@@ -59,7 +61,7 @@ export default async function MembershipsPage({ params }: PageProps) {
     return roleOrder[a.role] - roleOrder[b.role];
   });
 
-  const activeOrgMemberships = (await membershipsTable.listByAccount(account_id))
+  const activeOrgMemberships = orgMemberships
     .filter((m) => m.state === MembershipState.Member)
     .sort((a, b) => {
       const roleOrder = {
