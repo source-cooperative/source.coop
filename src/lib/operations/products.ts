@@ -381,8 +381,10 @@ export async function createProduct(
       },
     },
   };
+  // No revalidation: the form navigates to the new product and refreshes the
+  // router itself, and an API caller has no client cache. No page is cached on
+  // the server.
   await productsTable.create(product);
-  revalidate(account_id);
   return ok(product);
 }
 
@@ -447,7 +449,18 @@ export async function updateProduct(
     ...(await productsTable.update({ ...product, ...changes })),
     account: product.account,
   };
-  revalidate(account_id, product_id);
+  // Saving a form must not purge the client Router Cache, which re-fetches
+  // every prefetched link and re-renders the current page inside the action.
+  // Only a title or activation change shows outside the form, in the settings
+  // layout (product selector, access to the page), which navigation between
+  // tabs doesn't re-fetch. Other pages are dynamic and read fresh on navigation.
+  if (
+    (changes.title !== undefined && changes.title !== product.title) ||
+    (changes.disabled !== undefined &&
+      Boolean(changes.disabled) !== Boolean(product.disabled))
+  ) {
+    revalidate(account_id, product_id);
+  }
   LOGGER.info("Product updated", {
     operation: "updateProduct",
     metadata: {
