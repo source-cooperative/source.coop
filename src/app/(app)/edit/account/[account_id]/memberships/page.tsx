@@ -29,8 +29,10 @@ interface PageProps {
 
 export default async function MembershipsPage({ params }: PageProps) {
   const { account_id } = await params;
-  const account = await accountsTable.fetchById(account_id);
-  const userSession = await getPageSession();
+  const [account, userSession] = await Promise.all([
+    accountsTable.fetchById(account_id),
+    getPageSession(),
+  ]);
   if (!account || !userSession) {
     notFound();
   }

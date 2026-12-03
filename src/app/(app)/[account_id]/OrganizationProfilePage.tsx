@@ -44,12 +44,27 @@ export async function OrganizationProfilePage({
     // Only consider memberships that are not product-specific
     .filter((membership) => membership.product_id === undefined);
 
-  const relatedUserAccounts = new Map(
-    (
-      await accountsTable.fetchManyByIds(
+  // The member accounts, the tag filter and the invitation banner need only
+  // what is already loaded, so they load together.
+  const owner = publicView(account);
+  const [memberAccounts, visibleProducts, pendingInvitation] =
+    await Promise.all([
+      accountsTable.fetchManyByIds(
         memberships.map((membership) => membership.account_id)
-      )
-    ).map((account) => [account.account_id, account])
+      ),
+      // Authorized with the account attached, so a disabled one disables its
+      // products; the listing itself stays without it, as the profile it sits
+      // on already says who provides them.
+      hidePendingTags(
+        products.filter((product) =>
+          canListOnProfile(session, { ...product, account: owner })
+        )
+      ),
+      getPendingInvitation(account.account_id),
+    ]);
+  products = visibleProducts;
+  const relatedUserAccounts = new Map(
+    memberAccounts.map((account) => [account.account_id, account])
   );
 
   const owners = memberships
@@ -75,19 +90,6 @@ export async function OrganizationProfilePage({
       (account): account is IndividualAccount =>
         !!account && isIndividualAccount(account)
     );
-
-  // Authorized with the account attached, so a disabled one disables its
-  // products; the listing itself stays without it, as the profile it sits on
-  // already says who provides them.
-  const owner = publicView(account);
-  products = await hidePendingTags(
-    products.filter((product) =>
-      canListOnProfile(session, { ...product, account: owner })
-    )
-  );
-
-  // Check for pending invitation
-  const pendingInvitation = await getPendingInvitation(account.account_id);
 
   return (
     <Container size="4">

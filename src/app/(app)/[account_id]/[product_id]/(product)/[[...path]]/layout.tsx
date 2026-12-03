@@ -54,9 +54,13 @@ export default async function ProductLayout({
   // Hide data-editing controls when the backing data connection is read-only
   const primaryMirror =
     product.metadata.mirrors[product.metadata.primary_mirror];
-  const dataConnection = primaryMirror
-    ? await dataConnectionsTable.fetchById(primaryMirror.connection_id)
-    : null;
+  // The invitation banner is independent of the connection, so both load together.
+  const [dataConnection, pendingInvitation] = await Promise.all([
+    primaryMirror
+      ? dataConnectionsTable.fetchById(primaryMirror.connection_id)
+      : null,
+    getPendingInvitation(account_id, product_id),
+  ]);
   const canWriteData =
     !!dataConnection &&
     !dataConnection.read_only &&
@@ -69,9 +73,6 @@ export default async function ProductLayout({
     product,
     Actions.PutRepository,
   );
-
-  // Check for pending invitation
-  const pendingInvitation = await getPendingInvitation(account_id, product_id);
 
   return (
     <>

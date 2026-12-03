@@ -20,8 +20,10 @@ export default async function AccountCreateDataConnectionPage({
   params,
 }: PageProps) {
   const { account_id } = await params;
-  const session = await getPageSession();
-  const account = await accountsTable.fetchById(account_id);
+  const [session, account] = await Promise.all([
+    getPageSession(),
+    accountsTable.fetchById(account_id),
+  ]);
   if (!account || !canManageAccountDataConnections(session, account)) {
     notFound();
   }
