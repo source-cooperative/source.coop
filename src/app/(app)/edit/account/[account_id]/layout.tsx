@@ -48,13 +48,22 @@ export default async function AccountLayout({
 }: AccountLayoutProps) {
   const { account_id } = await params;
 
-  const userSession = await getPageSession();
+  // Independent reads start together; the manageable-accounts lookup only
+  // waits for the session. Nothing is used until the checks below have passed.
+  const sessionPromise = getPageSession();
+  const manageableAccountsPromise = sessionPromise.then((s) =>
+    s?.account ? getManageableAccounts(s.account) : []
+  );
+  const [userSession, accountToEdit, manageableAccounts] = await Promise.all([
+    sessionPromise,
+    accountsTable.fetchById(account_id),
+    manageableAccountsPromise,
+  ]);
 
   if (!userSession?.account) {
     return <LoginRequired />;
   }
 
-  const accountToEdit = await accountsTable.fetchById(account_id);
   if (!accountToEdit) {
     notFound();
   }
@@ -64,9 +73,6 @@ export default async function AccountLayout({
   if (!isAuthorized(userSession, accountToEdit, Actions.GetAccount)) {
     notFound();
   }
-
-  // Get manageable accounts for the dropdown
-  const manageableAccounts = await getManageableAccounts(userSession.account);
 
   const canReadAccount = isAuthorized(
     userSession,
