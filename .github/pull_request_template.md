@@ -14,6 +14,7 @@
   Include:
     - considerations made when deciding how to implement feature
     - any changes to API that could impact the Data Proxy
+    - for hot paths (middleware, session, layouts), the awaited work added and its cost
 -->
 
 ## How you can test it

@@ -17,6 +17,24 @@ down are not the state someone may be in the middle of debugging. When a local
 lookup comes back empty, the cause is in the code far more often than in the
 data.
 
+## Performance
+
+Anything awaited before a response is latency on every request, and
+`getPageSession` alone has dozens of callers. Before adding awaited work (Ory,
+DynamoDB, data-proxy calls) to middleware, `getPageSession` or a heavily
+visited layout, check the request needs it. Defer bookkeeping with `after()`
+([#631](https://github.com/source-cooperative/source.coop/pull/631) is the
+model): keep a `.catch` inside it, and mock `after` in Jest. Reading
+`cookies()` or `headers()` makes a route dynamic.
+
+* Page data comes from one `fetchManyByIds`, not a lookup per row, and reads
+  already go through `cachedSend`, so don't memoize at the call site. No
+  DynamoDB `Scan` on a request path without a bound.
+* A route segment that awaits data gets a `loading.tsx` beside its `page.tsx`,
+  so the layout stays mounted and only the content pane shows the fallback.
+  Reuse `FormSkeleton`. A slow slice of a page can sit in its own Suspense
+  boundary or parallel-route slot.
+
 ## Glossary
 
 When communicating about the system, use these terms:
