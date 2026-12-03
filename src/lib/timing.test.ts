@@ -1,5 +1,5 @@
 import { LOGGER } from "@/lib/logging";
-import { timed, withTimings } from "./timing";
+import { timed } from "./timing";
 
 describe("timed", () => {
   let warn: jest.SpyInstance;
@@ -8,8 +8,7 @@ describe("timed", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  const slow = <T>(v: T) =>
-    new Promise<T>((r) => setTimeout(() => r(v), 260));
+  const slow = () => new Promise<void>((r) => setTimeout(r, 260));
 
   it("passes the result through and stays quiet when fast", async () => {
     await expect(timed("ddb", async () => 42)).resolves.toBe(42);
@@ -17,7 +16,7 @@ describe("timed", () => {
   });
 
   it("logs a slow call with its label and metadata", async () => {
-    await timed("ory", () => slow("x"), { cache: "miss" });
+    await timed("ory", slow, () => ({ cache: "miss" }));
     expect(warn).toHaveBeenCalledWith(
       "slow call",
       expect.objectContaining({
@@ -26,31 +25,13 @@ describe("timed", () => {
     );
   });
 
-  it("rethrows errors and still records the duration", async () => {
-    const res = await withTimings(async () => {
-      await expect(
-        timed("ddb", async () => {
-          throw new Error("boom");
-        })
-      ).rejects.toThrow("boom");
-      return new Response("ok");
-    });
-    expect(res.headers.get("Server-Timing")).toMatch(/^ddb;dur=\d/);
-  });
-});
-
-describe("withTimings", () => {
-  it("sums per label and omits the header when nothing was timed", async () => {
-    const res = await withTimings(async () => {
-      await timed("ddb", async () => 1);
-      await timed("ddb", async () => 2);
-      await timed("ory", async () => 3);
-      return new Response("ok");
-    });
-    expect(res.headers.get("Server-Timing")).toMatch(
-      /^ddb;dur=[\d.]+, ory;dur=[\d.]+$/
-    );
-    const none = await withTimings(async () => new Response("ok"));
-    expect(none.headers.has("Server-Timing")).toBe(false);
+  it("rethrows errors, and still logs when slow", async () => {
+    await expect(
+      timed("ddb", async () => {
+        await slow();
+        throw new Error("boom");
+      })
+    ).rejects.toThrow("boom");
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

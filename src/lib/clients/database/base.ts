@@ -87,8 +87,7 @@ export abstract class BaseTable {
             command as unknown as Parameters<DynamoDBDocumentClient["send"]>[0]
           );
         }),
-      // Read lazily: `cache` is only known once the read has run.
-      { get cache() { return cache; }, command: command.constructor.name }
+      () => ({ cache, command: command.constructor.name })
     ) as Promise<GetOutputType<C>>;
   }
 

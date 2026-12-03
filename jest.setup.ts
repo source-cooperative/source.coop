@@ -34,7 +34,6 @@ jest.mock("@/lib/config", () => ({
         secretAccessKey: "test",
       },
     },
-    timing: { slowMs: 250 },
     environment: {
       isDevelopment: false,
       isTest: true,

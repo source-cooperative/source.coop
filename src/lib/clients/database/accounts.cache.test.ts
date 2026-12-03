@@ -5,7 +5,7 @@ import { fakeReactCache } from "./__test-helpers__/fake-react-cache";
 import { AccountType, type Account } from "@/types";
 
 jest.mock("@/lib/config", () => ({
-  CONFIG: { environment: { stage: "test" }, database: {}, timing: { slowMs: 1e9 } },
+  CONFIG: { environment: { stage: "test" }, database: {} },
 }));
 jest.mock("@/lib/logging", () => ({
   LOGGER: { error: jest.fn(), debug: jest.fn(), info: jest.fn() },

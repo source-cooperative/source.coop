@@ -93,12 +93,6 @@ export const CONFIG = {
     siteVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
   },
 
-  // Calls to the database and Ory that take at least this many milliseconds
-  // are logged as `slow_call` (see src/lib/timing.ts).
-  timing: {
-    slowMs: Number(process.env.SLOW_CALL_MS) || 250,
-  },
-
   // Environment configuration
   environment: {
     // Local development only — Vercel preview and production both set

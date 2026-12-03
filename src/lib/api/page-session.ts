@@ -68,7 +68,7 @@ export async function redirectIfStepUpRequired(): Promise<void> {
   if (!hasOrySessionCookie(cookie)) return;
 
   try {
-    await timed("ory", () => oryFrontend.toSession({ cookie }));
+    await oryFrontend.toSession({ cookie });
   } catch (err) {
     if (err instanceof ResponseError && err.response.status === 403) {
       const body = await err.response.json().catch(() => null);
