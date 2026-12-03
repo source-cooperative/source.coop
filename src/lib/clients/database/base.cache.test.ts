@@ -3,7 +3,7 @@ import { BaseTable } from "./base";
 import { createMemoizedRead } from "./request-cache";
 
 jest.mock("@/lib/config", () => ({
-  CONFIG: { environment: { stage: "test" }, database: {} },
+  CONFIG: { environment: { stage: "test" }, database: {}, timing: { slowMs: 1e9 } },
 }));
 jest.mock("@/lib/logging", () => ({
   LOGGER: { error: jest.fn(), debug: jest.fn(), info: jest.fn() },

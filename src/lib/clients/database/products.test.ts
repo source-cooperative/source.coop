@@ -10,6 +10,7 @@ jest.mock("@/lib/config", () => ({
   CONFIG: {
     environment: { stage: "test" },
     database: {},
+    timing: { slowMs: 1e9 },
   },
 }));
 

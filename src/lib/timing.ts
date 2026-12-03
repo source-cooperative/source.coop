@@ -29,8 +29,7 @@ export async function timed<T>(
     const ms = performance.now() - start;
     const totals = scope.getStore();
     if (totals) totals.set(label, (totals.get(label) ?? 0) + ms);
-    // `?.`: unit tests that stub CONFIG with only the keys they need.
-    if (ms >= (CONFIG.timing?.slowMs ?? Infinity)) {
+    if (ms >= CONFIG.timing.slowMs) {
       LOGGER.warn("slow call", {
         operation: "slow_call",
         metadata: { label, ms: Math.round(ms), ...meta },
