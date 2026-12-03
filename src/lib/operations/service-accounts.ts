@@ -212,9 +212,15 @@ export async function createServiceAccount(
     if (!isAuthorized(session, target, Actions.InviteMembership)) {
       return deny(session, `You may not grant access to ${product_id}`);
     }
-    if (!(await productsTable.fetchById(owner_account_id, product_id))) {
-      return invalid(`${owner_account_id} has no product ${product_id}`, "grants");
-    }
+  }
+  // The product reads are independent, so they run together; the first grant
+  // without a product is the one reported.
+  const found = await Promise.all(
+    grants.map(({ product_id }) => productsTable.fetchById(owner_account_id, product_id))
+  );
+  if (found.some((product) => !product)) {
+    const { product_id } = grants[found.findIndex((product) => !product)];
+    return invalid(`${owner_account_id} has no product ${product_id}`, "grants");
   }
 
   const now = new Date().toISOString();
@@ -253,9 +259,10 @@ export async function createServiceAccount(
     });
     if (!granted.ok) return granted;
   }
-  for (const subject of subjects) {
-    await trustGithub(account.account_id, subject, session.account.account_id);
-  }
+  const createdBy = session.account.account_id;
+  await Promise.all(
+    subjects.map((subject) => trustGithub(account.account_id, subject, createdBy))
+  );
   const key = parsed.data.key && (await storeKey(account.account_id, parsed.data.key, session.account.account_id));
 
   audit("createServiceAccount", session, {
