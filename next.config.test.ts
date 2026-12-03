@@ -38,4 +38,11 @@ describe("next.config headers()", () => {
       },
     ]);
   });
+
+  test("router cache keeps dynamic pages for 30s", () => {
+    expect(nextConfig.experimental?.staleTimes).toEqual({
+      dynamic: 30,
+      static: 300,
+    });
+  });
 });
