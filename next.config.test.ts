@@ -18,13 +18,23 @@ describe("next.config headers()", () => {
     process.env.STAGE = "dev";
     const result = await nextConfig.headers!();
     expect(sources(result)).toEqual(["/:path*", ...cacheSources]);
+    expect(result[0].headers).toEqual([
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ]);
   });
 
   test("prod stage emits only the cache rules", async () => {
     process.env.STAGE = "prod";
     const result = await nextConfig.headers!();
     expect(sources(result)).toEqual(cacheSources);
-    expect(JSON.stringify(result)).toContain("max-age=86400");
+    for (const rule of result) {
+      expect(rule.headers).toEqual([
+        {
+          key: "Cache-Control",
+          value: "public, max-age=86400, stale-while-revalidate=604800",
+        },
+      ]);
+    }
   });
 
   test("missing STAGE defaults to noindex", async () => {
