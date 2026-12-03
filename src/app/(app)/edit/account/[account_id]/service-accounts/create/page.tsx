@@ -17,14 +17,15 @@ interface PageProps {
 
 export default async function CreateServiceAccountPage({ params }: PageProps) {
   const { account_id } = await params;
-  const session = await getPageSession();
-  const owner = await accountsTable.fetchById(account_id);
+  const [session, owner, allProducts] = await Promise.all([
+    getPageSession(),
+    accountsTable.fetchById(account_id),
+    productsTable.listByAccountAll(account_id),
+  ]);
   if (!owner || !canManageAccountServiceAccounts(session, owner)) {
     notFound();
   }
-  const products = (await productsTable.listByAccountAll(account_id)).map(
-    ({ product_id, title }) => ({ product_id, title })
-  );
+  const products = allProducts.map(({ product_id, title }) => ({ product_id, title }));
 
   return (
     <Box>
