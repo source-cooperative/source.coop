@@ -290,6 +290,8 @@ describe("createProduct", () => {
     const result = await createProduct(SESSION, input());
 
     expect(result.ok).toBe(true);
+    // The form refreshes the router itself, so creating revalidates nothing.
+    expect(revalidatePath).not.toHaveBeenCalled();
     const created = (productsTable.create as jest.Mock).mock.calls[0][0];
     expect(created).not.toHaveProperty("data_connection_id");
     expect(created.metadata.primary_mirror).toBe("conn-x");
@@ -680,6 +682,24 @@ describe("updateProduct", () => {
     const result = await updateProduct(SESSION, "alice", "my-product", { title: "New" });
     expect(result.ok && result.value).toMatchObject({ title: "New", account: { account_id: "alice" } });
     expect(revalidatePath).toHaveBeenCalledWith("/alice/my-product");
+  });
+
+  test("revalidates the settings pages when the title or activation changes", async () => {
+    await updateProduct(SESSION, "alice", "my-product", { title: "A new title" });
+    expect(revalidatePath).toHaveBeenCalledWith("/alice");
+    expect(revalidatePath).toHaveBeenCalledWith("/alice/my-product");
+    expect(revalidatePath).toHaveBeenCalledWith("/edit/product/alice/my-product/details");
+    jest.mocked(revalidatePath).mockClear();
+    await updateProduct(SESSION, "alice", "my-product", { disabled: true });
+    expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  test("revalidates nothing when only fields the form shows for itself change", async () => {
+    await updateProduct(SESSION, "alice", "my-product", {
+      title: product().title,
+      description: "Another description",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   test("a deactivated product the caller can't see is not found, not forbidden", async () => {
