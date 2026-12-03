@@ -19,8 +19,10 @@ export default async function ProductDataConnectionsPage({
 }: ProductDataConnectionsPageProps) {
   const { account_id, product_id } = await params;
 
-  const session = await getPageSession();
-  const product = await productsTable.fetchById(account_id, product_id);
+  const [session, product] = await Promise.all([
+    getPageSession(),
+    productsTable.fetchById(account_id, product_id),
+  ]);
 
   if (!product) {
     notFound();

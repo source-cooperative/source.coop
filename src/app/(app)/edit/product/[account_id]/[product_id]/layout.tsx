@@ -34,13 +34,25 @@ export default async function ProductLayout({
 }: ProductLayoutProps) {
   const { account_id, product_id } = await params;
 
-  const session = await getPageSession();
+  // The reads below don't depend on each other, so they start together; the
+  // manageable-accounts lookup only waits for the session. Nothing they return
+  // is used until the login and authorization checks have passed.
+  const sessionPromise = getPageSession();
+  const manageableAccountsPromise = sessionPromise.then((s) =>
+    s?.account ? getManageableAccounts(s.account) : []
+  );
+  const [session, product, { products: listedProducts }, manageableAccounts] =
+    await Promise.all([
+      sessionPromise,
+      productsTable.fetchById(account_id, product_id),
+      productsTable.listByAccount(account_id),
+      manageableAccountsPromise,
+    ]);
 
   if (!session?.account) {
     return <LoginRequired />;
   }
 
-  const product = await productsTable.fetchById(account_id, product_id);
   if (!product) {
     notFound();
   }
@@ -54,14 +66,8 @@ export default async function ProductLayout({
     notFound();
   }
 
-  const manageableAccounts = await getManageableAccounts(session.account);
-
-  // Get manageable products for the dropdown
-  // Fetch all products for this account that the user can manage
-  let { products: manageableProducts } = await productsTable.listByAccount(
-    account_id
-  );
-  manageableProducts = manageableProducts.filter(
+  // Products of this account that the user can manage, for the dropdown.
+  const manageableProducts = listedProducts.filter(
     (p) => {
       // Listed without its account; every product here has this one.
       const held = { ...p, account: product.account };
