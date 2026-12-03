@@ -26,9 +26,10 @@ const nextConfig = {
   serverExternalPackages: ["@duckdb/node-api"],
   async headers() {
     // Neither the manifest nor the files in public/favicon are content-hashed,
-    // so Vercel serves them `max-age=0, must-revalidate` and the browser
-    // re-validates them after every re-rendered <head>. A day of freshness plus
-    // a week of stale-while-revalidate keeps an icon swap from lingering.
+    // so a changed file can be served for up to a day without any check, and
+    // for up to a week after that while the browser refreshes it in the
+    // background. Vercel's default, `max-age=0, must-revalidate`, makes the
+    // browser re-validate them after every re-rendered <head>.
     const cacheControl = {
       key: "Cache-Control",
       value: "public, max-age=86400, stale-while-revalidate=604800",
