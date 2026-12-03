@@ -203,10 +203,12 @@ export const config = {
   // starts with it (apiuser, logophile, …), silently disabling rewrites
   // and Ory handling on their pages.
   //
+  // `manifest.webmanifest` is a plain public file, so it skips middleware too.
+  //
   // `img/` is excluded for the same reason as `favicon/` and `logo/`: public
   // files keep their mixed-case names (`/img/ringsIcon.svg`), and the case
   // redirect would lowercase them into a 404.
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon\\.ico|favicon/|logo/|img/).*)",
+    "/((?!api/|_next/static|_next/image|favicon\\.ico|favicon/|manifest\\.webmanifest|logo/|img/).*)",
   ],
 };
