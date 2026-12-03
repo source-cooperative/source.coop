@@ -111,6 +111,7 @@ describe("middleware matcher", () => {
   it("skips public assets with mixed-case names", () => {
     expect(matches("/img/ringsIcon.svg")).toBe(false);
     expect(matches("/logo/logolockup-light.svg")).toBe(false);
+    expect(matches("/manifest.webmanifest")).toBe(false);
   });
 
   it("still runs for accounts whose id starts with an excluded prefix", () => {

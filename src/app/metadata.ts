@@ -19,6 +19,7 @@ export const metadata: Metadata = {
     title: "Source Cooperative",
     card: "summary_large_image",
   },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/favicon/favicon.ico",
     shortcut: "/favicon/favicon-16x16.png",

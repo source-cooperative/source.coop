@@ -1,5 +1,8 @@
 import nextConfig from "./next.config.js";
 
+const sources = (rules: { source: string }[]) => rules.map((r) => r.source);
+const cacheSources = ["/manifest.webmanifest", "/favicon/:path*"];
+
 describe("next.config headers()", () => {
   const originalStage = process.env.STAGE;
 
@@ -11,31 +14,32 @@ describe("next.config headers()", () => {
     }
   });
 
-  test("non-prod stage emits noindex header on all paths", async () => {
+  test("non-prod stage emits noindex on all paths, then the cache rules", async () => {
     process.env.STAGE = "dev";
     const result = await nextConfig.headers!();
-    expect(result).toEqual([
-      {
-        source: "/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
+    expect(sources(result)).toEqual(["/:path*", ...cacheSources]);
+    expect(result[0].headers).toEqual([
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ]);
   });
 
-  test("prod stage emits no header overrides", async () => {
+  test("prod stage emits only the cache rules", async () => {
     process.env.STAGE = "prod";
     const result = await nextConfig.headers!();
-    expect(result).toEqual([]);
+    expect(sources(result)).toEqual(cacheSources);
+    for (const rule of result) {
+      expect(rule.headers).toEqual([
+        {
+          key: "Cache-Control",
+          value: "public, max-age=86400, stale-while-revalidate=604800",
+        },
+      ]);
+    }
   });
 
   test("missing STAGE defaults to noindex", async () => {
     delete process.env.STAGE;
     const result = await nextConfig.headers!();
-    expect(result).toEqual([
-      {
-        source: "/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-    ]);
+    expect(sources(result)).toEqual(["/:path*", ...cacheSources]);
   });
 });
