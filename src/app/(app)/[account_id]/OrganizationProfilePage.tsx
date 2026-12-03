@@ -44,8 +44,6 @@ export async function OrganizationProfilePage({
     // Only consider memberships that are not product-specific
     .filter((membership) => membership.product_id === undefined);
 
-  // The member accounts, the tag filter and the invitation banner need only
-  // what is already loaded, so they load together.
   const owner = publicView(account);
   const [memberAccounts, visibleProducts, pendingInvitation] =
     await Promise.all([

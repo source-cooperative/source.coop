@@ -54,7 +54,6 @@ export default async function ProductLayout({
   // Hide data-editing controls when the backing data connection is read-only
   const primaryMirror =
     product.metadata.mirrors[product.metadata.primary_mirror];
-  // The invitation banner is independent of the connection, so both load together.
   const [dataConnection, pendingInvitation] = await Promise.all([
     primaryMirror
       ? dataConnectionsTable.fetchById(primaryMirror.connection_id)

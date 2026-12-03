@@ -25,10 +25,7 @@ export default async function CreateServiceAccountPage({ params }: PageProps) {
   if (!owner || !canManageAccountServiceAccounts(session, owner)) {
     notFound();
   }
-  const products = allProducts.map(({ product_id, title }) => ({
-    product_id,
-    title,
-  }));
+  const products = allProducts.map(({ product_id, title }) => ({ product_id, title }));
 
   return (
     <Box>

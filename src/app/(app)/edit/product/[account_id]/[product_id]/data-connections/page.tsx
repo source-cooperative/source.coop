@@ -76,18 +76,18 @@ export default async function ProductDataConnectionsPage({
   // account gate above and managing the connection itself, so resolve the
   // connection side per mirror — a prefix re-points where the product's data
   // lives. The two lookups are independent, so they run together.
-  const [usableConnections, editablePrefixResults] = canManageMirrors
-    ? await Promise.all([
-        listUsableDataConnections(session, [product.account_id]),
-        Promise.all(
-          mirrorConnections.map(async (c) =>
-            (await canManageDataConnection(session, c))
-              ? c.data_connection_id
-              : null
-          )
-        ),
-      ])
-    : [[], []];
+  const [usableConnections, editablePrefixResults] = await Promise.all([
+    canManageMirrors
+      ? listUsableDataConnections(session, [product.account_id])
+      : [],
+    Promise.all(
+      mirrorConnections.map(async (c) =>
+        canManageMirrors && (await canManageDataConnection(session, c))
+          ? c.data_connection_id
+          : null
+      )
+    ),
+  ]);
   const availableConnections = usableConnections.map(toDataConnectionOption);
   const editablePrefixConnectionIds = editablePrefixResults.filter(
     (id): id is string => id != null
