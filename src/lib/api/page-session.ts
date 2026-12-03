@@ -10,6 +10,7 @@ import { getServerSession } from "@ory/nextjs/app";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CONFIG } from "@/lib/config";
+import { timed } from "@/lib/timing";
 
 // ponytail: reimplements @ory/nextjs's one-line client because its
 // `getServerSession` hard-catches every error into null — including the one we
@@ -44,7 +45,7 @@ export function hasOrySessionCookie(
  */
 export async function getOrySession(): Promise<Session | null> {
   if (!hasOrySessionCookie((await headers()).get("cookie"))) return null;
-  return getServerSession();
+  return timed("ory", () => getServerSession());
 }
 
 /**

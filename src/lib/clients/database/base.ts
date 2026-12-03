@@ -13,6 +13,7 @@ import {
   stableStringify,
   type MemoizedRead,
 } from "./request-cache";
+import { timed } from "@/lib/timing";
 
 // Read commands carry their parameters on `.input`; we key the cache on the
 // command class name plus a stable serialization of those parameters. The bound
@@ -74,10 +75,19 @@ export abstract class BaseTable {
     command: C
   ): Promise<GetOutputType<C>> {
     const key = `${command.constructor.name}:${stableStringify(command.input)}`;
-    return this.memoizedRead(key, () =>
-      this.client.send(
-        command as unknown as Parameters<DynamoDBDocumentClient["send"]>[0]
-      )
+    // Timed around the whole memoized read, not just the send: a caller that
+    // joins another caller's in-flight query waits as long as it does.
+    let cache = "hit";
+    return timed(
+      "ddb",
+      () =>
+        this.memoizedRead(key, () => {
+          cache = "miss";
+          return this.client.send(
+            command as unknown as Parameters<DynamoDBDocumentClient["send"]>[0]
+          );
+        }),
+      () => ({ cache, command: command.constructor.name })
     ) as Promise<GetOutputType<C>>;
   }
 
