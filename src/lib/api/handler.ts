@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import { getApiSession } from "./utils";
+import { withTimings } from "@/lib/timing";
 import { OperationResult } from "@/lib/operations/result";
 import {
   InputSource,
@@ -84,17 +85,18 @@ async function withOccurrence(response: Response, request: NextRequest) {
 export function withProblems<C>(
   handler: (request: NextRequest, context: C) => Promise<Response>
 ) {
-  return async (request: NextRequest, context: C): Promise<Response> => {
-    try {
-      return await withOccurrence(await handler(request, context), request);
-    } catch (error) {
-      LOGGER.error("Unhandled API error", {
-        operation: `${request.method} ${request.nextUrl.pathname}`,
-        error,
-      });
-      return problemAt(request, problem("internal", "Internal server error"));
-    }
-  };
+  return (request: NextRequest, context: C): Promise<Response> =>
+    withTimings(async () => {
+      try {
+        return await withOccurrence(await handler(request, context), request);
+      } catch (error) {
+        LOGGER.error("Unhandled API error", {
+          operation: `${request.method} ${request.nextUrl.pathname}`,
+          error,
+        });
+        return problemAt(request, problem("internal", "Internal server error"));
+      }
+    });
 }
 
 interface ApiContext<P> {

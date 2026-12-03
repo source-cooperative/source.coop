@@ -64,6 +64,8 @@ Environment variables should only be accessed directly in `src/lib/config.ts`. E
 
 Use `LOGGER` from `src/lib/logging.ts` — not `console.log`. Debug logs are suppressed in production.
 
+Calls to DynamoDB (`BaseTable.cachedSend`) and Ory (the session lookup) are timed by `timed` in `src/lib/timing.ts`. One that takes `SLOW_CALL_MS` or longer (default 250) logs a `WARN - slow_call` line with a `label` (`ddb` or `ory`), `ms`, and for `ddb` the `command` and whether the read was a cache `hit` (the request had already asked, so a slow hit waited on another caller's query) or `miss`. To find out why a request was slow, search the host's logs for `slow_call` around its timestamp: several requests slow at once with the same label point at a shared dependency. `/api/v1` responses also carry a `Server-Timing` header (`ddb;dur=12.3, ory;dur=80.1`) with the request's totals per label. Labels there are visible to clients, so keep them coarse.
+
 ### Types
 
 All data types are defined in `src/types/` using [Zod](https://zod.dev/) schemas, with TypeScript types inferred via `z.infer`. Zod is also used for server action input validation.
