@@ -456,7 +456,8 @@ export async function updateProduct(
   // tabs doesn't re-fetch. Other pages are dynamic and read fresh on navigation.
   if (
     (changes.title !== undefined && changes.title !== product.title) ||
-    (changes.disabled !== undefined && changes.disabled !== product.disabled)
+    (changes.disabled !== undefined &&
+      Boolean(changes.disabled) !== Boolean(product.disabled))
   ) {
     revalidate(account_id, product_id);
   }

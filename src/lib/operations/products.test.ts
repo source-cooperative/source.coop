@@ -694,6 +694,16 @@ describe("updateProduct", () => {
     expect(revalidatePath).toHaveBeenCalled();
   });
 
+  test("revalidates nothing for disabled: false on a row stored without the attribute", async () => {
+    const { disabled: _omit, ...stored } = product();
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(stored);
+    await updateProduct(SESSION, "alice", "my-product", {
+      disabled: false,
+      description: "Another description",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   test("revalidates nothing when only fields the form shows for itself change", async () => {
     await updateProduct(SESSION, "alice", "my-product", {
       title: product().title,
