@@ -95,6 +95,23 @@ has its own, named `source-coop-<env>-catalog`, and the top-level
    safe to repeat until cutover. A tag some product carries that the tags table
    lacks is added as a pending suggestion; the script names them.
 
+4. Bring in what the metadata catalog knows (`catalog.jsonl`): each product's
+   object statistics and STAC fields as observations, and a pending suggestion
+   wherever its title, description, DOI or tags differ from the catalog's. Its
+   providers and license are suggestions too, but a product has no field for
+   them yet, so a maintainer can reject them and not accept them.
+   The product pages and lists read their object-type cards from these
+   observations, so a database without them shows none.
+
+   ```sh
+   npx tsx scripts/import-metadata-catalog.ts <env> > import.sql   # reads D1, writes SQL
+   npx wrangler d1 execute CATALOG_DB --env <env> --remote --file import.sql
+   ```
+
+   Repeating it adds only what is new; a suggestion a maintainer decided is
+   not proposed again. Catalog tags that are not on Source's list are named,
+   not suggested, since a suggestion can only add a tag the list has.
+
 A new migration is a new numbered file in `db/d1/migrations`; never edit one
 that has been applied. Previews built from other branches (`upload`) use their
 Worker's database and don't migrate it, so a PR that changes the schema needs

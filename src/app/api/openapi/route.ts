@@ -21,6 +21,7 @@ import "../v1/products/[account_id]/route";
 import "../v1/products/[account_id]/[product_id]/route";
 import "../v1/products/[account_id]/[product_id]/permissions/route";
 import "../v1/products/[account_id]/[product_id]/events/route";
+import "../v1/products/[account_id]/[product_id]/history/route";
 import "../v1/products/[account_id]/[product_id]/mirrors/route";
 import "../v1/products/[account_id]/[product_id]/observations/route";
 import "../v1/products/[account_id]/[product_id]/suggestions/route";

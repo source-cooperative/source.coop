@@ -13,6 +13,7 @@ import { ExclamationTriangleIcon, PlusIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import type { AccountDomain, PublicAccount } from "@/types/account";
 import type { Product } from "@/types";
+import type { CatalogEntry } from "@/types/catalog";
 import { ProductsList } from "@/components/features/products/ProductsList";
 import { OrganizationMembers } from "./OrganizationMembers";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -26,6 +27,8 @@ interface OrganizationProfileProps {
   /** The organization's primary address, which its profile shows as a contact. */
   email?: string;
   products: Product[];
+  /** Object statistics by `account/product`, for the products listed. */
+  catalog?: Record<string, CatalogEntry>;
   owners: PublicAccount[];
   admins: PublicAccount[];
   members: PublicAccount[];
@@ -37,6 +40,7 @@ export function OrganizationProfile({
   account,
   email,
   products,
+  catalog,
   owners,
   admins,
   members,
@@ -139,7 +143,7 @@ export function OrganizationProfile({
           )}
         </Flex>
         {products.length > 0 ? (
-          <ProductsList products={products} />
+          <ProductsList products={products} catalog={catalog} />
         ) : (
           <Text as="p" size="2">
             No products available.

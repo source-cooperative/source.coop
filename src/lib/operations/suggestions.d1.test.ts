@@ -8,7 +8,7 @@ import { productEventsTable } from "@/lib/clients/database/product-events";
 import { suggestionsTable } from "@/lib/clients/database/suggestions";
 import { useTestCatalog } from "@/lib/clients/__test-helpers__/d1";
 import { listProductEvents } from "./product-events";
-import { createSuggestion, decideSuggestion, listSuggestions } from "./suggestions";
+import { createSuggestion, decideSuggestion, decideSuggestions, listSuggestions } from "./suggestions";
 
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 jest.mock("@/lib/logging", () => ({ LOGGER: { error: jest.fn(), info: jest.fn(), warn: jest.fn() } }));
@@ -210,6 +210,82 @@ describe("deciding", () => {
     // A stale suggestion can still be turned down, and a fresh one proposed.
     expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "rejected" })).toMatchObject({ ok: true });
     expect(ok(await suggest(PIPELINE, {})).created).toBe(true);
+  });
+
+  test("a rejected suggestion can be reconsidered", async () => {
+    const { suggestion } = ok(await suggest(PIPELINE, {}));
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "rejected", decision_note: "no" }));
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({
+      ok: true,
+      value: { status: "pending", decided_by: null, decision_note: null },
+    });
+    // Asking again for what it already is changes nothing.
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({ ok: true });
+  });
+
+  test("an accepted suggestion can be reconsidered: the field goes back, it waits again, and the history says so", async () => {
+    const { suggestion } = ok(await suggest(PIPELINE, {}));
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "accepted" }));
+    expect(await title()).toBe("Two");
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({
+      ok: true,
+      value: { status: "pending", decided_by: null },
+    });
+    expect(await title()).toBe("One");
+    const history = ok<{ items: { attribute: string; old_value: unknown; new_value: unknown; source: string }[] }>(
+      await listProductEvents(OWNER, "alice", "p", {})
+    );
+    expect(history.items[0]).toMatchObject({ attribute: "title", old_value: "Two", new_value: "One", source: "user" });
+    // Back to waiting, not out of date, so it can be accepted again.
+    expect(ok<{ items: unknown[] }>(await listSuggestions(OWNER, "alice", "p", { status: "pending" })).items).toHaveLength(1);
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "accepted" }));
+    expect(await title()).toBe("Two");
+  });
+
+  test("an accepted suggestion cannot be reconsidered once its field was changed since", async () => {
+    const { suggestion } = ok(await suggest(PIPELINE, {}));
+    ok(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "accepted" }));
+    await productsTable.update({ ...base, title: "Edited" }, undefined, { actor: "alice", source: "user" });
+    expect(await decideSuggestion(OWNER, "alice", "p", suggestion.id, { status: "pending" })).toMatchObject({ ok: false, error: "conflict" });
+    expect(await title()).toBe("Edited");
+    const accepted = ok<{ items: { reconsiderable: boolean }[] }>(await listSuggestions(OWNER, "alice", "p", { status: "accepted" }));
+    expect(accepted.items[0].reconsiderable).toBe(false);
+  });
+
+  test("reconsidering an accepted tag takes it away again, and a removed one comes back", async () => {
+    const add = ok(await suggest(PIPELINE, { attribute: "keywords", op: "append", value: "Sea" })).suggestion;
+    ok(await decideSuggestion(OWNER, "alice", "p", add.id, { status: "accepted" }));
+    ok(await decideSuggestion(OWNER, "alice", "p", add.id, { status: "pending" }));
+    expect((await productsTable.fetchById("alice", "p"))!.metadata.tags).toEqual(["ocean"]);
+    const drop = ok(await suggest(PIPELINE, { attribute: "keywords", op: "remove", value: "ocean" })).suggestion;
+    ok(await decideSuggestion(OWNER, "alice", "p", drop.id, { status: "accepted" }));
+    ok(await decideSuggestion(OWNER, "alice", "p", drop.id, { status: "pending" }));
+    expect((await productsTable.fetchById("alice", "p"))!.metadata.tags).toEqual(["ocean"]);
+  });
+
+  test("deciding several passes over decided ones and counts the ones that went out of date", async () => {
+    const a = ok(await suggest(PIPELINE, { attribute: "keywords", op: "append", value: "Sea" })).suggestion;
+    const done = ok(await suggest(PIPELINE, { attribute: "keywords", op: "remove", value: "ocean" })).suggestion;
+    const old = ok(await suggest(PIPELINE, {})).suggestion;
+    ok(await decideSuggestion(OWNER, "alice", "p", done.id, { status: "rejected" }));
+    await productsTable.update({ ...base, title: "Edited" }, undefined, { actor: "alice", source: "user" });
+    expect(await decideSuggestions(OWNER, "alice", "p", [a.id, done.id, old.id], "accepted")).toMatchObject({
+      ok: true,
+      value: { decided: 1, out_of_date: 1, failed: 0 },
+    });
+  });
+
+  test("a providers suggestion can be rejected but not accepted, as products have no such field", async () => {
+    const created = await suggestionsTable.create({
+      product_id: "alice/p",
+      account_id: "alice",
+      attribute: "providers",
+      op: "replace",
+      value: [{ name: "Someone" }],
+      created_by: "pipeline:metadata-catalog-import",
+    });
+    expect(await decideSuggestion(OWNER, "alice", "p", created.id, { status: "accepted" })).toMatchObject({ ok: false, error: "conflict" });
+    expect(await decideSuggestion(OWNER, "alice", "p", created.id, { status: "rejected" })).toMatchObject({ ok: true });
   });
 
   test("accepting one suggestion leaves those about other fields, and tags, ready", async () => {

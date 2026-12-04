@@ -23,7 +23,8 @@ const meta = {
     product_id: "sea-ice",
     current: {
       title: "Sea Ice Extent",
-      description: "Monthly sea ice extent for the Arctic and Antarctic, since 1979.",
+      description:
+        "Monthly sea ice extent for the Arctic and Antarctic, since 1979.",
       doi: null,
       tags: ["ocean", "polar"],
     },

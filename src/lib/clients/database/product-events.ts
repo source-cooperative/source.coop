@@ -89,6 +89,21 @@ export class ProductEventsTable {
       limit
     );
   }
+
+  /**
+   * A product's history by time, newest first, resuming strictly before `before`,
+   * an `at`. `accepted` keeps only accepted suggestions (true) or only the rest.
+   */
+  async since(product_id: string, opts: { limit: number; before?: string; accepted?: boolean }): Promise<ProductEvent[]> {
+    return all<ProductEvent>(
+      `SELECT * FROM product_events WHERE product_id = ? ${opts.before ? "AND at < ?" : ""}
+       ${opts.accepted === undefined ? "" : `AND source ${opts.accepted ? "=" : "!="} 'accepted-suggestion'`}
+       ORDER BY at DESC, id DESC LIMIT ?`,
+      product_id,
+      ...(opts.before ? [opts.before] : []),
+      opts.limit
+    );
+  }
 }
 
 export const productEventsTable = new ProductEventsTable();

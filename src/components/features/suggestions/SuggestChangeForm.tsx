@@ -2,12 +2,26 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Box, Button, Flex, SegmentedControl, Text, TextArea, TextField } from "@radix-ui/themes";
+import {
+  Badge,
+  Box,
+  Button,
+  Flex,
+  SegmentedControl,
+  Text,
+  TextArea,
+  TextField,
+} from "@radix-ui/themes";
 import { suggestChange } from "@/lib/actions/suggestions";
 import type { FormState } from "@/components/core/DynamicForm";
 import { Diff } from "./Diff";
 
-const idle: FormState<unknown> = { fieldErrors: {}, data: new FormData(), message: "", success: false };
+const idle: FormState<unknown> = {
+  fieldErrors: {},
+  data: new FormData(),
+  message: "",
+  success: false,
+};
 
 type Attribute = "title" | "description" | "doi" | "tags";
 
@@ -62,16 +76,40 @@ export function SuggestChangeForm({
   const choose = (next: Attribute) => {
     setAttribute(next);
     setMode("set");
-    setValue(next === "title" ? current.title : next === "description" ? current.description : next === "doi" ? (current.doi ?? "") : "");
+    setValue(
+      next === "title"
+        ? current.title
+        : next === "description"
+          ? current.description
+          : next === "doi"
+            ? (current.doi ?? "")
+            : "",
+    );
   };
 
   // The names the server action knows each choice by.
-  const change = attribute === "tags" ? (mode === "set" ? "tag-add" : "tag-remove") : attribute === "doi" ? (mode === "set" ? "doi-set" : "doi-remove") : attribute;
+  const change =
+    attribute === "tags"
+      ? mode === "set"
+        ? "tag-add"
+        : "tag-remove"
+      : attribute === "doi"
+        ? mode === "set"
+          ? "doi-set"
+          : "doi-remove"
+        : attribute;
   const removing = attribute === "doi" && mode === "remove";
-  const text = attribute === "title" || attribute === "description" || attribute === "doi";
-  const now = attribute === "title" ? current.title : attribute === "description" ? current.description : (current.doi ?? "");
+  const text =
+    attribute === "title" || attribute === "description" || attribute === "doi";
+  const now =
+    attribute === "title"
+      ? current.title
+      : attribute === "description"
+        ? current.description
+        : (current.doi ?? "");
   const full = waiting >= limit;
-  const error = state.fieldErrors?.value?.[0] ?? (!state.success ? state.message : "");
+  const error =
+    state.fieldErrors?.value?.[0] ?? (!state.success ? state.message : "");
 
   return (
     <form action={action}>
@@ -81,63 +119,146 @@ export function SuggestChangeForm({
       <Flex direction="column" gap="5">
         <Flex direction="column" gap="2">
           <Text style={label}>What would you change?</Text>
-          <SegmentedControl.Root value={attribute} onValueChange={(v) => choose(v as Attribute)} aria-label="What would you change?">
+          <SegmentedControl.Root
+            value={attribute}
+            onValueChange={(v) => choose(v as Attribute)}
+            aria-label="What would you change?"
+          >
             <SegmentedControl.Item value="title">Title</SegmentedControl.Item>
-            <SegmentedControl.Item value="description">Description</SegmentedControl.Item>
+            <SegmentedControl.Item value="description">
+              Description
+            </SegmentedControl.Item>
             <SegmentedControl.Item value="doi">DOI</SegmentedControl.Item>
             <SegmentedControl.Item value="tags">Tags</SegmentedControl.Item>
           </SegmentedControl.Root>
           {(attribute === "doi" || attribute === "tags") && (
-            <SegmentedControl.Root size="1" value={mode} onValueChange={(v) => setMode(v as "set" | "remove")} aria-label="Add or remove">
-              <SegmentedControl.Item value="set">{attribute === "doi" ? "Set it" : "Add a tag"}</SegmentedControl.Item>
-              <SegmentedControl.Item value="remove">{attribute === "doi" ? "Remove it" : "Remove a tag"}</SegmentedControl.Item>
+            <SegmentedControl.Root
+              size="1"
+              value={mode}
+              onValueChange={(v) => setMode(v as "set" | "remove")}
+              aria-label="Add or remove"
+            >
+              <SegmentedControl.Item value="set">
+                {attribute === "doi" ? "Set it" : "Add a tag"}
+              </SegmentedControl.Item>
+              <SegmentedControl.Item value="remove">
+                {attribute === "doi" ? "Remove it" : "Remove a tag"}
+              </SegmentedControl.Item>
             </SegmentedControl.Root>
           )}
         </Flex>
 
         <Flex direction="column" gap="1">
-          <Text size="2" color="gray">Now</Text>
-          <Box p="2" style={{ background: "var(--gray-3)", overflowWrap: "anywhere" }}>
-            <Text>{attribute === "tags" ? (current.tags.length ? current.tags.join(", ") : "No tags") : now || "Nothing"}</Text>
+          <Text size="2" color="gray">
+            Now
+          </Text>
+          <Box
+            p="2"
+            style={{ background: "var(--gray-3)", overflowWrap: "anywhere" }}
+          >
+            <Text>
+              {attribute === "tags"
+                ? current.tags.length
+                  ? current.tags.join(", ")
+                  : "No tags"
+                : now || "Nothing"}
+            </Text>
           </Box>
         </Flex>
 
         {!removing && (
           <Flex direction="column" gap="2">
-            <Text as="label" htmlFor="suggest-value" style={label}>Your suggestion</Text>
+            <Text as="label" htmlFor="suggest-value" style={label}>
+              Your suggestion
+            </Text>
             {attribute === "description" ? (
-              <TextArea id="suggest-value" name="value" rows={6} value={value} onChange={(e) => setValue(e.target.value)} required />
+              <TextArea
+                id="suggest-value"
+                name="value"
+                rows={6}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                required
+              />
             ) : (
-              <TextField.Root id="suggest-value" name="value" value={value} onChange={(e) => setValue(e.target.value)} required />
+              <TextField.Root
+                id="suggest-value"
+                name="value"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                required
+              />
             )}
-            <Text size="1" color="gray">{HINT[attribute]}</Text>
+            <Text size="1" color="gray">
+              {HINT[attribute]}
+            </Text>
             {text && value !== now && (
-              <Flex gap="2" align="baseline" p="2" style={{ background: "var(--gray-2)", border: "1px solid var(--gray-5)" }}>
-                <Text size="1" weight="bold" color="gray" style={{ letterSpacing: "0.08em" }}>PREVIEW</Text>
+              <Flex
+                gap="2"
+                align="baseline"
+                p="2"
+                style={{
+                  background: "var(--gray-2)",
+                  border: "1px solid var(--gray-5)",
+                }}
+              >
+                <Text
+                  size="1"
+                  weight="bold"
+                  color="gray"
+                  style={{ letterSpacing: "0.08em" }}
+                >
+                  PREVIEW
+                </Text>
                 <Diff from={now} to={value} />
               </Flex>
             )}
             {attribute === "tags" && value && (
-              <Badge size="2" color={mode === "set" ? "green" : "red"} variant="soft" style={{ alignSelf: "start" }}>
+              <Badge
+                size="2"
+                color={mode === "set" ? "green" : "red"}
+                variant="soft"
+                style={{ alignSelf: "start" }}
+              >
                 {mode === "set" ? "+" : "−"} {value}
               </Badge>
             )}
           </Flex>
         )}
-        {error && <Text size="2" color="red" role="alert">{error}</Text>}
+        {error && (
+          <Text size="2" color="red" role="alert">
+            {error}
+          </Text>
+        )}
 
         <Flex direction="column" gap="2">
           <Text as="label" htmlFor="suggest-why" style={label}>
-            Why? <Text color="gray" weight="regular">Optional. A link to a source helps most.</Text>
+            Why?{" "}
+            <Text color="gray" weight="regular">
+              Optional. A link to a source helps most.
+            </Text>
           </Text>
-          <TextArea id="suggest-why" name="reasoning" rows={3} maxLength={2000} value={reasoning} onChange={(e) => setReasoning(e.target.value)} />
-          <Text size="1" color="gray" align="right">{reasoning.length} / 2000</Text>
+          <TextArea
+            id="suggest-why"
+            name="reasoning"
+            rows={3}
+            maxLength={2000}
+            value={reasoning}
+            onChange={(e) => setReasoning(e.target.value)}
+          />
+          <Text size="1" color="gray" align="right">
+            {reasoning.length} / 2000
+          </Text>
         </Flex>
 
         <Flex gap="3" align="center" wrap="wrap">
-          <Button type="submit" disabled={pending || full}>Send suggestion</Button>
+          <Button type="submit" disabled={pending || full}>
+            Send suggestion
+          </Button>
           <Text size="2" color={full ? "red" : "gray"}>
-            {full ? `You already have ${limit} waiting here. Wait for a decision.` : `${waiting} of ${limit} waiting`}
+            {full
+              ? `You already have ${limit} waiting here. Wait for a decision.`
+              : `${waiting} of ${limit} waiting`}
           </Text>
         </Flex>
       </Flex>
