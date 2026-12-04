@@ -108,34 +108,41 @@ export function BulkDecide({
       <input type="hidden" name="account_id" value={account_id} />
       <input type="hidden" name="product_id" value={product_id} />
       <Flex align="center" gap="3" wrap="wrap">
-        <Text weight="medium">{selected} selected</Text>
+        {!!selected && <Text weight="medium">{selected} selected</Text>}
         <Text
           size="2"
           style={{ flexGrow: 1 }}
           role={state.success ? "status" : "alert"}
         >
-          {state.message || "Accept or reject everything ticked."}
+          {/* What the last action did shows until something is ticked again. */}
+          {selected ? "Accept or reject everything ticked." : state.message}
         </Text>
-        {/* The bar is dark, so the buttons are light on it rather than the theme's. */}
-        <Button
-          type="submit"
-          name="status"
-          value="accepted"
-          color="gray"
-          style={{ background: "var(--gray-1)", color: "var(--gray-12)" }}
-          disabled={pending || !selected}
-        >
-          Accept {selected || ""}
-        </Button>
-        <Button
-          type="submit"
-          name="status"
-          value="rejected"
-          color="gray"
-          disabled={pending || !selected}
-        >
-          Reject {selected || ""}
-        </Button>
+        {/* The bar is dark, so the buttons are light on it rather than the
+            theme's. With nothing ticked there is nothing to decide, so they
+            are left out. */}
+        {!!selected && (
+          <>
+            <Button
+              type="submit"
+              name="status"
+              value="accepted"
+              color="gray"
+              style={{ background: "var(--gray-1)", color: "var(--gray-12)" }}
+              disabled={pending}
+            >
+              Accept {selected}
+            </Button>
+            <Button
+              type="submit"
+              name="status"
+              value="rejected"
+              color="gray"
+              disabled={pending}
+            >
+              Reject {selected}
+            </Button>
+          </>
+        )}
       </Flex>
     </form>
   );
