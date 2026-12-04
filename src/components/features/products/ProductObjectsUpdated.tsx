@@ -1,23 +1,15 @@
 "use client";
 
 import { DataList, Tooltip } from "@radix-ui/themes";
-import { useCatalog } from "@/hooks/useCatalog";
 import { useWhen } from "@/hooks/useWhen";
 
 /**
  * The Details card's "Objects Updated" row: when any object in the product was
- * last written, per the metadata catalog, as the viewer's local date, with the
- * full time and how long ago on hover. The catalog loads client-side, so the row appears once it
- * has, and never when it has no date for the product.
+ * last written, as the viewer's local date, with the full time and how long ago
+ * on hover. The date comes with the page, so the row is never added after the
+ * fact, and it is left out when the catalog has none for the product.
  */
-export function ProductObjectsUpdated({
-  accountId,
-  productId,
-}: {
-  accountId: string;
-  productId: string;
-}) {
-  const updated = useCatalog(true)?.get(`${accountId}/${productId}`)?.objects_updated_at;
+export function ProductObjectsUpdated({ updated }: { updated?: string }) {
   if (!updated) return null;
   return (
     <DataList.Item>

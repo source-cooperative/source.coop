@@ -10,9 +10,9 @@ import { ProductMetaCard } from "./ProductMetaCard";
  * **Metadata Updated** is when someone last edited the product's own record,
  * such as its title or description. **Objects Updated** is when any object in
  * the product was last written, from the metadata catalog, shown as the
- * viewer's local date, with the full time and how long ago on hover. The
- * catalog loads in the browser after the page, so that row appears a moment
- * later, and is left out for a product it has no date for.
+ * viewer's local date, with the full time and how long ago on hover. The date
+ * arrives with the page, and the row is left out for a product the catalog has
+ * no date for.
  */
 const meta = {
   title: "Features/Product page/Details/ProductMetaCard",
@@ -41,21 +41,8 @@ type Story = StoryObj<typeof meta>;
 
 /** The product's objects were last written three days ago; hover the date to read that. */
 export const Default: Story = {
-  beforeEach: () => {
-    const realFetch = window.fetch;
-    window.fetch = async (input, init) =>
-      String(input).includes("/api/catalog")
-        ? Response.json([
-            {
-              account_id: "miskatonic",
-              product_id: "abyssal-acoustics",
-              objects_updated_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
-            },
-          ])
-        : realFetch(input, init);
-    return () => {
-      window.fetch = realFetch;
-    };
+  args: {
+    objectsUpdated: new Date(Date.now() - 3 * 86_400_000).toISOString(),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

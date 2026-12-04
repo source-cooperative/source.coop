@@ -131,7 +131,10 @@ export default async function ProductLayout({
         </Flex>
 
         <Flex width="100%" className="product-meta" direction="column" gap="4">
-          <ProductMetaCard product={product} />
+          <ProductMetaCard
+            product={product}
+            objectsUpdated={catalog?.objects_updated_at}
+          />
 
           {/* Whole-product object types, from the statistics observed for
               this product; nothing when it has none. */}

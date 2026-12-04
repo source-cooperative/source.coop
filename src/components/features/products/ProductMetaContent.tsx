@@ -6,9 +6,11 @@ import { ProductObjectsUpdated } from "./ProductObjectsUpdated";
 
 interface ProductMetaContentProps {
   product: Product;
+  /** ISO time any object in the product was last written, when known. */
+  objectsUpdated?: string;
 }
 
-export function ProductMetaContent({ product }: ProductMetaContentProps) {
+export function ProductMetaContent({ product, objectsUpdated }: ProductMetaContentProps) {
   return (
     <DataList.Root>
       <DataList.Item>
@@ -53,10 +55,7 @@ export function ProductMetaContent({ product }: ProductMetaContentProps) {
         </DataList.Value>
       </DataList.Item>
 
-      <ProductObjectsUpdated
-        accountId={product.account_id}
-        productId={product.product_id}
-      />
+      <ProductObjectsUpdated updated={objectsUpdated} />
     </DataList.Root>
   );
 }
