@@ -1,2 +1,12 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+
+# Not content-hashed, so not immutable, but not worth a conditional request on
+# every client-side navigation either. These are the same values as the rules in
+# next.config.js, which Workers' static assets don't read.
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.ico
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
