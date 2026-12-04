@@ -12,10 +12,15 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 // Node.js built-in imports
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 // Import mock data
 import { accounts, memberships, products, dataConnections } from "../src/lib/api/utils.mock";
 import { toItem } from "../src/lib/clients/database/memberships";
+import { catalogSql } from "./lib/catalog-sql";
 
 const DYNAMODB_ENDPOINT =
   process.env.DYNAMODB_ENDPOINT || "http://localhost:8000";
@@ -47,12 +52,10 @@ async function tablesExist() {
   const tables = await client.send(new ListTablesCommand({}));
   return (
     tables.TableNames?.includes(getTableName("accounts")) &&
-    tables.TableNames?.includes(getTableName("products")) &&
     tables.TableNames?.includes(getTableName("data-connections")) &&
     tables.TableNames?.includes(getTableName("memberships")) &&
     tables.TableNames?.includes(getTableName("account-trusts")) &&
-    tables.TableNames?.includes(getTableName("service-account-keys")) &&
-    tables.TableNames?.includes(getTableName("tags"))
+    tables.TableNames?.includes(getTableName("service-account-keys"))
   );
 }
 
@@ -75,13 +78,11 @@ async function deleteTable(tableName: string) {
 
 async function createTables() {
   // Delete existing tables
-  await deleteTable(getTableName("products"));
   await deleteTable(getTableName("accounts"));
   await deleteTable(getTableName("data-connections"));
   await deleteTable(getTableName("memberships"));
   await deleteTable(getTableName("account-trusts"));
   await deleteTable(getTableName("service-account-keys"));
-  await deleteTable(getTableName("tags"));
 
   // Wait for tables to be fully deleted
   await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -208,25 +209,6 @@ async function createTables() {
     throw e;
   }
 
-  // Create tags table
-  try {
-    await client.send(
-      new CreateTableCommand({
-        TableName: getTableName("tags"),
-        AttributeDefinitions: [{ AttributeName: "tag_id", AttributeType: "S" }],
-        KeySchema: [{ AttributeName: "tag_id", KeyType: "HASH" }],
-        ProvisionedThroughput: {
-          ReadCapacityUnits: 5,
-          WriteCapacityUnits: 5,
-        },
-      })
-    );
-    console.log(`✓ Created ${getTableName("tags")} table`);
-  } catch (e) {
-    console.error(`✗ Error creating ${getTableName("tags")} table:`, e);
-    throw e;
-  }
-
   // Create data-connections table
   try {
     await client.send(
@@ -312,49 +294,6 @@ async function createTables() {
     console.log(`✓ Created ${getTableName("memberships")} table`);
   } catch (e) {
     console.error(`✗ Error creating ${getTableName("memberships")} table:`, e);
-    throw e;
-  }
-
-  // Create products table
-  try {
-    await client.send(
-      new CreateTableCommand({
-        TableName: getTableName("products"),
-        AttributeDefinitions: [
-          { AttributeName: "account_id", AttributeType: "S" },
-          { AttributeName: "product_id", AttributeType: "S" },
-          { AttributeName: "visibility", AttributeType: "S" },
-          { AttributeName: "featured", AttributeType: "N" },
-        ],
-        KeySchema: [
-          { AttributeName: "account_id", KeyType: "HASH" },
-          { AttributeName: "product_id", KeyType: "RANGE" },
-        ],
-        GlobalSecondaryIndexes: [
-          {
-            IndexName: "public_featured",
-            KeySchema: [
-              { AttributeName: "visibility", KeyType: "HASH" },
-              { AttributeName: "featured", KeyType: "RANGE" },
-            ],
-            Projection: {
-              ProjectionType: "ALL",
-            },
-            ProvisionedThroughput: {
-              ReadCapacityUnits: 5,
-              WriteCapacityUnits: 5,
-            },
-          },
-        ],
-        ProvisionedThroughput: {
-          ReadCapacityUnits: 5,
-          WriteCapacityUnits: 5,
-        },
-      })
-    );
-    console.log(`✓ Created ${getTableName("products")} table`);
-  } catch (e) {
-    console.error(`✗ Error creating ${getTableName("products")} table:`, e);
     throw e;
   }
 
@@ -472,62 +411,9 @@ async function loadFixtureData() {
       `Membership insertion complete! Processed ${processedMemberships} memberships.`
     );
 
-    // Insert products into DynamoDB
-    console.log(
-      `Inserting ${products.length} products into ${getTableName(
-        "products"
-      )} table...`
-    );
-    let processedProducts = 0;
-
-    for (const product of products) {
-      try {
-        await docClient.send(
-          new PutCommand({
-            TableName: getTableName("products"),
-            Item: product,
-          })
-        );
-
-        processedProducts++;
-        if (processedProducts % 50 === 0) {
-          console.log(
-            `Processed ${processedProducts}/${products.length} products...`
-          );
-        }
-      } catch (error) {
-        console.error(`Error inserting product ${product.product_id}:`, error);
-      }
-    }
-    console.log(
-      `Product insertion complete! Processed ${processedProducts} products.`
-    );
-
-    // Seed the tag corpus with every tag the fixture products carry
-    const tags = new Set(products.flatMap((p) => p.metadata.tags ?? []));
-    for (const tag_id of tags) {
-      await docClient.send(
-        new PutCommand({ TableName: getTableName("tags"), Item: { tag_id } })
-      );
-    }
-    console.log(`Inserted ${tags.size} tags into ${getTableName("tags")}`);
-
     // Verify the data was saved
     console.log("\nVerifying saved data...");
     try {
-      const { Items: savedProducts, Count: productCount } =
-        await docClient.send(
-          new QueryCommand({
-            TableName: getTableName("products"),
-            IndexName: "public_featured",
-            KeyConditionExpression: "visibility = :visibility",
-            ExpressionAttributeValues: {
-              ":visibility": "public",
-            },
-          })
-        );
-      console.log(`Found ${productCount || 0} public products in DynamoDB`);
-
       const { Items: savedAccounts, Count: accountCount } =
         await docClient.send(
           new QueryCommand({
@@ -568,22 +454,59 @@ async function loadFixtureData() {
   }
 }
 
+/**
+ * Products and tags live in the catalog D1 database, not DynamoDB: migrate
+ * wrangler's local copy (the one `next dev` binds as CATALOG_DB) and, when it
+ * is empty or RESET_TABLES is set, load the fixture products and the tags they
+ * carry.
+ */
+function seedCatalog() {
+  const wrangler = (...args: string[]) =>
+    execFileSync("npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+
+  wrangler("d1", "migrations", "apply", "CATALOG_DB", "--local");
+  const out = wrangler("d1", "execute", "CATALOG_DB", "--local", "--json", "--command", "SELECT count(*) AS n FROM products");
+  const seeded = JSON.parse(out)[0].results[0].n > 0;
+  if (seeded && !RESET_TABLES) {
+    console.log("✅ Catalog already has products and RESET_TABLES is not set, skipping catalog seed...");
+    return;
+  }
+  const tags = [...new Set(products.flatMap((p) => p.metadata.tags ?? []))].map((tag_id) => ({ tag_id }));
+  const dir = mkdtempSync(join(tmpdir(), "catalog-seed-"));
+  const file = join(dir, "seed.sql");
+  try {
+    writeFileSync(file, catalogSql({ products, tags }, { reset: true }).sql);
+    wrangler("d1", "execute", "CATALOG_DB", "--local", "--file", file);
+    console.log(`✓ Seeded the catalog with ${products.length} products and ${tags.length} tags`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   try {
     if ((await tablesExist()) && !RESET_TABLES) {
       console.log(
-        "✅ Tables already exist and RESET_TABLES environment variable is not set, skipping initialization..."
+        "✅ Tables already exist and RESET_TABLES environment variable is not set, skipping DynamoDB initialization..."
       );
-      return;
+    } else {
+      console.log("Initializing local development environment...");
+
+      // Create DynamoDB tables
+      await createTables();
+
+      // Load fixture data
+      await loadFixtureData();
     }
 
-    console.log("Initializing local development environment...");
-
-    // Create DynamoDB tables
-    await createTables();
-
-    // Load fixture data
-    await loadFixtureData();
+    try {
+      seedCatalog();
+    } catch (error) {
+      // workerd, which wrangler runs D1 in, has no musl build, so this fails
+      // in the alpine init-db container. DynamoDB is set up by now.
+      console.warn("⚠ Could not seed the catalog database:", (error as Error).message);
+      console.warn("  Run `npm run init-local` on the host (Node 22) to migrate and seed it.");
+    }
 
     console.log("\n🚀 Local development environment setup complete!");
   } catch (error) {

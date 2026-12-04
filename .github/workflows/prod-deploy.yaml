@@ -65,6 +65,13 @@ jobs:
           ASSETS_BUCKET: ${{ vars.ASSETS_BUCKET }}
           ASSETS_DOMAIN: ${{ vars.ASSETS_DOMAIN }}
         run: npx opennextjs-cloudflare build
+      # Before the Worker that depends on the new schema; migrations are
+      # additive and idempotent, so a failed deploy can be rerun.
+      - name: Migrate catalog database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply CATALOG_DB --env production --remote
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

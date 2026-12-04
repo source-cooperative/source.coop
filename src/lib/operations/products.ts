@@ -148,20 +148,19 @@ export const DeleteProductQuerySchema = z.object({
   }),
 });
 
-// A cursor is DynamoDB's LastEvaluatedKey, base64url'd so it survives a query
-// string unescaped: the key attributes of the table, plus the index's for the
-// public listing. One that names other attributes, another partition, or a
-// place outside the query (an unfeatured product, when listing featured ones)
-// is refused here rather than by DynamoDB.
-const accountCursor = (account_id: string) =>
-  z.object({ account_id: z.literal(account_id), product_id: z.string() }).strict();
+// A cursor is the sort key of the last product on a page, base64url'd so it
+// survives a query string unescaped: the product id for an account's listing,
+// which the query already limits to that account, and the featured weight and
+// full id for the public listing. One that names other attributes, or a place
+// outside the query (an unfeatured product, when listing featured ones), is
+// refused here rather than by the database.
+const accountCursor = (_account_id: string) =>
+  z.object({ product_id: z.string() }).strict();
 const publicCursor = (featuredOnly: boolean) =>
   z
     .object({
-      account_id: z.string(),
-      product_id: z.string(),
-      visibility: z.literal("public"),
       featured: featuredOnly ? z.number().positive() : z.number(),
+      id: z.string(),
     })
     .strict();
 

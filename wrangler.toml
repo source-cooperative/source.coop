@@ -1,7 +1,7 @@
 name = "source-coop"
 main = ".open-next/worker.js"
 compatibility_date = "2025-09-01"
-compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public", "enable_nodejs_fs_module"]
 
 # Runtime vars and secrets are set on each Worker in the dashboard (or with
 # `wrangler secret put`); keep_vars stops a deploy from wiping the vars.
@@ -19,17 +19,47 @@ binding = "IMAGES"
 [observability]
 enabled = true
 
-# Trial deployment at cf.source.coop, beside the live site.
+# The catalog: products, tags and what is observed about them. One database per
+# environment, never shared with another's data or with OpenNext's caches. The
+# top-level one is what `next dev` and `npm run cf:preview` use, locally.
+# `database_id` is left out until each is created (`wrangler d1 create`); see
+# "Catalog database" in deploy/CLOUDFLARE.md.
+[[d1_databases]]
+binding = "CATALOG_DB"
+database_name = "source-coop-catalog"
+migrations_dir = "db/d1/migrations"
+
+# Trial deployment, beside the live site.
 [env.cf]
 name = "source-coop-cf"
 keep_vars = true
 preview_urls = true
-routes = [{ pattern = "cf.source.coop", custom_domain = true }]
+# source.coop's DNS is in Route 53, not Cloudflare, so a custom domain can't be
+# attached to this Worker (deploy fails with "Can't infer zone", code 10082).
+# The trial is served from its workers.dev URL until the DNS question is settled.
+workers_dev = true
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-cf-catalog", database_id = "2192bca8-ff56-4b7b-9168-45f25dc9a136", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-cf" }]
+
+# The trial runs against the dev stage and its staging services. These are the
+# non-secret values staging.source.coop already serves to every visitor (the
+# NEXT_PUBLIC_* ones are inlined into its JavaScript); secrets are set with
+# `wrangler secret put --env cf`. The NEXT_PUBLIC_* values must also be build
+# variables, because Next inlines them at build time.
+[env.cf.vars]
+STAGE = "dev"
+AWS_REGION = "us-east-1"
+NEXT_PUBLIC_ORY_SDK_URL = "https://auth.staging.source.coop"
+NEXT_PUBLIC_S3_ENDPOINT = "https://data.staging.source.coop"
+NEXT_PUBLIC_LOCATION_WS_URL = "wss://logs.staging.source.coop/ws"
+ASSETS_BUCKET = "assets.staging.source.coop"
+ASSETS_DOMAIN = "assets.staging.source.coop"
+ORY_OAUTH2_CLIENT_ID = "1123dfa8-469f-44fe-b9f4-9b76f06fd325"
+CF_ANALYTICS_DATASET = "source_data_proxy_production"
 
 [env.staging]
 name = "source-coop-staging"
@@ -39,6 +69,7 @@ routes = [{ pattern = "staging.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-staging-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-staging-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-staging" }]
 
@@ -49,5 +80,6 @@ routes = [{ pattern = "source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
+d1_databases = [{ binding = "CATALOG_DB", database_name = "source-coop-production-catalog", migrations_dir = "db/d1/migrations" }]
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-production-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-production" }]

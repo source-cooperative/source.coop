@@ -1,247 +1,252 @@
-import type { Product, ProductMirror, ProductWithAccount } from "@/types";
-import { isConditionalCheckFailed } from "./errors";
-import {
-  PutItemCommand,
-  ResourceNotFoundException,
-} from "@aws-sdk/client-dynamodb";
-
-import {
-  DeleteCommand,
-  GetCommand,
-  PutCommand,
-  QueryCommand,
-  ScanCommand,
-  UpdateCommand,
-} from "@aws-sdk/lib-dynamodb";
-import { accountsTable } from "./accounts";
+import type { Product, ProductWithAccount } from "@/types";
+import { LOGGER } from "@/lib/logging";
 import { publicView } from "@/types";
-import { BaseTable, type TransactItem } from "./base";
-import { marshall } from "@aws-sdk/util-dynamodb";
+import { all, first, batch, transact, type Stmt, type Write } from "../d1";
+import { accountsTable } from "./accounts";
 
-export class ProductsTable extends BaseTable {
-  model = "products";
+/**
+ * A product's row with its mirrors and tags folded in as JSON, so one query
+ * reads all of it. Tags come back in the order the maintainer gave them.
+ */
+const SELECT_PRODUCT = `
+  SELECT p.*,
+    (SELECT json_group_array(json_object(
+        'key', m.mirror_key, 'connection_id', m.connection_id,
+        'prefix', m.prefix, 'is_primary', m.is_primary))
+       FROM product_mirrors m WHERE m.product_id = p.id) AS mirrors,
+    (SELECT json_group_array(term) FROM
+        (SELECT k.term FROM product_keywords k WHERE k.product_id = p.id
+          ORDER BY k.position, k.term)) AS tags
+  FROM products p`;
 
-  private buildSearchText(product: {
-    title?: string;
-    description?: string;
-    account_id: string;
-    product_id: string;
-  }): string {
-    return [
-      product.title,
-      product.description,
-      product.account_id,
-      product.product_id,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-  }
+interface ProductRow {
+  account_id: string;
+  product_id: string;
+  title: string;
+  description: string;
+  doi: string | null;
+  visibility: Product["visibility"];
+  disabled: number;
+  featured: number;
+  primary_mirror: string | null;
+  created_at: string;
+  updated_at: string;
+  mirrors: string;
+  tags: string;
+}
 
-  async list(
-    limit = 50,
-    lastEvaluatedKey?: any
-  ): Promise<{
-    products: Product[];
-    lastEvaluatedKey: any;
-  }> {
-    const scanParams: any = {
-      TableName: this.table,
-      Limit: limit,
-      FilterExpression: "attribute_exists(account_id)", // Only get valid items
-    };
+const toProduct = (r: ProductRow): Product => {
+  const tags: string[] = JSON.parse(r.tags);
+  const mirrors: { key: string; connection_id: string; prefix: string; is_primary: number }[] =
+    JSON.parse(r.mirrors);
+  return {
+    product_id: r.product_id,
+    account_id: r.account_id,
+    title: r.title,
+    description: r.description,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+    visibility: r.visibility,
+    disabled: !!r.disabled,
+    featured: r.featured,
+    metadata: {
+      mirrors: Object.fromEntries(
+        mirrors.map(({ key, ...m }) => [key, { ...m, is_primary: !!m.is_primary }])
+      ),
+      primary_mirror: r.primary_mirror ?? "",
+      // A product saved with no tags has no `tags`, as it always had.
+      ...(tags.length && { tags }),
+      ...(r.doi && { doi: r.doi }),
+    },
+  };
+};
 
-    if (lastEvaluatedKey) {
-      scanParams.ExclusiveStartKey = lastEvaluatedKey;
+/** The writes that replace a product's mirrors and tags with those on `product`. */
+const children = (product: Product): Stmt[] => {
+  const id = `${product.account_id}/${product.product_id}`;
+  const { mirrors, tags } = product.metadata;
+  return [
+    { sql: "DELETE FROM product_mirrors WHERE product_id = ?", params: [id] },
+    ...Object.entries(mirrors ?? {}).map(([key, m]) => ({
+      sql: "INSERT INTO product_mirrors (product_id, mirror_key, connection_id, prefix, is_primary) VALUES (?, ?, ?, ?, ?)",
+      params: [id, key, m.connection_id, m.prefix, m.is_primary ? 1 : 0],
+    })),
+    { sql: "DELETE FROM product_keywords WHERE product_id = ?", params: [id] },
+    ...[...new Set(tags ?? [])].map((term, position) => ({
+      sql: "INSERT INTO product_keywords (product_id, term, position) VALUES (?, ?, ?)",
+      params: [id, term, position],
+    })),
+  ];
+};
+
+/** Raised by `update` when its optimistic lock no longer holds. */
+class ConditionFailed extends Error {
+  // Named for what errors.ts looks for, so callers' conflict handling holds.
+  name = "ConditionalCheckFailedException";
+}
+
+interface Page {
+  products: Product[];
+  /** Where the next page starts; undefined at the end. Opaque to callers. */
+  lastEvaluatedKey: Record<string, unknown> | undefined;
+}
+
+export class ProductsTable {
+  /** `limit` rows of `where`, starting after `after`, and where the next page starts. */
+  private async page(
+    where: string[],
+    params: unknown[],
+    order: { by: string; after: (key: Record<string, unknown>) => { sql: string; params: unknown[] }; key: (p: Product) => Record<string, unknown> },
+    limit: number,
+    after?: Record<string, unknown>
+  ): Promise<Page> {
+    const clauses = [...where];
+    const values = [...params];
+    if (after) {
+      const next = order.after(after);
+      clauses.push(next.sql);
+      values.push(...next.params);
     }
-
-    const result = await this.cachedSend(new ScanCommand(scanParams));
-
+    const rows = await all<ProductRow>(
+      `${SELECT_PRODUCT} ${clauses.length ? `WHERE ${clauses.join(" AND ")}` : ""}
+       ORDER BY ${order.by} LIMIT ?`,
+      ...values,
+      limit + 1
+    );
+    const products = rows.slice(0, limit).map(toProduct);
     return {
-      products: [...(result.Items ?? [])] as Product[],
-      lastEvaluatedKey: result.LastEvaluatedKey,
+      products,
+      lastEvaluatedKey: rows.length > limit ? order.key(products[products.length - 1]) : undefined,
     };
   }
 
-  async listByAccount(
-    account_id: string,
-    limit = 50,
-    lastEvaluatedKey?: any
-  ): Promise<{
-    products: Product[];
-    lastEvaluatedKey: any;
-  }> {
-    const result = await this.cachedSend(
-      new QueryCommand({
-        TableName: this.table,
-        KeyConditionExpression: "account_id = :account_id",
-        ExpressionAttributeValues: {
-          ":account_id": account_id,
-        },
-        Limit: limit,
-        ExclusiveStartKey: lastEvaluatedKey,
-      })
+  async listByAccount(account_id: string, limit = 50, lastEvaluatedKey?: any): Promise<Page> {
+    return this.page(
+      ["p.account_id = ?"],
+      [account_id],
+      {
+        by: "p.product_id",
+        after: (k) => ({ sql: "p.product_id > ?", params: [String(k.product_id)] }),
+        key: (p) => ({ product_id: p.product_id }),
+      },
+      limit,
+      lastEvaluatedKey
     );
-
-    return {
-      products: ([...(result.Items ?? [])]) as Product[],
-      lastEvaluatedKey: result.LastEvaluatedKey,
-    };
   }
 
   async listByAccountAll(account_id: string): Promise<Product[]> {
-    const allProducts: Product[] = [];
-    let lastEvaluatedKey: any = undefined;
-
+    const products: Product[] = [];
+    let next: Record<string, unknown> | undefined;
     do {
-      const result = await this.listByAccount(
-        account_id,
-        1000,
-        lastEvaluatedKey
-      );
-      allProducts.push(...result.products);
-      lastEvaluatedKey = result.lastEvaluatedKey;
-    } while (lastEvaluatedKey);
-
-    return allProducts;
+      const result = await this.listByAccount(account_id, 1000, next);
+      products.push(...result.products);
+      next = result.lastEvaluatedKey;
+    } while (next);
+    return products;
   }
 
   /**
-   * Returns every product that mirrors data through the given data connection.
-   *
-   * There is no index on `metadata.mirrors[*].connection_id` (it lives inside a
-   * DynamoDB map), so this scans the whole table and filters app-side. It
-   * matches on each mirror's `connection_id` field rather than the map key, so
-   * it is robust to legacy mirrors keyed by region (e.g. "aws-us-east-1") rather
-   * than by connection id. Intended for low-traffic admin views; if product
-   * volume grows large, replace with a denormalized connection index + GSI.
+   * Every product that mirrors data through the given data connection. It
+   * matches on each mirror's `connection_id` field rather than its key, so it
+   * holds for legacy mirrors keyed by region (e.g. "aws-us-east-1").
    */
   async listProductsByConnectionId(connectionId: string): Promise<Product[]> {
-    const matches: Product[] = [];
-    let lastEvaluatedKey: any = undefined;
-
-    do {
-      const result = await this.list(1000, lastEvaluatedKey);
-      for (const product of result.products) {
-        const mirrors = Object.values(product.metadata?.mirrors ?? {});
-        if (mirrors.some((mirror) => mirror.connection_id === connectionId)) {
-          matches.push(product);
-        }
-      }
-      lastEvaluatedKey = result.lastEvaluatedKey;
-    } while (lastEvaluatedKey);
-
-    return matches;
+    return (
+      await all<ProductRow>(
+        `${SELECT_PRODUCT} WHERE EXISTS
+           (SELECT 1 FROM product_mirrors m WHERE m.product_id = p.id AND m.connection_id = ?)
+         ORDER BY p.id`,
+        connectionId
+      )
+    ).map(toProduct);
   }
 
   async listPublic(
     limit = 50,
     lastEvaluatedKey?: any,
     filters?: { search?: string; tags?: string; featuredOnly?: boolean }
-  ): Promise<{
-    products: Product[];
-    lastEvaluatedKey: any;
-  }> {
-    const expressionValues: Record<string, any> = {
-      ":visibility": "public",
-    };
-    const filterParts: string[] = [];
-
-    let keyCondition = "visibility = :visibility";
-    if (filters?.featuredOnly) {
-      expressionValues[":zero"] = 0;
-      keyCondition += " AND featured > :zero";
-    }
-
-    // Search uses a pre-computed `search_text` field (lowercased on write) with
-    // DynamoDB `contains()`. This is a substring scan, not full-text search —
-    // it won't scale well beyond ~10k products. At that point, consider a
-    // dedicated search service (e.g. OpenSearch, Typesense).
+  ): Promise<Page> {
+    const where = ["p.visibility = 'public'"];
+    const params: unknown[] = [];
+    if (filters?.featuredOnly) where.push("p.featured > 0");
+    // A substring match on the lowercased title, description and ids, not
+    // full-text search. instr rather than LIKE: D1 caps a LIKE pattern at 50
+    // bytes, and a search box takes longer than that.
     if (filters?.search) {
-      const searchLower = filters.search.toLowerCase();
-      expressionValues[":search"] = searchLower;
-      filterParts.push("contains(search_text, :search)");
+      where.push(
+        "instr(lower(p.title || ' ' || p.description || ' ' || p.account_id || ' ' || p.product_id), ?) > 0"
+      );
+      params.push(filters.search.toLowerCase());
     }
-
-    if (filters?.tags) {
-      const tagsArray = filters.tags.split(",").map((t) => t.trim());
-      tagsArray.forEach((tag, i) => {
-        expressionValues[`:tag${i}`] = tag;
-        filterParts.push(`contains(metadata.tags, :tag${i})`);
-      });
+    for (const tag of filters?.tags?.split(",").map((t) => t.trim()) ?? []) {
+      where.push("EXISTS (SELECT 1 FROM product_keywords k WHERE k.product_id = p.id AND k.term = ?)");
+      params.push(tag);
     }
-
-    const queryParams: any = {
-      TableName: this.table,
-      IndexName: "public_featured",
-      KeyConditionExpression: keyCondition,
-      ExpressionAttributeValues: expressionValues,
-      ScanIndexForward: false,
-      // When filtering, read more items since DynamoDB applies Limit before FilterExpression
-      Limit: filterParts.length > 0 ? Math.max(limit * 10, 1000) : limit,
-    };
-
-    if (filterParts.length > 0) {
-      queryParams.FilterExpression = filterParts.join(" AND ");
-    }
-
-    if (lastEvaluatedKey) {
-      queryParams.ExclusiveStartKey = lastEvaluatedKey;
-    }
-
-    const result = await this.cachedSend(new QueryCommand(queryParams));
-
-    return {
-      products: ([...(result.Items ?? [])]) as Product[],
-      lastEvaluatedKey: result.LastEvaluatedKey,
-    };
+    return this.page(
+      where,
+      params,
+      {
+        by: "p.featured DESC, p.id",
+        after: (k) => ({
+          sql: "(p.featured < ? OR (p.featured = ? AND p.id > ?))",
+          params: [Number(k.featured), Number(k.featured), String(k.id)],
+        }),
+        key: (p) => ({ featured: p.featured, id: `${p.account_id}/${p.product_id}` }),
+      },
+      limit,
+      lastEvaluatedKey
+    );
   }
 
-  async fetchById(
-    account_id: string,
-    product_id: string
-  ): Promise<ProductWithAccount | null> {
+  private async get(account_id: string, product_id: string): Promise<Product | null> {
+    const row = await first<ProductRow>(`${SELECT_PRODUCT} WHERE p.id = ?`, `${account_id}/${product_id}`);
+    return row ? toProduct(row) : null;
+  }
+
+  async fetchById(account_id: string, product_id: string): Promise<ProductWithAccount | null> {
     try {
-      const [result, account] = await Promise.all([
-        this.cachedSend(
-          new GetCommand({
-            TableName: this.table,
-            Key: {
-              account_id,
-              product_id,
-            },
-          })
-        ),
+      const [product, account] = await Promise.all([
+        this.get(account_id, product_id),
         accountsTable.fetchById(account_id),
       ]);
-
       // No account means we can't tell whether it is disabled: fail closed.
-      if (!result.Item || !account) return null;
-
-      return { ...(result.Item as Product), account: publicView(account) };
+      if (!product || !account) return null;
+      return { ...product, account: publicView(account) };
     } catch (error) {
-      if (error instanceof ResourceNotFoundException) return null;
-
       this.logError("fetchById", error, { account_id, product_id });
       throw error;
     }
   }
 
+  /** Adds the product. Fails if it exists. */
   async create(product: Product): Promise<Product> {
+    const id = `${product.account_id}/${product.product_id}`;
     try {
-      const item = { ...product, search_text: this.buildSearchText(product) };
-      await this.client.send(
-        new PutCommand({
-          TableName: this.table,
-          Item: item,
-        })
-      );
+      await batch([
+        {
+          sql: `INSERT INTO products (id, account_id, product_id, title, description, doi, visibility,
+                  disabled, featured, primary_mirror, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          params: [
+            id,
+            product.account_id,
+            product.product_id,
+            product.title,
+            product.description,
+            product.metadata.doi ?? null,
+            product.visibility,
+            product.disabled ? 1 : 0,
+            product.featured ?? 0,
+            product.metadata.primary_mirror ?? null,
+            product.created_at,
+            product.updated_at,
+          ],
+        },
+        ...children(product),
+      ]);
       return product;
     } catch (error) {
-      this.logError("create", error, {
-        productId: product.product_id,
-        accountId: product.account_id,
-      });
+      this.logError("create", error, { productId: product.product_id, accountId: product.account_id });
       throw error;
     }
   }
@@ -250,100 +255,41 @@ export class ProductsTable extends BaseTable {
     product: Product,
     // Optimistic lock: when set, the write only lands if the row's stored
     // updated_at still equals the value the caller read. A concurrent writer
-    // bumps updated_at, so the condition fails (ConditionalCheckFailedException)
+    // bumps updated_at, so the write is refused (see isConditionalCheckFailed)
     // instead of silently clobbering their change. Omit it for last-write-wins.
     opts?: { expectedUpdatedAt?: string }
   ): Promise<Product> {
+    const id = `${product.account_id}/${product.product_id}`;
     try {
-      const values: Record<string, unknown> = {
-        ":title": product.title,
-        ":description": product.description,
-        ":updated_at": new Date().toISOString(),
-        ":visibility": product.visibility,
-        ":metadata": product.metadata,
-        ":search_text": this.buildSearchText(product),
-        ":disabled": product.disabled,
-      };
-      if (opts?.expectedUpdatedAt) {
-        values[":expected_updated_at"] = opts.expectedUpdatedAt;
-      }
-      const result = await this.client.send(
-        new UpdateCommand({
-          TableName: this.table,
-          Key: {
-            product_id: product.product_id,
-            account_id: product.account_id,
+      const applied = await transact([
+        {
+          guard: {
+            sql: `UPDATE products SET title = ?, description = ?, doi = ?, visibility = ?, disabled = ?,
+                    primary_mirror = ?, updated_at = ?, version = version + 1
+                  WHERE id = ? ${opts?.expectedUpdatedAt ? "AND updated_at = ?" : ""}`,
+            params: [
+              product.title,
+              product.description,
+              product.metadata.doi ?? null,
+              product.visibility,
+              product.disabled ? 1 : 0,
+              product.metadata.primary_mirror ?? null,
+              new Date().toISOString(),
+              id,
+              ...(opts?.expectedUpdatedAt ? [opts.expectedUpdatedAt] : []),
+            ],
           },
-          UpdateExpression:
-            "SET title = :title, description = :description, updated_at = :updated_at, visibility = :visibility, metadata = :metadata, search_text = :search_text, disabled = :disabled",
-          ...(opts?.expectedUpdatedAt
-            ? { ConditionExpression: "updated_at = :expected_updated_at" }
-            : {}),
-          ExpressionAttributeValues: values,
-          ReturnValues: "ALL_NEW",
-        })
-      );
-      return result.Attributes as Product;
+          then: children(product),
+        },
+      ]);
+      if (!applied) throw new ConditionFailed(`${id} is gone or changed since it was read`);
+      return (await this.get(product.account_id, product.product_id))!;
     } catch (error) {
-      this.logError("update", error, {
-        productId: product.product_id,
-        accountId: product.account_id,
-      });
-      throw error;
-    }
-  }
-
-  // Legacy method for backward compatibility - renamed to upsert
-  async upsert(
-    product: Product,
-    checkIfExists: boolean = false
-  ): Promise<[Product, boolean]> {
-    try {
-      const item = { ...product, search_text: this.buildSearchText(product) };
-      const command = new PutItemCommand({
-        TableName: this.table,
-        Item: marshall(item),
-        ConditionExpression: checkIfExists
-          ? "attribute_not_exists(product_id)"
-          : undefined,
-      });
-
-      await this.client.send(command);
-      return [product, true];
-    } catch (error) {
-      if (isConditionalCheckFailed(error)) {
-        return [product, false];
+      if (!(error instanceof ConditionFailed)) {
+        this.logError("update", error, { productId: product.product_id, accountId: product.account_id });
       }
-      this.logError("upsert", error, {
-        productId: product.product_id,
-        accountId: product.account_id,
-      });
       throw error;
     }
-  }
-
-  async updateMirror(
-    product_id: string,
-    account_id: string,
-    mirror_key: string,
-    mirror: ProductMirror
-  ): Promise<void> {
-    await this.client.send(
-      new UpdateCommand({
-        TableName: this.table,
-        Key: {
-          product_id,
-          account_id,
-        },
-        UpdateExpression: "SET metadata.mirrors.#key = :mirror",
-        ExpressionAttributeNames: {
-          "#key": mirror_key,
-        },
-        ExpressionAttributeValues: {
-          ":mirror": mirror,
-        },
-      })
-    );
   }
 
   /**
@@ -367,68 +313,67 @@ export class ProductsTable extends BaseTable {
     });
   }
 
-  /**
-   * Every product that carries any tag, public or not. Scans the whole table
-   * like listProductsByConnectionId; meant for admin review of suggested tags.
-   */
+  /** Every product that carries any tag, public or not. For admin review of suggested tags. */
   async listTagged(): Promise<Product[]> {
-    const matches: Product[] = [];
-    let lastEvaluatedKey: any = undefined;
-    do {
-      const result = await this.list(1000, lastEvaluatedKey);
-      matches.push(...result.products.filter((p) => p.metadata?.tags?.length));
-      lastEvaluatedKey = result.lastEvaluatedKey;
-    } while (lastEvaluatedKey);
-    return matches;
+    return (
+      await all<ProductRow>(
+        `${SELECT_PRODUCT} WHERE EXISTS (SELECT 1 FROM product_keywords k WHERE k.product_id = p.id) ORDER BY p.id`
+      )
+    ).map(toProduct);
   }
 
   /** Every product carrying the tag, public or not. */
   async listByTag(tag: string): Promise<Product[]> {
-    return (await this.listTagged()).filter((p) =>
-      p.metadata.tags!.includes(tag)
-    );
+    return (
+      await all<ProductRow>(
+        `${SELECT_PRODUCT} WHERE EXISTS
+           (SELECT 1 FROM product_keywords k WHERE k.product_id = p.id AND k.term = ?) ORDER BY p.id`,
+        tag
+      )
+    ).map(toProduct);
   }
 
   /**
-   * A transaction write replacing a product's tags, and nothing else about
-   * it, that applies only while they are still `from`: a save in the meantime
-   * cancels the transaction rather than being overwritten. A product saved
-   * with no tags may have no `tags` attribute at all, which `from` of `[]`
-   * also matches.
+   * A write replacing a product's tags, and nothing else about it, that
+   * applies only while they are still `from`: a save in the meantime cancels
+   * the transaction rather than being overwritten.
    */
-  setTagsItem(
-    account_id: string,
-    product_id: string,
-    from: string[],
-    to: string[]
-  ): TransactItem {
+  setTagsItem(account_id: string, product_id: string, from: string[], to: string[]): Write {
+    const id = `${account_id}/${product_id}`;
     return {
-      Update: {
-        TableName: this.table,
-        Key: { account_id, product_id },
-        UpdateExpression: "SET metadata.tags = :to",
-        ConditionExpression: from.length
-          ? "metadata.tags = :from"
-          : "attribute_not_exists(metadata.tags) OR metadata.tags = :from",
-        ExpressionAttributeValues: { ":from": from, ":to": to },
+      guard: {
+        sql: `UPDATE products SET version = version + 1 WHERE id = ? AND
+                (SELECT json_group_array(term) FROM
+                  (SELECT term FROM product_keywords WHERE product_id = ? ORDER BY position, term)) = json(?)`,
+        params: [id, id, JSON.stringify(from)],
       },
+      then: [
+        { sql: "DELETE FROM product_keywords WHERE product_id = ?", params: [id] },
+        ...[...new Set(to)].map((term, position) => ({
+          sql: "INSERT INTO product_keywords (product_id, term, position) VALUES (?, ?, ?)",
+          params: [id, term, position],
+        })),
+      ],
     };
   }
 
   async delete(account_id: string, product_id: string): Promise<void> {
     try {
-      await this.client.send(
-        new DeleteCommand({
-          TableName: this.table,
-          Key: { account_id, product_id },
-        })
-      );
+      await batch([{ sql: "DELETE FROM products WHERE id = ?", params: [`${account_id}/${product_id}`] }]);
     } catch (error) {
       this.logError("delete", error, { account_id, product_id });
       throw error;
     }
   }
+
+  private logError(operation: string, error: unknown, context?: Record<string, unknown>): void {
+    LOGGER.error(`Database operation failed: ${operation}`, {
+      operation: `db_${operation}`,
+      context: "products",
+      metadata: context,
+      error: error instanceof Error ? error : new Error(String(error)),
+    });
+  }
 }
 
-// Export a singleton instance
-export const productsTable = new ProductsTable({});
+export const productsTable = new ProductsTable();
