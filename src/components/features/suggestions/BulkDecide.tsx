@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Flex, Text } from "@radix-ui/themes";
 import { decideSuggestions } from "@/lib/actions/suggestions";
 import type { FormState } from "@/components/core/DynamicForm";
@@ -67,8 +67,8 @@ export function BulkDecide({
   const form = useRef<HTMLFormElement>(null);
   const [selected, setSelected] = useState(0);
 
-  useEffect(() => {
-    const count = () =>
+  const count = useCallback(
+    () =>
       setSelected(
         form.current
           ? [...form.current.elements].filter(
@@ -77,10 +77,19 @@ export function BulkDecide({
                 (e as HTMLInputElement).checked,
             ).length
           : 0,
-      );
+      ),
+    [],
+  );
+
+  useEffect(() => {
     document.addEventListener("change", count);
     return () => document.removeEventListener("change", count);
-  }, []);
+  }, [count]);
+
+  // React resets the form once an action has run, and the decided suggestions
+  // leave the list. Neither fires `change`, so the count is taken again here,
+  // or the bar would go on saying how many were ticked.
+  useEffect(count, [state, count]);
 
   return (
     <form
