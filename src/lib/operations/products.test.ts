@@ -735,7 +735,11 @@ describe("deleteProduct", () => {
     expect(getProxyCredentials).toHaveBeenCalledWith("user-1");
     expect(deleteByPrefix).toHaveBeenCalledWith("alice", "my-product/");
     expect(membershipsTable.deleteByProduct).toHaveBeenCalledWith("alice", "my-product");
-    expect(productsTable.delete).toHaveBeenCalledWith("alice", "my-product");
+    expect(productsTable.delete).toHaveBeenCalledWith(
+      "alice",
+      "my-product",
+      expect.objectContaining({ source: "user" })
+    );
     expect(revalidatePath).toHaveBeenCalledWith("/alice");
   });
 

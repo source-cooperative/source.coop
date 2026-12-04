@@ -79,6 +79,17 @@ export const CONFIG = {
     dataset: process.env.CF_ANALYTICS_DATASET || "",
   },
 
+  // The one GitHub repository whose Actions may write suggestions and
+  // observations as a pipeline, by its OIDC token (src/lib/api/github-oidc.ts).
+  // Set CATALOG_PIPELINE_REPOSITORY_ID as well to hold it to the repository
+  // itself rather than whoever later takes its name.
+  catalog: {
+    pipelineRepository:
+      process.env.CATALOG_PIPELINE_REPOSITORY ||
+      "source-cooperative/metadata-catalog-pipeline",
+    pipelineRepositoryId: process.env.CATALOG_PIPELINE_REPOSITORY_ID || "",
+  },
+
   // Location WebSocket for live globe
   locationWs: {
     url: process.env.NEXT_PUBLIC_LOCATION_WS_URL,

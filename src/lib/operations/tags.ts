@@ -2,6 +2,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { UserSession } from "@/types";
 import { isAdmin } from "@/lib/api/authz";
+import { auditAs } from "./audit";
 import {
   isListed,
   isUsable,
@@ -356,7 +357,7 @@ async function undoDecision(
     const tags = product!.metadata.tags ?? [];
     return productsTable.setTagsItem(account_id, product_id, tags, [
       ...new Set([...tags.filter((t) => !added.includes(t)), tag.tag_id]),
-    ]);
+    ], auditAs(session));
   });
   // The tag's record goes last, so until every product is restored the
   // decision stands and undoing again finishes the job.
@@ -477,7 +478,7 @@ export async function deleteTag(
     ...carrying.map((p) =>
       productsTable.setTagsItem(p.account_id, p.product_id, p.metadata.tags!, [
         ...new Set(p.metadata.tags!.flatMap((t) => (t !== tag_id ? [t] : replace_with))),
-      ])
+      ], auditAs(session!))
     ),
   ]);
   if (written !== undefined) {

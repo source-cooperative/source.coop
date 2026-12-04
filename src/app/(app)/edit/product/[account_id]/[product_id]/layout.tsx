@@ -1,7 +1,7 @@
 import { publicView } from "@/types";
 import { ReactNode } from "react";
-import { Pencil1Icon, PersonIcon, Link1Icon } from "@radix-ui/react-icons";
-import { Flex } from "@radix-ui/themes";
+import { Pencil1Icon, PersonIcon, Link1Icon, ChatBubbleIcon, ClockIcon } from "@radix-ui/react-icons";
+import { Badge, Flex } from "@radix-ui/themes";
 import {
   SettingsLayout,
   ProductSelector,
@@ -11,7 +11,7 @@ import {
 import { getPageSession } from "@/lib/api/utils";
 import { isAuthorized, isAdmin, isProductDisabled } from "@/lib/api/authz";
 import { Actions } from "@/types";
-import { productsTable } from "@/lib/clients/database";
+import { productsTable, suggestionsTable } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
 import { LinkAway } from "@/components/core/LinkAway";
 import { LoginRequired } from "@/components/core";
@@ -20,6 +20,8 @@ import {
   editProductDetailsUrl,
   editProductMembershipsUrl,
   editProductDataConnectionsUrl,
+  editProductSuggestionsUrl,
+  editProductHistoryUrl,
 } from "@/lib/urls";
 import { getManageableAccounts } from "@/lib/clients/lookups";
 
@@ -82,6 +84,8 @@ export default async function ProductLayout({
     Actions.ListRepositoryMemberships
   );
 
+  const waiting = canEditProduct ? await suggestionsTable.countWaiting(`${account_id}/${product_id}`) : 0;
+
   const menuItems = [
     {
       id: "details",
@@ -105,6 +109,27 @@ export default async function ProductLayout({
       href: editProductDataConnectionsUrl(account_id, product_id),
       icon: <Link1Icon width="16" height="16" />,
       condition: canEditProduct || isAdmin(session),
+    },
+    {
+      id: "suggestions",
+      // The count is the waiting ones only, and goes at zero.
+      label: waiting ? (
+        <>
+          Suggestions <Badge color="gray" variant="solid" highContrast radius="full">{waiting}</Badge>
+        </>
+      ) : (
+        "Suggestions"
+      ),
+      href: editProductSuggestionsUrl(account_id, product_id),
+      icon: <ChatBubbleIcon width="16" height="16" />,
+      condition: canEditProduct,
+    },
+    {
+      id: "history",
+      label: "History",
+      href: editProductHistoryUrl(account_id, product_id),
+      icon: <ClockIcon width="16" height="16" />,
+      condition: canEditProduct,
     },
   ];
 

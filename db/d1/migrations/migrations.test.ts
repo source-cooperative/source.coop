@@ -45,7 +45,7 @@ describe("catalog schema", () => {
     fails(db, "UPDATE products SET doi = 'nope' WHERE id = 'a/p'", /CHECK/);
   });
 
-  test("a decided suggestion names who and when; a rejected input is not repeated", () => {
+  test("a decided suggestion names who and when", () => {
     const db = open();
     const s = (id: string, status: string, by: string, at: string) =>
       `INSERT INTO suggestions (id, product_id, account_id, attribute, op, value, created_by, created_at, base_version, input_hash, status, decided_by, decided_at)
@@ -53,8 +53,27 @@ describe("catalog schema", () => {
     fails(db, s("1", "accepted", "NULL", "NULL"), /CHECK/);
     fails(db, s("2", "pending", "'u'", "'n'"), /CHECK/);
     db.exec(s("3", "rejected", "'u'", "'n'"));
-    fails(db, s("4", "rejected", "'u'", "'n'"), /UNIQUE/);
+    // Rejecting the same input twice is allowed; refusing to propose it again
+    // is the creating operation's job.
+    db.exec(s("4", "rejected", "'u'", "'n'"));
     db.exec(s("5", "pending", "NULL", "NULL"));
+  });
+
+  test("an observation is recorded once, however often it is sent", () => {
+    const db = open();
+    const o = (extra = "") =>
+      `INSERT INTO observations (product_id, account_id, key, value, source, coverage, observed_at, created_by)
+       VALUES ('a/p', 'a', 'object_count', '5', 's3-inventory${extra}', 'complete', 't1', 'pipeline:x')`;
+    db.exec(o());
+    fails(db, o(), /UNIQUE/);
+    db.exec(o("-other"));
+  });
+
+  test("a change made by accepting a suggestion points back at it", () => {
+    const db = open();
+    db.exec(`INSERT INTO product_events (product_id, actor, attribute, new_value, source, at, suggestion_id)
+             VALUES ('a/p', 'u', 'title', '"T"', 'accepted-suggestion', 'n', 's1')`);
+    expect(db.prepare("SELECT suggestion_id FROM product_events").get()).toMatchObject({ suggestion_id: "s1" });
   });
 
   test("observation values must be JSON", () => {
@@ -69,12 +88,13 @@ describe("catalog schema", () => {
 
   test("latest_observations picks the newest per key, id breaking ties", () => {
     const db = open();
-    const o = (key: string, v: number, at: string) =>
+    // Two sources may report at the same instant; the later row wins.
+    const o = (key: string, v: number, at: string, source = "s3-inventory") =>
       db.exec(`INSERT INTO observations (product_id, account_id, key, value, source, coverage, observed_at)
-               VALUES ('a/p', 'a', '${key}', '${v}', 's3-inventory', 'complete', '${at}')`);
+               VALUES ('a/p', 'a', '${key}', '${v}', '${source}', 'complete', '${at}')`);
     o("object_count", 1, "2026-01-02");
     o("object_count", 2, "2026-01-03");
-    o("object_count", 3, "2026-01-03");
+    o("object_count", 3, "2026-01-03", "probe");
     o("bytes", 9, "2026-01-01");
     const rows = db.prepare("SELECT key, value FROM latest_observations ORDER BY key").all();
     expect(rows.map((r) => ({ ...r }))).toEqual([

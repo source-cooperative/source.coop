@@ -26,6 +26,10 @@ jest.mock("@/lib/clients/database", () => ({
   isIndividualAccount: jest.fn(),
 }));
 jest.mock("./oidc", () => ({ authenticateWithOidcToken: jest.fn() }));
+jest.mock("./github-oidc", () => ({
+  ...jest.requireActual("./github-oidc"),
+  verifyPipelineToken: jest.fn(),
+}));
 jest.mock("./ory-access-token", () => ({
   ...jest.requireActual("./ory-access-token"),
   authenticateWithOryAccessToken: jest.fn(),
@@ -34,6 +38,7 @@ jest.mock("./ory-access-token", () => ({
 import { getServerSession } from "@ory/nextjs/app";
 import { getApiSession } from "./utils";
 import { authenticateWithOidcToken } from "./oidc";
+import { verifyPipelineToken } from "./github-oidc";
 import { authenticateWithOryAccessToken } from "./ory-access-token";
 
 /** An unsigned JWT naming `iss`; routing reads the claim, the verifiers check it. */
@@ -117,4 +122,28 @@ test("an Ory access token still writes", async () => {
   const token = jwt("https://auth.test.source.coop");
 
   expect(await getApiSession(request(`Bearer ${token}`, "POST"))).toBe(alice);
+});
+
+describe("a GitHub Actions token", () => {
+  const github = jwt("https://token.actions.githubusercontent.com");
+  const pipeline = { repository: "o/r", actor: "pipeline:github:o/r" };
+
+  test("makes the pipeline's session, for this origin, and writes", async () => {
+    (verifyPipelineToken as jest.Mock).mockResolvedValue(pipeline);
+
+    expect(await getApiSession(request(`Bearer ${github}`, "POST"))).toEqual({
+      identity_id: null,
+      pipeline,
+    });
+    expect(verifyPipelineToken).toHaveBeenCalledWith(github, "https://test.source.coop");
+    expect(authenticateWithOryAccessToken).not.toHaveBeenCalled();
+    expect(authenticateWithOidcToken).not.toHaveBeenCalled();
+  });
+
+  test("from another repository is no session, and does not fall back to the cookie", async () => {
+    (verifyPipelineToken as jest.Mock).mockResolvedValue(null);
+
+    expect(await getApiSession(request(`Bearer ${github}`, "POST"))).toBeNull();
+    expect(getServerSession).not.toHaveBeenCalled();
+  });
 });

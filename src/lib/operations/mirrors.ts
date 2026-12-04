@@ -20,6 +20,7 @@ import {
   dataConnectionsTable,
   productsTable,
 } from "@/lib/clients/database";
+import { auditAs } from "./audit";
 import { getProduct, refuseVisibility, revalidate } from "./products";
 import {
   conflict,
@@ -134,6 +135,7 @@ async function managedProduct(
  * clobber each other.
  */
 async function saveMirrors(
+  session: UserSession,
   product: Product,
   mirrors: Product["metadata"]["mirrors"],
   primary_mirror: string,
@@ -142,7 +144,8 @@ async function saveMirrors(
   try {
     await productsTable.update(
       { ...product, metadata: { ...product.metadata, mirrors, primary_mirror } },
-      { expectedUpdatedAt: product.updated_at }
+      { expectedUpdatedAt: product.updated_at },
+      auditAs(session)
     );
   } catch (error) {
     if (isConditionalCheckFailed(error)) {
@@ -218,6 +221,7 @@ export async function addMirror(
     is_primary: isFirst,
   };
   const saved = await saveMirrors(
+    session!,
     product,
     { ...mirrors, [connection_id]: mirror },
     isFirst ? connection_id : primary_mirror,
@@ -281,6 +285,7 @@ export async function updateMirror(
     ])
   );
   const saved = await saveMirrors(
+    session!,
     product,
     mirrors,
     is_primary ? key : product.metadata.primary_mirror,
@@ -321,6 +326,6 @@ export async function removeMirror(
     primary = next;
     remaining[primary] = { ...remaining[primary], is_primary: true };
   }
-  const saved = await saveMirrors(product, remaining, primary, "removeMirror");
+  const saved = await saveMirrors(session!, product, remaining, primary, "removeMirror");
   return saved.ok ? ok(removed) : saved;
 }

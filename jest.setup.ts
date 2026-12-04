@@ -65,5 +65,9 @@ jest.mock("@/lib/config", () => ({
     // Unconfigured by default so analytics components no-op in unrelated
     // tests; the analytics client's own tests mock this with real values.
     analytics: { accountId: "", apiToken: "", dataset: "" },
+    catalog: {
+      pipelineRepository: "source-cooperative/metadata-catalog-pipeline",
+      pipelineRepositoryId: "",
+    },
   },
 }));

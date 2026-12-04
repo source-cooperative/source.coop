@@ -9,6 +9,10 @@ export const productUrl = (
   product_id: string,
   params?: string
 ) => `/${account_id}/${product_id}` + (params ? `?${params}` : "");
+// `-` is no object's first path segment (see the analytics view), so this
+// can't shadow an object.
+export const suggestChangeUrl = (account_id: string, product_id: string) =>
+  `/${account_id}/${product_id}/-/suggest`;
 export const productListUrl = () => "/products";
 export const newProductUrl = (ownerAccountId?: string) =>
   "/products/new" +
@@ -95,6 +99,10 @@ export const editProductDataConnectionsUrl = (
   account_id: string,
   product_id: string
 ) => `/edit/product/${account_id}/${product_id}/data-connections`;
+export const editProductSuggestionsUrl = (account_id: string, product_id: string) =>
+  `/edit/product/${account_id}/${product_id}/suggestions`;
+export const editProductHistoryUrl = (account_id: string, product_id: string) =>
+  `/edit/product/${account_id}/${product_id}/history`;
 export const editProfileUrl = (account_id: string) =>
   `/edit/profile/${account_id}`;
 

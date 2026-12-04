@@ -3,6 +3,7 @@ import { LOGGER } from "@/lib/logging";
 import { publicView } from "@/types";
 import { all, first, batch, transact, type Stmt, type Write } from "../d1";
 import { accountsTable } from "./accounts";
+import { productEvents, tagsEvent, type Audit } from "./product-events";
 
 /**
  * A product's row with its mirrors and tags folded in as JSON, so one query
@@ -219,7 +220,7 @@ export class ProductsTable {
   }
 
   /** Adds the product. Fails if it exists. */
-  async create(product: Product): Promise<Product> {
+  async create(product: Product, audit: Audit): Promise<Product> {
     const id = `${product.account_id}/${product.product_id}`;
     try {
       await batch([
@@ -243,6 +244,7 @@ export class ProductsTable {
           ],
         },
         ...children(product),
+        ...productEvents(null, product, audit),
       ]);
       return product;
     } catch (error) {
@@ -257,10 +259,15 @@ export class ProductsTable {
     // updated_at still equals the value the caller read. A concurrent writer
     // bumps updated_at, so the write is refused (see isConditionalCheckFailed)
     // instead of silently clobbering their change. Omit it for last-write-wins.
-    opts?: { expectedUpdatedAt?: string }
+    opts: { expectedUpdatedAt?: string } | undefined,
+    audit: Audit
   ): Promise<Product> {
     const id = `${product.account_id}/${product.product_id}`;
     try {
+      // What the history compares against. Without the lock above, a write
+      // landing between this read and the update is logged against a stale base.
+      const before = await this.get(product.account_id, product.product_id);
+      if (!before) throw new ConditionFailed(`${id} is gone or changed since it was read`);
       const applied = await transact([
         {
           guard: {
@@ -279,7 +286,7 @@ export class ProductsTable {
               ...(opts?.expectedUpdatedAt ? [opts.expectedUpdatedAt] : []),
             ],
           },
-          then: children(product),
+          then: [...children(product), ...productEvents(before, product, audit)],
         },
       ]);
       if (!applied) throw new ConditionFailed(`${id} is gone or changed since it was read`);
@@ -338,7 +345,7 @@ export class ProductsTable {
    * applies only while they are still `from`: a save in the meantime cancels
    * the transaction rather than being overwritten.
    */
-  setTagsItem(account_id: string, product_id: string, from: string[], to: string[]): Write {
+  setTagsItem(account_id: string, product_id: string, from: string[], to: string[], audit: Audit): Write {
     const id = `${account_id}/${product_id}`;
     return {
       guard: {
@@ -353,13 +360,18 @@ export class ProductsTable {
           sql: "INSERT INTO product_keywords (product_id, term, position) VALUES (?, ?, ?)",
           params: [id, term, position],
         })),
+        ...tagsEvent(id, from, to, audit),
       ],
     };
   }
 
-  async delete(account_id: string, product_id: string): Promise<void> {
+  async delete(account_id: string, product_id: string, audit: Audit): Promise<void> {
     try {
-      await batch([{ sql: "DELETE FROM products WHERE id = ?", params: [`${account_id}/${product_id}`] }]);
+      const before = await this.get(account_id, product_id);
+      await batch([
+        { sql: "DELETE FROM products WHERE id = ?", params: [`${account_id}/${product_id}`] },
+        ...productEvents(before, null, audit),
+      ]);
     } catch (error) {
       this.logError("delete", error, { account_id, product_id });
       throw error;
