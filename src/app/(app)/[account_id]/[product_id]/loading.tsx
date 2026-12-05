@@ -13,7 +13,7 @@ export default function ProductDetailsLoading() {
         direction="column"
         gap="4"
         className="product-summary"
-        style={{ gridColumn: "span 2" }}
+        gridColumn={{ initial: "auto", md: "span 2" }}
         px={{ initial: "4", md: "0" }}
       >
         <Box>
