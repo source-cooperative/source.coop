@@ -1,19 +1,15 @@
 import { publicView } from "@/types";
 import { ReactNode } from "react";
 import { Pencil1Icon, PersonIcon, Link1Icon } from "@radix-ui/react-icons";
-import { Flex } from "@radix-ui/themes";
 import {
   SettingsLayout,
-  ProductSelector,
-  SettingsHeader,
-  AccountSelector,
+  ProductSettingsHeader,
 } from "@/components/features/settings";
 import { getPageSession } from "@/lib/api/utils";
 import { isAuthorized, isAdmin, isProductDisabled } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { productsTable } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
-import { LinkAway } from "@/components/core/LinkAway";
 import { LoginRequired } from "@/components/core";
 import {
   productUrl,
@@ -110,22 +106,12 @@ export default async function ProductLayout({
 
   return (
     <>
-      <SettingsHeader>
-        <Flex align="center" gap="4">
-          <AccountSelector
-            currentAccount={product.account!}
-            manageableAccounts={manageableAccounts.map(publicView)}
-          />
-          <ProductSelector
-            currentProduct={product}
-            manageableProducts={manageableProducts}
-          />
-        </Flex>
-
-        <LinkAway href={productUrl(product.account_id, product.product_id)}>
-          View Product
-        </LinkAway>
-      </SettingsHeader>
+      <ProductSettingsHeader
+        currentProduct={product}
+        manageableAccounts={manageableAccounts.map(publicView)}
+        manageableProducts={manageableProducts}
+        productHref={productUrl(product.account_id, product.product_id)}
+      />
       <SettingsLayout menuItems={menuItems}>{children}</SettingsLayout>
     </>
   );
