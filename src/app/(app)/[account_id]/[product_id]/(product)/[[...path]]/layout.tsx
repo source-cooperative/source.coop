@@ -116,8 +116,9 @@ export default async function ProductLayout({
         </Box>
       )}
 
-      {/* Two columns: summary + contents (+ readme) on the left; details
-          and analytics stacked on the right. */}
+      {/* Two columns: summary (+ contents at the product root) on the left;
+          details and analytics stacked on the right. Inside a folder or
+          object the contents render full width below this grid. */}
       <Grid
         mt="4"
         columns={{ initial: "1", md: "3" }}
