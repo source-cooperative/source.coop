@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { userEvent, within } from "storybook/test";
+import { Flex } from "@radix-ui/themes";
 import { AccountDropdown, AccountDropdownSkeleton } from "./AccountDropdown";
+import { Logo } from "./Logo";
 import { publicView } from "@/types";
 import { S3CredentialsProvider } from "@/components/features/uploader/CredentialsProvider";
 import { UploadProvider } from "@/components/features/uploader/UploadProvider";
@@ -103,13 +105,18 @@ export const TagsToReview: Story = {
  */
 export const Loading: Story = {
   args: { session: session([]), accounts },
-  render: () => <AccountDropdownSkeleton />,
+  render: () => (
+    <Flex justify="between" align="center" gap="4">
+      <Logo />
+      <AccountDropdownSkeleton />
+    </Flex>
+  ),
 };
 
 /**
  * The same placeholder on a phone, where the menu is a single hamburger
- * button, so the placeholder is a single small block rather than the desktop
- * avatar and name.
+ * button, so the placeholder is a single small block at the right of the logo
+ * rather than the desktop avatar and name.
  */
 export const LoadingMobile: Story = {
   ...Loading,
