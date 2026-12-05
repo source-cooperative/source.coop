@@ -29,8 +29,13 @@ export function ProductSelector({
     <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenu.Trigger>
         {/* TODO: Handle empty state */}
-        <Flex align="center" gap="2" style={{ cursor: "pointer" }}>
-          <ProductDisplay product={currentProduct} />
+        <Flex
+          align="center"
+          gap="2"
+          minWidth="0"
+          style={{ cursor: "pointer" }}
+        >
+          <ProductDisplay product={currentProduct} truncate />
           <ChevronIcon isOpen={isOpen} />
         </Flex>
       </DropdownMenu.Trigger>
@@ -62,12 +67,19 @@ export function ProductSelector({
 function ProductDisplay({
   product,
   selected,
+  truncate,
 }: {
   product: Product;
   selected?: boolean;
+  truncate?: boolean;
 }) {
   return (
-    <Text size="2" color="gray" weight={selected ? "bold" : "regular"}>
+    <Text
+      size="2"
+      color="gray"
+      weight={selected ? "bold" : "regular"}
+      truncate={truncate}
+    >
       {product.title}
     </Text>
   );
