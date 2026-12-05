@@ -107,7 +107,7 @@ export default async function ProductLayout({
           direction="column"
           gap="4"
           className="product-summary"
-          style={{ gridColumn: "span 2" }}
+          gridColumn={{ initial: "auto", md: "span 2" }}
         >
           {/* Mobile edge padding applies to the summary text only — cards
               stay full-bleed like they were before the two-column rework */}

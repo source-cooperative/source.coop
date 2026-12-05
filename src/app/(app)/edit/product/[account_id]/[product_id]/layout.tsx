@@ -111,7 +111,7 @@ export default async function ProductLayout({
   return (
     <>
       <SettingsHeader>
-        <Flex align="center" gap="4">
+        <Flex align="center" gap="4" minWidth="0" maxWidth="100%">
           <AccountSelector
             currentAccount={product.account!}
             manageableAccounts={manageableAccounts.map(publicView)}
