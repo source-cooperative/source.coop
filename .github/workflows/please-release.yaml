@@ -19,7 +19,7 @@ jobs:
           app-id: ${{ vars.SC_RELEASE_BOT_ID }}
           private-key: ${{ secrets.SC_RELEASE_BOT_PRIVATE_KEY }}
 
-      - uses: googleapis/release-please-action@078b9b8dda7799db29972b379561ff8e19b08e82 # v4
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           release-type: node
           token: ${{ steps.app-token.outputs.token }}
