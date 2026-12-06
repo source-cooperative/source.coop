@@ -37,6 +37,7 @@ import { isAuthorized } from "@/lib/api/authz";
 import { getOrySession } from "./page-session";
 import { NextRequest } from "next/server";
 import { getOryId } from "../ory";
+import { isGithubActionsToken, verifyPipelineToken } from "./github-oidc";
 import { authenticateWithOidcToken } from "./oidc";
 import {
   authenticateWithOryAccessToken,
@@ -68,6 +69,13 @@ export async function getApiSession(
     const token = authorization.toLowerCase().startsWith("bearer ")
       ? authorization.slice(7)
       : "";
+    // The catalog's pipeline, by its GitHub Actions token. It has no account;
+    // only the operations that name a pipeline let it write, so it may write
+    // here where the proxy's assertions may not.
+    if (isGithubActionsToken(token)) {
+      const pipeline = await verifyPipelineToken(token, audience);
+      return pipeline ? { identity_id: null, pipeline } : null;
+    }
     if (isOryToken(token)) {
       return authenticateWithOryAccessToken(token, audience);
     }

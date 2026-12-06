@@ -43,8 +43,8 @@ beforeEach(async () => {
     })),
   ]);
   await tagsTable.suggest("seas", "alice");
-  await productsTable.create(product("p1", ["ocean", "seas"]));
-  await productsTable.create(product("p2", ["seas", "sea"]));
+  await productsTable.create(product("p1", ["ocean", "seas"]), { actor: "tester", source: "user" });
+  await productsTable.create(product("p2", ["seas", "sea"]), { actor: "tester", source: "user" });
 });
 
 test("merging a suggestion rewrites the products that carry it, and undoing puts it back", async () => {

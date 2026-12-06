@@ -104,6 +104,24 @@ Locally, `npm run init-local` migrates and seeds wrangler's local copy
 (`.wrangler/state`), which `next dev` binds through `next.config.js`. To
 migrate without reseeding: `npx wrangler d1 migrations apply CATALOG_DB --local`.
 
+### The catalog pipeline
+
+The one repository that may write suggestions and observations as a pipeline
+is `source-cooperative/metadata-catalog-pipeline`. Its workflow asks GitHub for
+an OIDC token whose audience is the deployment's `API_AUDIENCE` (the site's
+own origin when that is unset) and sends it as `Authorization: Bearer`:
+
+```sh
+curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://source.coop" | jq -r .value
+```
+
+The token works on the suggestion and observation endpoints and nowhere else.
+`CATALOG_PIPELINE_REPOSITORY` names another repository, and
+`CATALOG_PIPELINE_REPOSITORY_ID` holds the trust to the repository's numeric id
+(`gh api repos/<owner>/<repo> --jq .id`), so a deleted repository's name cannot
+be taken over. Set the id in production.
+
 Time Travel restores the database to any minute of the last 30 days
 (`wrangler d1 time-travel restore`), which is the rollback for a bad load.
 Reads go to the primary; read replicas through the Sessions API (see the ADR)

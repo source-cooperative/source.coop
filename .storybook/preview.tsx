@@ -38,6 +38,7 @@ sb.mock("../src/lib/actions/account.ts");
 sb.mock("../src/lib/actions/product-mirrors.ts");
 sb.mock("../src/lib/actions/products.ts");
 sb.mock("../src/lib/actions/memberships.ts");
+sb.mock("../src/lib/actions/suggestions.ts");
 sb.mock("../src/lib/actions/service-accounts.ts");
 sb.mock("../src/lib/actions/service-account-keys.ts");
 // Reached through the uploader providers the account menu sits in.
