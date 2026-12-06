@@ -42,7 +42,8 @@ The bootstrap script (`init-db` service) will:
 1. Run automatically when tables are not found
 2. Create all required DynamoDB tables
 3. Populate sample data for development
-4. Can be forced to reset tables by setting the `RESET_TABLES` environment variable:
+4. Migrate and seed the local catalog database (products and tags, in wrangler's local D1 under `.wrangler/state`; needs Node 22)
+5. Can be forced to reset tables by setting the `RESET_TABLES` environment variable:
 
 ```bash
 # Force reset and reinitialize tables

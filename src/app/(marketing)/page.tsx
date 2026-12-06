@@ -31,6 +31,10 @@ function SectionSubheading({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Products live in the catalog's D1 binding, which a build can't reach, so the
+// page is rendered per request rather than prerendered.
+export const dynamic = "force-dynamic";
+
 export default async function Landing() {
   const featuredCount = 4;
   const featured = await getFeaturedProducts(20);

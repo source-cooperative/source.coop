@@ -40,7 +40,7 @@ CDK is run alongside other deployment workflows via GitHub Actions (see `.github
 
 ### Database
 
-DynamoDB is the primary data store. Production runs in `us-west-2`, staging in `us-east-1`. Table clients live in `src/lib/clients/database/` and are the standard way to interact with the database. Seed data for local development lives in `fixtures/`.
+Two stores hold the data. Products, their mirrors and tags (the keyword vocabulary) live in the catalog, a Cloudflare D1 database bound as `CATALOG_DB`; its schema is the migrations in `db/d1/migrations/`, and [deploy/CLOUDFLARE.md](deploy/CLOUDFLARE.md) says how to create, migrate and load it. Everything else (accounts, memberships, data connections, trusts, keys) is in DynamoDB; production runs in `us-west-2`, staging in `us-east-1`. Table clients for both live in `src/lib/clients/database/` and are the standard way to interact with the database; the D1 ones go through `src/lib/clients/d1.ts`, whose `transact` applies writes all or none. A change to the catalog schema is a new numbered migration, tested in `db/d1/migrations/migrations.test.ts`. Seed data for local development lives in `fixtures/`.
 
 ### Authentication
 

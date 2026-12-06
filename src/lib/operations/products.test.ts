@@ -93,7 +93,8 @@ beforeEach(() => {
 });
 
 describe("listProducts", () => {
-  const key = { account_id: "alice", product_id: "b" };
+  const key = { product_id: "b" };
+  const publicKey = { featured: 0, id: "alice/b" };
   const encode = (k: unknown) => Buffer.from(JSON.stringify(k)).toString("base64url");
   const cursor = encode(key);
 
@@ -141,7 +142,7 @@ describe("listProducts", () => {
 
   test("refuses an unfeatured cursor when listing featured products", async () => {
     (productsTable.listPublic as jest.Mock).mockResolvedValue({ products: [] });
-    const unfeatured = encode({ ...key, visibility: "public", featured: 0 });
+    const unfeatured = encode(publicKey);
     expect(await listProducts(null, { featured: "true", cursor: unfeatured })).toMatchObject({
       error: "invalid",
     });
@@ -197,8 +198,8 @@ describe("listProducts", () => {
     ["isn't JSON", undefined, "not base64 json"],
     ["is empty", undefined, encode({})],
     ["is an account listing's", undefined, encode(key)],
-    ["is another account's", "bob", encode(key)],
-    ["is the public listing's", "alice", encode({ ...key, visibility: "public", featured: 0 })],
+    ["is the public listing's", "alice", encode(publicKey)],
+    ["names another attribute", undefined, encode({ ...publicKey, visibility: "public" })],
   ])("refuses a cursor that %s", async (_, account, cursor) => {
     expect(await listProducts(null, { cursor }, account)).toMatchObject({
       error: "invalid",

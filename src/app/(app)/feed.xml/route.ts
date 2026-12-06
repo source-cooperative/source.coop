@@ -2,6 +2,9 @@ import { productsTable } from "@/lib/clients/database";
 import { LOGGER } from "@/lib";
 import { isProductDisabled } from "@/lib/api/authz";
 
+// Products live in the catalog's D1 binding, which a build can't reach.
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     // Fetch products for the feed
