@@ -64,12 +64,14 @@ export default async function NewProductPage({
   );
 
   // Strip credentials before handing connections to the client component.
-  const dataConnections = (
-    await listUsableDataConnections(
+  const [usableConnections, tags] = await Promise.all([
+    listUsableDataConnections(
       session,
       potentialOwnerAccounts.map((account) => account.account_id)
-    )
-  ).map((connection) =>
+    ),
+    tagsTable.listAll(),
+  ]);
+  const dataConnections = usableConnections.map((connection) =>
     DataConnectionObjectSchema.omit({ authentication: true }).parse(connection)
   );
 
@@ -83,7 +85,7 @@ export default async function NewProductPage({
       <ProductCreationForm
         potentialOwnerAccounts={potentialOwnerAccounts}
         dataConnections={dataConnections}
-        {...tagProps(await tagsTable.listAll())}
+        {...tagProps(tags)}
         defaultOwnerId={
           // Preselect the owner from ?owner=… (e.g. "New product" opened from an
           // org's menu), but only if the user can actually own products there.
