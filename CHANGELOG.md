@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.8.1](https://github.com/source-cooperative/source.coop/compare/v1.8.0...v1.8.1) (2026-12-07)
+
+
+### Features
+
+* **analytics:** show downloads (requests without a range header) in the product Analytics card ([#812](https://github.com/source-cooperative/source.coop/issues/812)) ([ab912bf](https://github.com/source-cooperative/source.coop/commit/ab912bf2c8696542b9a34caf1f8494467722b943))
+* **product:** full-width contents and no object types card inside folders and objects ([#805](https://github.com/source-cooperative/source.coop/issues/805)) ([e2e80da](https://github.com/source-cooperative/source.coop/commit/e2e80daaf623116d2ebf9ffb007590b28489a7e8))
+* **products:** rename Object types card to Objects ([#811](https://github.com/source-cooperative/source.coop/issues/811)) ([8813fc9](https://github.com/source-cooperative/source.coop/commit/8813fc93df9b9a1f38827626e2ff03e6ee651c3b))
+
+
+### Bug Fixes
+
+* **products:** let invitees open a restricted product to accept the invitation ([#801](https://github.com/source-cooperative/source.coop/issues/801)) ([b9d0d07](https://github.com/source-cooperative/source.coop/commit/b9d0d0728f9be2f5a235d9e868dac1e5fa1474f9))
+* render headings in product descriptions as bold text ([#813](https://github.com/source-cooperative/source.coop/issues/813)) ([741c54f](https://github.com/source-cooperative/source.coop/commit/741c54fac4c5527ba0c26cd7ad7ec23323e19f95))
+* **ui:** let the product settings header degrade on narrow screens ([#807](https://github.com/source-cooperative/source.coop/issues/807)) ([31e6bae](https://github.com/source-cooperative/source.coop/commit/31e6baed1c8fac769f78c44ca3976db5d8f2588b))
+* **ui:** stop product page cards overflowing on mobile ([#806](https://github.com/source-cooperative/source.coop/issues/806)) ([caf3615](https://github.com/source-cooperative/source.coop/commit/caf3615ebca564e9d45fc9f6aa616591d2112351))
+* **ui:** wrap long names in the mobile menu instead of scrolling sideways ([#808](https://github.com/source-cooperative/source.coop/issues/808)) ([5bb710a](https://github.com/source-cooperative/source.coop/commit/5bb710a49f862adf6bf1375fb3345482bbc3cc9f))
+
+
+### Performance Improvements
+
+* don't check the product ID's availability when editing the product ([#798](https://github.com/source-cooperative/source.coop/issues/798)) ([795f3ea](https://github.com/source-cooperative/source.coop/commit/795f3eaf8b97c1d0388af88aaf303c64d8c3585f))
+* serve /favicon.ico as a static file, not a rendered page ([#797](https://github.com/source-cooperative/source.coop/issues/797)) ([4953fa2](https://github.com/source-cooperative/source.coop/commit/4953fa2449fb64aabec5209f66e400bff598ddeb))
+
+
+### Miscellaneous Chores
+
+* release 1.8.1 ([9344d58](https://github.com/source-cooperative/source.coop/commit/9344d58b44f46d105de9af55b180706635727ac1))
+
 ## [1.8.0](https://github.com/source-cooperative/source.coop/compare/v1.7.0...v1.8.0) (2026-12-04)
 
 
