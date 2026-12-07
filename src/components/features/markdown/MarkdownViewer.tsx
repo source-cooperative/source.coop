@@ -10,27 +10,17 @@ import "@/styles/MarkdownViewer.css";
 interface MarkdownViewerProps {
   content: string;
   /**
-   * Renders `#` headings as bold body-size paragraphs, with no permalink.
-   * For short summaries such as a product description, which sit under a page
-   * title and shouldn't outshout it.
+   * Shows headings, bold, italics, strikethrough, quotes, images and rules as
+   * plain text, keeping links and code. For short summaries such as a product
+   * description, where authors' formatting would outshout the page.
    */
-  flatHeadings?: boolean;
+  plain?: boolean;
 }
 
-const BoldParagraph = ({ children }: { children?: React.ReactNode }) => (
-  <Text as="p" weight="bold" mb="3">
-    {children}
-  </Text>
-);
-
-const flatHeadingComponents = {
-  h1: BoldParagraph,
-  h2: BoldParagraph,
-  h3: BoldParagraph,
-  h4: BoldParagraph,
-  h5: BoldParagraph,
-  h6: BoldParagraph,
-};
+const plainDisallowed = [
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "strong", "em", "del", "blockquote", "img", "hr",
+];
 
 // Namespaces every id the markdown produces, so a heading can never share an
 // id with the page around it (e.g. a README "Contents" heading and the
@@ -60,7 +50,7 @@ const sanitizeSchema = {
 
 export function MarkdownViewer({
   content,
-  flatHeadings,
+  plain,
 }: MarkdownViewerProps) {
   if (typeof content !== "string") {
     throw new Error(
@@ -72,6 +62,8 @@ export function MarkdownViewer({
     <div className="markdown-viewer">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        disallowedElements={plain ? plainDisallowed : undefined}
+        unwrapDisallowed
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
         h1: ({ children }) => (
@@ -172,7 +164,6 @@ export function MarkdownViewer({
           // Use Bright for code blocks (multiline or has language class)
           return <Code lang={lang}>{codeContent}</Code>;
         },
-        ...(flatHeadings && flatHeadingComponents),
       }}
       >
         {content}
