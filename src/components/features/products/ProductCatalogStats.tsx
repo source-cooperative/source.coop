@@ -292,11 +292,11 @@ export function ProductCatalogStatsSkeleton() {
   );
 }
 
-/** Loading stand-in for the Objects Summary card in the product page sidebar. */
+/** Loading stand-in for the Objects card in the product page sidebar. */
 export function ProductObjectTypesCardSkeleton() {
   return (
     <Card size={{ initial: "2", sm: "1" }} style={{ flexShrink: 0 }}>
-      <SectionHeader title="Objects Summary">
+      <SectionHeader title="Objects">
         <Flex gap="3" pb="3" style={{ borderBottom: "1px solid var(--gray-4)" }}>
           <Skeleton width="80px" height="40px" />
           <Skeleton width="80px" height="40px" />

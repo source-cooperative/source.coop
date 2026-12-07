@@ -4,7 +4,7 @@ import { ProductObjectTypesCardSkeleton } from "./ProductCatalogStats";
 import { ProductObjectTypesCard } from "./ProductCatalogSummary";
 
 /**
- * The Objects Summary card in a product page's sidebar, between Details and
+ * The Objects card in a product page's sidebar, between Details and
  * Analytics. It gives the product's byte volume and object count, a bar of its
  * object types by byte volume, and a table with each type's byte volume and
  * object count. The bar already shows each type's share of the bytes, so the
@@ -20,7 +20,7 @@ import { ProductObjectTypesCard } from "./ProductCatalogSummary";
  * no card.
  */
 const meta = {
-  title: "Features/Product page/Objects Summary/ProductObjectTypesCard",
+  title: "Features/Product page/Objects/ProductObjectTypesCard",
   component: ProductObjectTypesCard,
   parameters: { layout: "padded" },
 } satisfies Meta<typeof ProductObjectTypesCard>;

@@ -47,7 +47,7 @@ export function ProductObjectTypesCard({ entry }: { entry?: CatalogEntry }) {
     // flexShrink 0 for the same reason as UsageCard: the stretched meta
     // column would otherwise crush the card.
     <Card size={{ initial: "2", sm: "1" }} style={{ flexShrink: 0 }}>
-      <SectionHeader title="Objects Summary">
+      <SectionHeader title="Objects">
         <StatRow pb="3" style={{ borderBottom: "1px solid var(--gray-4)" }}>
           <Stat label="Byte volume" help={HELP.bytes} value={bytes(entry.total_bytes)} />
           <Stat
