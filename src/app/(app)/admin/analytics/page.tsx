@@ -39,7 +39,8 @@ import { MonoLabel } from "@/components/features/analytics/panels";
 import { HELP, mono } from "@/components/features/analytics/style";
 import { AdminFiltersForm } from "@/components/features/analytics/AdminFiltersForm";
 import { GroupByChips } from "@/components/features/analytics/GroupByChips";
-import { adminAnalyticsUrl, formatBytes } from "@/lib";
+import { Hint } from "@/components/core/Hint";
+import { adminAnalyticsUrl, exactBytes, formatBytes } from "@/lib";
 import { accountUrl } from "@/lib/urls";
 import { accountsTable } from "@/lib/clients/database";
 import { publicView } from "@/lib/operations/accounts";
@@ -558,7 +559,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
                     </Table.RowHeaderCell>
                     <Table.Cell justify="end">
                       <Text size="1" style={mono()}>
-                        {formatBytes(group.bytes)}
+                        <Hint tip={exactBytes(group.bytes)}>{formatBytes(group.bytes)}</Hint>
                       </Text>
                     </Table.Cell>
                     <Table.Cell justify="end">

@@ -1,6 +1,6 @@
 import { Badge, Box, Card, Flex, Skeleton, Text } from "@radix-ui/themes";
 import { SectionHeader } from "@/components/core/SectionHeader";
-import { exactDate, formatBytes, formatRelative } from "@/lib/format";
+import { exactBytes, exactCount, exactDate, formatBytes, formatRelative } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import styles from "./ProductCatalogStats.module.css";
 
@@ -246,9 +246,10 @@ export function ProductCatalogStats({ entry }: { entry?: CatalogEntry }) {
           size="1"
           color="gray"
           className={styles.mono}
-          title={entry.object_count === undefined
-            ? undefined
-            : `${entry.object_count.toLocaleString("en-US")} objects`}
+          title={[
+            entry.total_bytes !== undefined && exactBytes(entry.total_bytes),
+            entry.object_count !== undefined && `${exactCount(entry.object_count)} objects`,
+          ].filter(Boolean).join(" · ") || undefined}
         >
           {summary}
         </Text>

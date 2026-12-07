@@ -38,7 +38,7 @@ import { GrantProductDialog } from "./GrantProductDialog";
 import { ProductAccessList, type ProductAccess } from "./ProductAccessList";
 import { ExampleUsage, GITHUB_WORKFLOW_INTRO } from "./ExampleUsage";
 import { githubWorkflow } from "@/lib/services/service-account-usage";
-import { formatDate, formatRelative } from "@/lib/format";
+import { exactDate, formatRelative } from "@/lib/format";
 import { IssuedApiKeyDialog } from "./IssuedApiKeyDialog";
 import { ApiKeyList } from "./ApiKeyList";
 import { AccountMention, type AccountsById } from "@/components/core/AccountMention";
@@ -121,8 +121,8 @@ function TrustRow({
       aside={
         <Tooltip
           content={[
-            `Added ${formatDate(trust.created_at)}`,
-            trust.last_used_at && `Last used ${formatDate(trust.last_used_at)}`,
+            `Added ${exactDate(trust.created_at)}`,
+            trust.last_used_at && `Last used ${exactDate(trust.last_used_at)}`,
           ]
             .filter(Boolean)
             .join(" · ")}
