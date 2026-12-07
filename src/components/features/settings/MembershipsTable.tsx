@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDate } from "@/lib/format";
+import { DateText } from "@/components/display";
 import { Text, Table, Flex, Button, Badge } from "@radix-ui/themes";
 import { PersonIcon } from "@radix-ui/react-icons";
 import {
@@ -185,7 +185,7 @@ export function MembershipsTable({
                   </Table.Cell>
                   <Table.Cell>
                     <Text size="2" color="gray">
-                      {formatDate(membership.state_changed)}
+                      <DateText date={membership.state_changed} tooltip />
                     </Text>
                   </Table.Cell>
                   <Table.Cell>

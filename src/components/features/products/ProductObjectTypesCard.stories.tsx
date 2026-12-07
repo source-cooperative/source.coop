@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { ProductObjectTypesCardSkeleton } from "./ProductCatalogStats";
 import { ProductObjectTypesCard } from "./ProductCatalogSummary";
 
@@ -71,7 +71,7 @@ export const NoExtension: Story = {
 /**
  * A product with tens of millions of objects. Counts are compact (22.9M) so
  * the table stays readable in a narrow sidebar; hovering a count shows the
- * exact figure.
+ * exact figure in a tooltip.
  */
 export const ManyObjects: Story = {
   args: {
@@ -88,7 +88,10 @@ export const ManyObjects: Story = {
     const canvas = within(canvasElement);
     const row = canvas.getByRole("rowheader", { name: "no extension" }).closest("tr")!;
     await expect(row).toHaveTextContent("22.9M");
-    await expect(canvas.getByTitle("22,862,795")).toBeInTheDocument();
+    await userEvent.hover(within(row).getByText("22.9M"));
+    await expect((await within(document.body).findAllByText("22,862,795"))[0]).toBeInTheDocument();
+    // Close it again, or the story opens with the tooltip showing.
+    await userEvent.unhover(within(row).getByText("22.9M"));
   },
 };
 

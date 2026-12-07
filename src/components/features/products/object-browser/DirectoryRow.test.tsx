@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Theme } from "@radix-ui/themes";
 import { DirectoryRow } from "./DirectoryRow";
-import { FULL } from "@/hooks/useWhen";
 import type { Product } from "@/types";
 
 jest.mock("next/navigation", () => ({
@@ -37,7 +37,7 @@ const renderRow = (item: Parameters<typeof DirectoryRow>[0]["item"]) =>
   );
 
 describe("DirectoryRow last modified", () => {
-  it("shows the local date, with the full time and how long ago as its title", () => {
+  it("shows the local date, with the UTC time and how long ago in a tooltip", async () => {
     const updated = new Date(Date.now() - 21 * 24 * 3600 * 1000);
     renderRow({
       name: "catalog.json",
@@ -46,13 +46,12 @@ describe("DirectoryRow last modified", () => {
       updated_at: updated.toISOString(),
       isDirectory: false,
     });
-    const cell = screen.getByTitle(/\(3 weeks ago\)$/);
-    expect(cell).toHaveTextContent(
-      updated.toLocaleDateString(undefined, { dateStyle: "medium" })
+    await userEvent.hover(
+      screen.getByText(updated.toLocaleDateString(undefined, { dateStyle: "medium" }))
     );
-    expect(cell.title).toContain(
-      updated.toLocaleString(undefined, FULL)
-    );
+    expect(
+      (await screen.findAllByText(/^3 weeks ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0]
+    ).toBeInTheDocument();
   });
 
   it("omits it for directories, whose mtime is synthetic", () => {
@@ -63,7 +62,7 @@ describe("DirectoryRow last modified", () => {
       updated_at: new Date().toISOString(),
       isDirectory: true,
     });
-    expect(screen.queryByTitle(/ago\)$/)).toBeNull();
+    expect(screen.queryByText(/ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/)).toBeNull();
   });
 
   it("puts copy behind a menu, leaving download as the one row action", () => {

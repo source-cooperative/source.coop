@@ -77,6 +77,17 @@ the real layout has, so it invents overflow the page doesn't have.
 The JSDoc above `meta`, and above each story export, is published prose on
 ui.source.coop — not a code comment. Write it for a reader.
 
+## Byte sizes, counts and dates
+
+Show these human-readable (`formatBytes`, `formatCount`, `formatDate`), and put
+the raw value in a tooltip on the value itself: `exactBytes`, `exactCount` or
+`exactDate` from `src/lib/format.ts`, shown through `Hint`. A date's tooltip is
+the UTC time and how long ago, not the local time. `Stat` takes a `title` for
+this, and `DateText` takes `tooltip`. Help text defines a label and never
+carries a value, so "Exactly 28,986" doesn't belong in it. Use `Hint` rather
+than a `title` attribute, which keyboard users can't reach, and rather than a
+Popover, which needs a click and a tab stop it doesn't earn for read-only text.
+
 ## Account names
 
 Wherever the UI names an account, show it with its card on hover:

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { Box, Card, Text } from "@radix-ui/themes";
+import { Hint } from "@/components/core/Hint";
 import { SectionHeader } from "@/components/core/SectionHeader";
 import { MonoLabel, Stat, StatRow } from "@/components/features/analytics/panels";
 import { useCatalog } from "@/hooks/useCatalog";
-import { formatBytes } from "@/lib/format";
+import { exactBytes, exactCount, formatBytes } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import {
   defaultMeasure,
@@ -25,7 +26,6 @@ const HELP = {
 };
 
 const count = (value?: number) => (value === undefined ? "—" : formatCount(value));
-const exact = (value?: number) => value?.toLocaleString("en-US");
 const bytes = (value?: number) => (value === undefined ? "—" : formatBytes(value));
 const share = (value?: number) => (value === undefined ? "" : formatShare(value));
 
@@ -49,11 +49,17 @@ export function ProductObjectTypesCard({ entry }: { entry?: CatalogEntry }) {
     <Card size={{ initial: "2", sm: "1" }} style={{ flexShrink: 0 }}>
       <SectionHeader title="Objects">
         <StatRow pb="3" style={{ borderBottom: "1px solid var(--gray-4)" }}>
-          <Stat label="Byte volume" help={HELP.bytes} value={bytes(entry.total_bytes)} />
+          <Stat
+            label="Byte volume"
+            help={HELP.bytes}
+            value={bytes(entry.total_bytes)}
+            tip={entry.total_bytes === undefined ? undefined : exactBytes(entry.total_bytes)}
+          />
           <Stat
             label="Count"
-            help={exact(entry.object_count) ? `${HELP.objects} Exactly ${exact(entry.object_count)}.` : HELP.objects}
+            help={HELP.objects}
             value={count(entry.object_count)}
+            tip={entry.object_count === undefined ? undefined : exactCount(entry.object_count)}
           />
         </StatRow>
 
@@ -87,8 +93,8 @@ export function ProductObjectTypesCard({ entry }: { entry?: CatalogEntry }) {
                         <ObjectTypeSwatch index={index} hovered={hovered} />
                         <Text color={index === hovered ? "green" : undefined}>{row.label}</Text>
                       </th>
-                      <td>{bytes(row.bytes)}</td>
-                      <td title={exact(row.objects)}>{count(row.objects)}</td>
+                      <td><Hint tip={row.bytes === undefined ? undefined : exactBytes(row.bytes)}>{bytes(row.bytes)}</Hint></td>
+                      <td><Hint tip={row.objects === undefined ? undefined : exactCount(row.objects)}>{count(row.objects)}</Hint></td>
                       <td className={styles.share}>{share(row.objectShare)}</td>
                     </tr>
                   ))}

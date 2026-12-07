@@ -4,6 +4,7 @@
  * Shared client-side pieces for the analytics card (UsagePanel) and the
  * product analytics page (ProductAnalyticsView).
  */
+import { Hint } from "@/components/core/Hint";
 import { Box, Flex, Text, Tooltip } from "@radix-ui/themes";
 import {
   BarChart,
@@ -106,10 +107,13 @@ export function Stat({
   label,
   help,
   value,
+  tip,
 }: {
   label: string;
   help: string;
   value: string;
+  /** The raw value, shown in a tooltip on hover or focus; omit when `value` is already exact. */
+  tip?: string;
 }) {
   return (
     <Box pl="3" style={{ borderLeft: "1px solid var(--gray-4)" }}>
@@ -121,7 +125,7 @@ export function Stat({
         mt="1"
         style={mono({ whiteSpace: "nowrap" })}
       >
-        {value}
+        <Hint tip={tip}>{value}</Hint>
       </Text>
     </Box>
   );
@@ -225,11 +229,13 @@ export function UsersContent({ users }: { users: UsageUsers }) {
           label="Registered"
           help={HELP.registered}
           value={compactFormat.format(Math.round(users.registered)).toLowerCase()}
+          tip={numberFormat.format(Math.round(users.registered))}
         />
         <Stat
           label="Anon requests"
           help={HELP.anon}
           value={compactFormat.format(Math.round(users.anonRequests)).toLowerCase()}
+          tip={numberFormat.format(Math.round(users.anonRequests))}
         />
       </StatRow>
 

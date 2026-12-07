@@ -1,6 +1,6 @@
 import { Badge, Box, Card, Flex, Skeleton, Text } from "@radix-ui/themes";
 import { SectionHeader } from "@/components/core/SectionHeader";
-import { formatBytes, formatDate, formatRelative } from "@/lib/format";
+import { exactBytes, exactCount, exactDate, formatBytes, formatRelative } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import styles from "./ProductCatalogStats.module.css";
 
@@ -211,7 +211,7 @@ export function catalogSummary(entry: CatalogEntry): string {
 export function ObjectsUpdated({ entry }: { entry?: CatalogEntry }) {
   if (!entry?.objects_updated_at) return null;
   return (
-    <Text size="1" color="gray" title={formatDate(entry.objects_updated_at)}>
+    <Text size="1" color="gray" title={exactDate(entry.objects_updated_at)}>
       Objects updated {formatRelative(entry.objects_updated_at)}
     </Text>
   );
@@ -246,9 +246,10 @@ export function ProductCatalogStats({ entry }: { entry?: CatalogEntry }) {
           size="1"
           color="gray"
           className={styles.mono}
-          title={entry.object_count === undefined
-            ? undefined
-            : `${entry.object_count.toLocaleString("en-US")} objects`}
+          title={[
+            entry.total_bytes !== undefined && exactBytes(entry.total_bytes),
+            entry.object_count !== undefined && `${exactCount(entry.object_count)} objects`,
+          ].filter(Boolean).join(" · ") || undefined}
         >
           {summary}
         </Text>

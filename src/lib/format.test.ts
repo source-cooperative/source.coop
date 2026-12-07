@@ -1,4 +1,4 @@
-import { formatDate, formatRelative, formatRelativeTime, formatUrl } from "./format";
+import { exactBytes, exactCount, exactDate, formatDate, formatRelative, formatRelativeTime, formatUrl } from "./format";
 
 describe("formatRelative", () => {
   const now = Date.parse("2026-10-21T12:00:00Z");
@@ -101,5 +101,17 @@ describe("formatDate", () => {
     expect(formatDate("2026-03-11T12:00:00Z", true)).toBe(
       new Date("2026-03-11T12:00:00Z").toLocaleDateString(undefined, { dateStyle: "medium" })
     );
+  });
+});
+
+describe("exact values", () => {
+  it("spells out the raw value", () => {
+    expect(exactBytes(2_410_123_456)).toBe("2,410,123,456 bytes");
+    expect(exactCount(28_986)).toBe("28,986");
+    expect(exactDate("2026-12-04T21:08:24.123Z")).toBe("2026-12-04 21:08:24 UTC");
+  });
+
+  it("gives an unparseable date no tip instead of throwing", () => {
+    expect(exactDate("not a date")).toBe("");
   });
 });

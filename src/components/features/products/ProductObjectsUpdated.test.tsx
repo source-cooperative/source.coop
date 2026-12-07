@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DataList, Theme } from "@radix-ui/themes";
 import { useCatalog } from "@/hooks/useCatalog";
 import { ProductObjectsUpdated } from "./ProductObjectsUpdated";
-import { FULL } from "@/hooks/useWhen";
 
 jest.mock("@/hooks/useCatalog", () => ({ useCatalog: jest.fn() }));
 const catalogHook = jest.mocked(useCatalog);
@@ -18,14 +18,15 @@ const renderRow = () =>
 
 const entry = { account_id: "org", product_id: "data" };
 
-it("shows the local date, with the full time and how long ago as its title", () => {
+it("shows the local date, with the UTC time and how long ago in a tooltip", async () => {
   const updated = new Date(Date.now() - 3 * 86_400_000);
   catalogHook.mockReturnValue(new Map([["org/data", { ...entry, objects_updated_at: updated.toISOString() }]]));
   renderRow();
   expect(screen.getByText("Objects Updated")).toBeInTheDocument();
-  const value = screen.getByTitle(/\(3 days ago\)$/);
-  expect(value).toHaveTextContent(updated.toLocaleDateString(undefined, { dateStyle: "medium" }));
-  expect(value.title).toContain(updated.toLocaleString(undefined, FULL));
+  const value = screen.getByText(updated.toLocaleDateString(undefined, { dateStyle: "medium" }));
+  await userEvent.hover(value);
+  const tip = (await screen.findAllByText(/^3 days ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0];
+  expect(tip).toBeInTheDocument();
 });
 
 it("renders nothing until the catalog loads, or when it has no date", () => {

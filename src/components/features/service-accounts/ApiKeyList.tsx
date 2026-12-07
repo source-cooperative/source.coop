@@ -13,7 +13,7 @@ import {
   type RevokedVia,
   type ServiceAccountKey,
 } from "@/types";
-import { formatDate, formatRelative } from "@/lib/format";
+import { exactDate, formatRelative } from "@/lib/format";
 import { ApiKeyExpiryField } from "./ApiKeyExpiryField";
 import { ExampleUsage } from "./ExampleUsage";
 import { AccountMention, type AccountsById } from "@/components/core/AccountMention";
@@ -57,12 +57,12 @@ const keyStanding = (key: ServiceAccountKey) => ({
 /** The row's exact dates, for its tooltip. */
 const keyDates = (key: ServiceAccountKey) =>
   [
-    `Issued ${formatDate(key.created_at)}`,
-    key.last_used_at && `Last used ${formatDate(key.last_used_at)}`,
+    `Issued ${exactDate(key.created_at)}`,
+    key.last_used_at && `Last used ${exactDate(key.last_used_at)}`,
     key.revoked_at
-      ? `Revoked ${formatDate(key.revoked_at)}${revoker(key)}`
+      ? `Revoked ${exactDate(key.revoked_at)}${revoker(key)}`
       : key.expires_at
-        ? `Expires ${formatDate(key.expires_at)}`
+        ? `Expires ${exactDate(key.expires_at)}`
         : "Never expires",
   ]
     .filter(Boolean)

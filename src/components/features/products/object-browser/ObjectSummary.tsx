@@ -11,7 +11,8 @@ import { ChecksumVerifier } from "../ChecksumVerifier";
 import { MonoText } from "@/components/core/MonoText";
 import { CopyToClipboard } from "@/components/core/CopyToClipboard";
 import { fileSourceUrl } from "@/lib/urls";
-import { formatBytes } from "@/lib/format";
+import { Hint } from "@/components/core/Hint";
+import { exactBytes, formatBytes } from "@/lib/format";
 
 interface ObjectSummaryProps {
   product: Product;
@@ -58,7 +59,9 @@ export function ObjectSummary({
         <DataList.Item>
           <DataList.Label>Size</DataList.Label>
           <DataList.Value>
-            <MonoText>{formatBytes(objectInfo.size)}</MonoText>
+            <MonoText>
+              <Hint tip={exactBytes(objectInfo.size)}>{formatBytes(objectInfo.size)}</Hint>
+            </MonoText>
           </DataList.Value>
         </DataList.Item>
 
@@ -73,7 +76,7 @@ export function ObjectSummary({
           <DataList.Label>Last Modified</DataList.Label>
           <DataList.Value>
             <MonoText>
-              <DateText date={objectInfo.updated_at} />
+              <DateText date={objectInfo.updated_at} tooltip />
             </MonoText>
           </DataList.Value>
         </DataList.Item>
