@@ -7,7 +7,7 @@ import { HELP } from "./style";
 import { UsagePanel } from "./UsagePanel";
 
 /**
- * The analytics card on a product page — requests, full downloads, data served, countries,
+ * The analytics card on a product page — requests, downloads, data served, countries,
  * over a daily bar chart. Every viewer sees it, signed in or not.
  *
  * `UsageCard`, the thing actually mounted in the product layout, is an async

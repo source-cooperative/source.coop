@@ -12,9 +12,9 @@ export const HELP = {
   served: "Total amount of data sent.",
   bandwidth: "Average rate that data was sent over this range.",
   requests:
-    "Requests that successfully returned data. A request can return a whole file or only part of one, so tools that read a file in parts, such as map viewers, make many requests for one file.",
+    "Requests that successfully returned data: either a whole object or only a byte range of one.",
   fullDownloads:
-    "Requests for a whole file, with no byte range. Tools that read a file in parts, such as map viewers, are not counted here.",
+    "Requests for a whole object, with no byte range.",
   countries: "How many different countries requests came from.",
   dailyAvg: "Average requests per day over the period.",
   uniqueIps:

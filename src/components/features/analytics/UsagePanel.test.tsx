@@ -29,7 +29,7 @@ it("shows window requests, data served, and countries", () => {
   renderPanel(<UsagePanel days={days} totals={totals} />);
   expect(screen.getByText("Requests")).toBeInTheDocument();
   expect(screen.getByText("12,847")).toBeInTheDocument();
-  expect(screen.getByText("Full downloads")).toBeInTheDocument();
+  expect(screen.getByText("Downloads")).toBeInTheDocument();
   expect(screen.getByText("3,210")).toBeInTheDocument();
   expect(screen.getByText("Data served")).toBeInTheDocument();
   expect(screen.getByText("10 GB")).toBeInTheDocument();

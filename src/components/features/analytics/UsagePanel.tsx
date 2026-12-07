@@ -23,7 +23,7 @@ interface UsagePanelProps {
 
 /**
  * Compact analytics card panel (issue #257 mocks): a stats row (requests,
- * full downloads, data served, countries) over a daily requests bar chart — hovering a bar
+ * downloads, data served, countries) over a daily requests bar chart — hovering a bar
  * shows that day's numbers. Users/audience detail lives on the full
  * analytics page, not in the card.
  */
@@ -40,7 +40,7 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
           value={numberFormat.format(Math.round(shown.requests))}
         />
         <Stat
-          label="Full downloads"
+          label="Downloads"
           help={HELP.fullDownloads}
           value={numberFormat.format(Math.round(shown.fullDownloads))}
         />
