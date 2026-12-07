@@ -74,6 +74,22 @@ export default async function ProductLayout({
     Actions.PutRepository,
   );
 
+  // At the root the contents sit under the summary; inside a folder or object
+  // they drop below the summary/details row at full width, like the preview.
+  const contents = (
+    <Dropzone product={product} prefix={prefix}>
+      <ProductContentsCard
+        accountId={account_id}
+        productId={product_id}
+        path={path?.map((p) => decodeURIComponent(p)) || []}
+        prefix={prefix}
+        canWriteData={canWriteData}
+      >
+        {children}
+      </ProductContentsCard>
+    </Dropzone>
+  );
+
   return (
     <>
       <ProductSchemaMetadata product={product} />
@@ -101,8 +117,9 @@ export default async function ProductLayout({
         </Box>
       )}
 
-      {/* Two columns: summary + contents (+ readme) on the left; details
-          and analytics stacked on the right. */}
+      {/* Two columns: summary (+ contents at the product root) on the left;
+          details and analytics stacked on the right. Inside a folder or
+          object the contents render full width below this grid. */}
       <ProductPageColumns
         main={
           <>
@@ -111,17 +128,7 @@ export default async function ProductLayout({
             <Box id="summary" px={{ initial: "4", md: "0" }}>
               <ProductSummaryCard product={product} />
             </Box>
-            <Dropzone product={product} prefix={prefix}>
-              <ProductContentsCard
-                accountId={account_id}
-                productId={product_id}
-                path={path?.map((p) => decodeURIComponent(p)) || []}
-                prefix={prefix}
-                canWriteData={canWriteData}
-              >
-                {children}
-              </ProductContentsCard>
-            </Dropzone>
+            {!prefix && contents}
           </>
         }
         aside={
@@ -131,7 +138,7 @@ export default async function ProductLayout({
             {/* Whole-product object types from the metadata catalog, fetched
                 client-side; absent until it loads or when the product has no
                 entry. */}
-            <ProductCatalogSummary accountId={account_id} productId={product_id} />
+            {!prefix && <ProductCatalogSummary accountId={account_id} productId={product_id} />}
 
             {/* Public requests summary, only at the product root, the same for every viewer (managers
                 reach /-/analytics via the ANALYTICS tab). Streams in after
@@ -148,6 +155,8 @@ export default async function ProductLayout({
           </>
         }
       />
+
+      {prefix && <Box mt="4">{contents}</Box>}
 
       {/* Full-width rows below both columns: the object preview (file
           views) and the README/viewer. Each slot renders its own Card with
