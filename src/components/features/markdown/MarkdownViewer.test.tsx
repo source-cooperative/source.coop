@@ -14,4 +14,12 @@ describe("MarkdownViewer", () => {
     );
     expect(hrefs).toEqual(["#user-content-contents", "#", "https://x.test/#a"]);
   });
+
+  it("flatHeadings renders headings as bold paragraphs, not h1-h6", () => {
+    const { container } = render(
+      <MarkdownViewer content={"# Title"} flatHeadings />,
+    );
+    expect(container.querySelector("h1,h2,h3,h4,h5,h6")).toBeNull();
+    expect(container.querySelector("p")?.textContent).toBe("Title");
+  });
 });
