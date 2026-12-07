@@ -1,6 +1,6 @@
 import { Badge, Box, Card, Flex, Skeleton, Text } from "@radix-ui/themes";
 import { SectionHeader } from "@/components/core/SectionHeader";
-import { formatBytes, formatDate, formatRelative } from "@/lib/format";
+import { exactDate, formatBytes, formatRelative } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import styles from "./ProductCatalogStats.module.css";
 
@@ -211,7 +211,7 @@ export function catalogSummary(entry: CatalogEntry): string {
 export function ObjectsUpdated({ entry }: { entry?: CatalogEntry }) {
   if (!entry?.objects_updated_at) return null;
   return (
-    <Text size="1" color="gray" title={formatDate(entry.objects_updated_at)}>
+    <Text size="1" color="gray" title={exactDate(entry.objects_updated_at)}>
       Objects updated {formatRelative(entry.objects_updated_at)}
     </Text>
   );

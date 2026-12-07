@@ -12,6 +12,16 @@ export function formatBytes(bytes: number, decimals: number = 2): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
 }
 
+/** The exact byte count for a hover, e.g. "2,410,123,456 bytes". */
+export const exactBytes = (bytes: number) => `${bytes.toLocaleString("en-US")} bytes`;
+
+/** The exact count for a hover, e.g. "28,986". */
+export const exactCount = (count: number) => count.toLocaleString("en-US");
+
+/** The raw instant for a hover: "2026-03-11 14:02:00 UTC". */
+export const exactDate = (iso: string) =>
+  new Date(iso).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+
 const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 const DAY_MS = 86_400_000;
 

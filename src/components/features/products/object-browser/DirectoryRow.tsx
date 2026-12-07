@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 import { MonoText } from "@/components/core/MonoText";
 import type { FileNode } from "./utils";
 import type { Product } from "@/types";
-import { formatBytes } from "@/lib/format";
+import { exactBytes, formatBytes } from "@/lib/format";
 import { useWhen } from "@/hooks/useWhen";
 import { objectUrl } from "@/lib/urls";
 import styles from "./ObjectBrowser.module.css";
@@ -41,11 +41,9 @@ import {
 function Modified({ iso }: { iso: string }) {
   const { text, hover } = useWhen(iso);
   return (
-    <Tooltip content={hover}>
-      <MonoText color="gray" size="1" title={hover} className={styles.numeric}>
-        {text}
-      </MonoText>
-    </Tooltip>
+    <MonoText color="gray" size="1" title={hover} className={styles.numeric}>
+      {text}
+    </MonoText>
   );
 }
 
@@ -202,7 +200,12 @@ export function DirectoryRow({
           </Box>
 
           {/* Folders have no size or mtime, so their cells stay blank. */}
-          <MonoText color="gray" size="1" className={styles.numeric}>
+          <MonoText
+            color="gray"
+            size="1"
+            className={styles.numeric}
+            title={!item.isDirectory && item.size > 0 ? exactBytes(item.size) : undefined}
+          >
             {!item.isDirectory && item.size > 0 ? formatBytes(item.size) : ""}
           </MonoText>
 

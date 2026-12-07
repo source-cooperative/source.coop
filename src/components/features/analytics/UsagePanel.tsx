@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Flex } from "@radix-ui/themes";
 import type { UsagePoint, UsageTotals } from "@/lib/clients/analytics";
-import { formatBytes } from "@/lib/format";
+import { exactBytes, formatBytes } from "@/lib/format";
 import {
   RequestsChart,
   HELP,
@@ -48,6 +48,7 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
           label="Data served"
           help={HELP.served}
           value={formatBytes(shown.bytes, 1)}
+          title={exactBytes(shown.bytes)}
         />
         <Stat
           label="Countries"

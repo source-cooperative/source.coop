@@ -106,10 +106,13 @@ export function Stat({
   label,
   help,
   value,
+  title,
 }: {
   label: string;
   help: string;
   value: string;
+  /** The raw value, shown on hover; omit when `value` is already exact. */
+  title?: string;
 }) {
   return (
     <Box pl="3" style={{ borderLeft: "1px solid var(--gray-4)" }}>
@@ -119,6 +122,7 @@ export function Stat({
         size="3"
         weight="bold"
         mt="1"
+        title={title}
         style={mono({ whiteSpace: "nowrap" })}
       >
         {value}
@@ -225,11 +229,13 @@ export function UsersContent({ users }: { users: UsageUsers }) {
           label="Registered"
           help={HELP.registered}
           value={compactFormat.format(Math.round(users.registered)).toLowerCase()}
+          title={numberFormat.format(Math.round(users.registered))}
         />
         <Stat
           label="Anon requests"
           help={HELP.anon}
           value={compactFormat.format(Math.round(users.anonRequests)).toLowerCase()}
+          title={numberFormat.format(Math.round(users.anonRequests))}
         />
       </StatRow>
 

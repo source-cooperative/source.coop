@@ -9,7 +9,7 @@ import type {
   UsageTotals,
   UsageUsers,
 } from "@/lib/clients/analytics";
-import { formatBytes } from "@/lib/format";
+import { exactBytes, formatBytes } from "@/lib/format";
 import { objectUrl } from "@/lib/urls";
 import {
   RequestsChart,
@@ -84,6 +84,7 @@ export function ProductAnalyticsView({
             label="Data served"
             help={HELP.served}
             value={formatBytes(shown.bytes, 1)}
+          title={exactBytes(shown.bytes)}
           />
           <Stat
             label="Countries"
@@ -209,7 +210,7 @@ export function ProductAnalyticsView({
                       </Text>
                     </Table.Cell>
                     <Table.Cell justify="end">
-                      <Text size="1" style={mono()}>
+                      <Text size="1" title={exactBytes(file.bytes)} style={mono()}>
                         {formatBytes(file.bytes, 1)}
                       </Text>
                     </Table.Cell>

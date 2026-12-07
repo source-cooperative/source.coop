@@ -3,5 +3,6 @@
 import { useWhen } from '@/hooks/useWhen';
 
 export function DateText({ date }: { date: string }) {
-  return <span>{useWhen(date).text}</span>;
+  const { text, hover } = useWhen(date);
+  return <span title={hover}>{text}</span>;
 }

@@ -18,12 +18,12 @@ const renderRow = () =>
 
 const entry = { account_id: "org", product_id: "data" };
 
-it("shows the local date, with the full time and how long ago as its title", () => {
+it("shows the local date, with the full time and how long ago and the UTC time as its title", () => {
   const updated = new Date(Date.now() - 3 * 86_400_000);
   catalogHook.mockReturnValue(new Map([["org/data", { ...entry, objects_updated_at: updated.toISOString() }]]));
   renderRow();
   expect(screen.getByText("Objects Updated")).toBeInTheDocument();
-  const value = screen.getByTitle(/\(3 days ago\)$/);
+  const value = screen.getByTitle(/\(3 days ago\) · \d{4}-\d\d-\d\d [\d:]+ UTC$/);
   expect(value).toHaveTextContent(updated.toLocaleDateString(undefined, { dateStyle: "medium" }));
   expect(value.title).toContain(updated.toLocaleString(undefined, FULL));
 });

@@ -25,7 +25,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatBytes } from "@/lib/format";
+import { exactBytes, formatBytes } from "@/lib/format";
 import { parseActiveIndex, Stat, StatRow } from "./panels";
 import { HELP, mono } from "./style";
 import { seriesColor } from "./palette";
@@ -245,6 +245,7 @@ export function AdminBreakdownChart({
             label="Data served"
             help={HELP.served}
             value={formatBytes(totals.bytes, 1)}
+            title={exactBytes(totals.bytes)}
           />
           <Stat
             label="Avg bandwidth"
