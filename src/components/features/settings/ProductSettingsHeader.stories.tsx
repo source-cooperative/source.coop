@@ -7,9 +7,9 @@ import { ProductSettingsHeader } from "./ProductSettingsHeader";
  * product being edited, each opening a menu to switch to another you manage; on
  * the right, a link to the product page.
  *
- * When the three don't fit on one line, View Product moves to a line of its own
- * rather than squeezing the names, and a product title too long for the screen
- * is cut with an ellipsis.
+ * The bar stays on one line. On a phone View Product shrinks to an arrow icon,
+ * and an account or product name too long for the room left is cut with an
+ * ellipsis; the menus still list every name in full.
  */
 const meta = {
   title: "Features/Settings/ProductSettingsHeader",
@@ -51,8 +51,8 @@ const args = (title: string) => ({
 export const Default: Story = { args: args("Abyssal Acoustics") };
 
 /**
- * On a phone a long title leaves no room for View Product beside it, so the
- * link wraps below and the title is cut with an ellipsis.
+ * On a phone the link is an arrow icon so the names keep their room, and a
+ * long title is cut with an ellipsis.
  */
 export const LongTitleOnMobile: Story = {
   args: args(

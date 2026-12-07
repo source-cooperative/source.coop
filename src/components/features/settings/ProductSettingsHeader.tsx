@@ -1,4 +1,6 @@
-import { Flex } from "@radix-ui/themes";
+import { Flex, Text } from "@radix-ui/themes";
+import { ArrowTopRightIcon } from "@radix-ui/react-icons";
+import Link from "next/link";
 import type { Product, PublicAccount } from "@/types";
 import { LinkAway } from "@/components/core/LinkAway";
 import { AccountSelector } from "./AccountSelector";
@@ -25,18 +27,41 @@ export function ProductSettingsHeader({
 }: ProductSettingsHeaderProps) {
   return (
     <SettingsHeader>
-      <Flex align="center" gap="4" minWidth="0" maxWidth="100%">
+      {/* A zero flex-basis keeps this group from ever wrapping the link onto a
+          second line; the names shrink and truncate instead. */}
+      <Flex align="center" gap="3" minWidth="0" flexBasis="0" flexGrow="1">
         <AccountSelector
           currentAccount={currentProduct.account!}
           manageableAccounts={manageableAccounts}
         />
+        <Text color="gray" size="2" style={{ flexShrink: 0 }} aria-hidden>
+          /
+        </Text>
         <ProductSelector
           currentProduct={currentProduct}
           manageableProducts={manageableProducts}
         />
       </Flex>
 
-      <LinkAway href={productHref}>View Product</LinkAway>
+      {/* The label would cost the names their room on a phone, so it becomes
+          an icon there. */}
+      <Flex display={{ initial: "none", sm: "flex" }}>
+        <LinkAway href={productHref}>View Product</LinkAway>
+      </Flex>
+      <Flex
+        display={{ initial: "flex", sm: "none" }}
+        align="center"
+        flexShrink="0"
+      >
+        <Link
+          href={productHref}
+          aria-label="View Product"
+          title="View Product"
+          style={{ display: "flex" }}
+        >
+          <ArrowTopRightIcon width="18" height="18" />
+        </Link>
+      </Flex>
     </SettingsHeader>
   );
 }

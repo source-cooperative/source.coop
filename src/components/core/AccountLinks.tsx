@@ -24,16 +24,18 @@ export function AvatarLinkCompact({
   link?: boolean;
 }) {
   const content = (
-    <Flex gap="2" align="center" asChild>
+    <Flex gap="2" align="center" minWidth="0" asChild>
       <span>
         <ProfileAvatar account={props.account} size={size} />
-        <Text size="2">{props.account.name}</Text>
+        <Text size="2" truncate>
+          {props.account.name}
+        </Text>
       </span>
     </Flex>
   );
 
   return (
-    <Flex gap="2" align="center">
+    <Flex gap="2" align="center" minWidth="0">
       <AccountInfoHoverCard {...props} isLink={link}>
         {link ? (
           <RadixLink asChild>
