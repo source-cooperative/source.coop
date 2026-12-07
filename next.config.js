@@ -32,6 +32,7 @@ const nextConfig = {
     };
     const rules = [
       { source: "/manifest.webmanifest", headers: [cacheControl] },
+      { source: "/favicon.ico", headers: [cacheControl] },
       { source: "/favicon/:path*", headers: [cacheControl] },
     ];
     if (process.env.STAGE === "prod") return rules;

@@ -1,7 +1,7 @@
 import nextConfig from "./next.config.js";
 
 const sources = (rules: { source: string }[]) => rules.map((r) => r.source);
-const cacheSources = ["/manifest.webmanifest", "/favicon/:path*"];
+const cacheSources = ["/manifest.webmanifest", "/favicon.ico", "/favicon/:path*"];
 
 describe("next.config headers()", () => {
   const originalStage = process.env.STAGE;
