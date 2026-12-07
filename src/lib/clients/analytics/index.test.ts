@@ -84,6 +84,7 @@ describe("getUsage", () => {
     expect(seriesSql).toContain("toStartOfDay(timestamp)");
     expect(seriesSql).toContain("SUM(_sample_interval * double1) AS bytes");
     expect(seriesSql).toContain("SUM(_sample_interval) AS requests");
+    expect(seriesSql).toContain("sumIf(_sample_interval, blob9 = '') AS full_downloads");
     expect(windowSql).toContain("COUNT(DISTINCT blob6) AS countries");
     expect(windowSql).toContain("sumIf(_sample_interval, blob5 = '') AS anon_requests");
     // Registered usage is a sample-weighted sum, not COUNT(DISTINCT blob5):
@@ -152,7 +153,7 @@ describe("getUsage", () => {
       .mockResolvedValueOnce(
         jsonResponse([
           // UInt64 aggregates arrive as strings in the JSON format
-          { day: todayUtc(), bytes: 1024, requests: "7", countries: 2 },
+          { day: todayUtc(), bytes: 1024, requests: "7", full_downloads: "3", countries: 2 },
         ]),
       )
       .mockResolvedValueOnce(
@@ -186,10 +187,10 @@ describe("getUsage", () => {
     expect(usage).not.toBeNull();
     expect(usage!.days).toHaveLength(USAGE_DAYS);
     const today = usage!.days[USAGE_DAYS - 1];
-    expect(today).toMatchObject({ bytes: 1024, requests: 7, countries: 2 });
+    expect(today).toMatchObject({ bytes: 1024, requests: 7, fullDownloads: 3, countries: 2 });
     // Every earlier day is zero-filled
     expect(usage!.days[0]).toMatchObject({ bytes: 0, requests: 0 });
-    expect(usage!.totals).toEqual({ bytes: 1024, requests: 7, countries: 2 });
+    expect(usage!.totals).toEqual({ bytes: 1024, requests: 7, fullDownloads: 3, countries: 2 });
     // Quasi-log bins: the 0.4 sampled fraction floors into "1"; h1 sums to
     // 1+1=2 across slices; 3 and 5 → "3–5", 7 → "6–10", 25 → "11–25".
     expect(usage!.users).toEqual({

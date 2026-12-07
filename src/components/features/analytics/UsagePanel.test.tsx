@@ -19,15 +19,18 @@ const days: UsagePoint[] = Array.from({ length: 30 }, (_, i) => ({
   date: new Date(Date.UTC(2026, 5, 7 + i)).toISOString(),
   bytes: i * 1024,
   requests: i,
+  fullDownloads: i,
   countries: 1,
 }));
 
-const totals = { bytes: 10 * 1024 ** 3, requests: 12847, countries: 42 };
+const totals = { bytes: 10 * 1024 ** 3, requests: 12847, fullDownloads: 3210, countries: 42 };
 
 it("shows window requests, data served, and countries", () => {
   renderPanel(<UsagePanel days={days} totals={totals} />);
   expect(screen.getByText("Requests")).toBeInTheDocument();
   expect(screen.getByText("12,847")).toBeInTheDocument();
+  expect(screen.getByText("Full downloads")).toBeInTheDocument();
+  expect(screen.getByText("3,210")).toBeInTheDocument();
   expect(screen.getByText("Data served")).toBeInTheDocument();
   expect(screen.getByText("10 GB")).toBeInTheDocument();
   expect(screen.getByText("Countries")).toBeInTheDocument();

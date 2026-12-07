@@ -7,7 +7,7 @@ import { HELP } from "./style";
 import { UsagePanel } from "./UsagePanel";
 
 /**
- * The analytics card on a product page — requests, data served, countries,
+ * The analytics card on a product page — requests, full downloads, data served, countries,
  * over a daily bar chart. Every viewer sees it, signed in or not.
  *
  * `UsageCard`, the thing actually mounted in the product layout, is an async
@@ -74,6 +74,8 @@ function makeDays(
     return {
       date: dayStart(i, length),
       requests,
+      // Most requests are ranged reads; roughly one in six fetches a whole object.
+      fullDownloads: Math.round(requests / 6),
       bytes: requests * bytesPerRequest,
       // Countries track volume loosely and plateau — a busy day is not a day
       // when forty new countries appeared.
@@ -87,6 +89,7 @@ function totalsOf(days: UsagePoint[], countries: number): UsageTotals {
   return {
     requests: days.reduce((sum, d) => sum + d.requests, 0),
     bytes: days.reduce((sum, d) => sum + d.bytes, 0),
+    fullDownloads: days.reduce((sum, d) => sum + d.fullDownloads, 0),
     countries,
   };
 }
