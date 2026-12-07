@@ -10,7 +10,7 @@ import { ProductMetaCard } from "./ProductMetaCard";
  * **Metadata Updated** is when someone last edited the product's own record,
  * such as its title or description. **Objects Updated** is when any object in
  * the product was last written, from the metadata catalog, shown as the
- * viewer's local date, with the full time, how long ago and the UTC time in a
+ * viewer's local date, with the UTC time and how long ago in a
  * tooltip on hover or focus. The
  * catalog loads in the browser after the page, so that row appears a moment
  * later, and is left out for a product it has no date for.
@@ -63,8 +63,10 @@ export const Default: Story = {
     const row = (await canvas.findByText("Objects Updated")).nextElementSibling as HTMLElement;
     await userEvent.hover(row.querySelector("span")!);
     await expect(
-      (await within(document.body).findAllByText(/\(3 days ago\) · \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0],
+      (await within(document.body).findAllByText(/^\d{4}-\d\d-\d\d [\d:]+ UTC \(3 days ago\)$/))[0],
     ).toBeInTheDocument();
+    // Close it again, or the story opens with the tooltip showing.
+    await userEvent.unhover(row.querySelector("span")!);
     await expect(canvas.getByText("Metadata Updated")).toBeInTheDocument();
   },
 };

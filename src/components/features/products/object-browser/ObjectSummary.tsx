@@ -1,4 +1,4 @@
-import { DataList, Flex, Button, Box, Tooltip } from "@radix-ui/themes";
+import { DataList, Flex, Button, Box } from "@radix-ui/themes";
 import { DownloadIcon } from "@radix-ui/react-icons";
 import type {
   DataConnection,
@@ -11,6 +11,7 @@ import { ChecksumVerifier } from "../ChecksumVerifier";
 import { MonoText } from "@/components/core/MonoText";
 import { CopyToClipboard } from "@/components/core/CopyToClipboard";
 import { fileSourceUrl } from "@/lib/urls";
+import { Hint } from "@/components/core/Hint";
 import { exactBytes, formatBytes } from "@/lib/format";
 
 interface ObjectSummaryProps {
@@ -58,9 +59,9 @@ export function ObjectSummary({
         <DataList.Item>
           <DataList.Label>Size</DataList.Label>
           <DataList.Value>
-            <Tooltip content={exactBytes(objectInfo.size)}>
-              <MonoText tabIndex={0}>{formatBytes(objectInfo.size)}</MonoText>
-            </Tooltip>
+            <MonoText>
+              <Hint tip={exactBytes(objectInfo.size)}>{formatBytes(objectInfo.size)}</Hint>
+            </MonoText>
           </DataList.Value>
         </DataList.Item>
 

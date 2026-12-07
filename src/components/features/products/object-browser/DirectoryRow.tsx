@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { MonoText } from "@/components/core/MonoText";
 import type { FileNode } from "./utils";
 import type { Product } from "@/types";
+import { Hint } from "@/components/core/Hint";
 import { exactBytes, formatBytes } from "@/lib/format";
 import { useWhen } from "@/hooks/useWhen";
 import { objectUrl } from "@/lib/urls";
@@ -41,8 +42,8 @@ import {
 function Modified({ iso }: { iso: string }) {
   const { text, hover } = useWhen(iso);
   return (
-    <MonoText color="gray" size="1" title={hover} className={styles.numeric}>
-      {text}
+    <MonoText color="gray" size="1" className={styles.numeric}>
+      <Hint tip={hover}>{text}</Hint>
     </MonoText>
   );
 }
@@ -200,13 +201,10 @@ export function DirectoryRow({
           </Box>
 
           {/* Folders have no size or mtime, so their cells stay blank. */}
-          <MonoText
-            color="gray"
-            size="1"
-            className={styles.numeric}
-            title={!item.isDirectory && item.size > 0 ? exactBytes(item.size) : undefined}
-          >
-            {!item.isDirectory && item.size > 0 ? formatBytes(item.size) : ""}
+          <MonoText color="gray" size="1" className={styles.numeric}>
+            <Hint tip={!item.isDirectory && item.size > 0 ? exactBytes(item.size) : undefined}>
+              {!item.isDirectory && item.size > 0 ? formatBytes(item.size) : ""}
+            </Hint>
           </MonoText>
 
           {/* Directories have no real mtime. */}

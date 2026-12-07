@@ -9,6 +9,7 @@ import type {
   UsageTotals,
   UsageUsers,
 } from "@/lib/clients/analytics";
+import { Hint } from "@/components/core/Hint";
 import { exactBytes, formatBytes } from "@/lib/format";
 import { objectUrl } from "@/lib/urls";
 import {
@@ -210,8 +211,8 @@ export function ProductAnalyticsView({
                       </Text>
                     </Table.Cell>
                     <Table.Cell justify="end">
-                      <Text size="1" title={exactBytes(file.bytes)} style={mono()}>
-                        {formatBytes(file.bytes, 1)}
+                      <Text size="1" style={mono()}>
+                        <Hint tip={exactBytes(file.bytes)}>{formatBytes(file.bytes, 1)}</Hint>
                       </Text>
                     </Table.Cell>
                   </Table.Row>

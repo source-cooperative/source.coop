@@ -4,6 +4,7 @@
  * Shared client-side pieces for the analytics card (UsagePanel) and the
  * product analytics page (ProductAnalyticsView).
  */
+import { Hint } from "@/components/core/Hint";
 import { Box, Flex, Text, Tooltip } from "@radix-ui/themes";
 import {
   BarChart,
@@ -117,19 +118,15 @@ export function Stat({
   return (
     <Box pl="3" style={{ borderLeft: "1px solid var(--gray-4)" }}>
       <MonoLabel help={help}>{label}</MonoLabel>
-      <Tooltip content={title} open={title ? undefined : false}>
-        <Text
-          as="div"
-          size="3"
-          weight="bold"
-          mt="1"
-          // Focusable so keyboard users reach the tooltip, too.
-          tabIndex={title ? 0 : undefined}
-          style={mono({ whiteSpace: "nowrap" })}
-        >
-          {value}
-        </Text>
-      </Tooltip>
+      <Text
+        as="div"
+        size="3"
+        weight="bold"
+        mt="1"
+        style={mono({ whiteSpace: "nowrap" })}
+      >
+        <Hint tip={title}>{value}</Hint>
+      </Text>
     </Box>
   );
 }

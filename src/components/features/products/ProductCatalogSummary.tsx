@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Box, Card, Text } from "@radix-ui/themes";
+import { Hint } from "@/components/core/Hint";
 import { SectionHeader } from "@/components/core/SectionHeader";
 import { MonoLabel, Stat, StatRow } from "@/components/features/analytics/panels";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -92,8 +93,8 @@ export function ProductObjectTypesCard({ entry }: { entry?: CatalogEntry }) {
                         <ObjectTypeSwatch index={index} hovered={hovered} />
                         <Text color={index === hovered ? "green" : undefined}>{row.label}</Text>
                       </th>
-                      <td title={row.bytes === undefined ? undefined : exactBytes(row.bytes)}>{bytes(row.bytes)}</td>
-                      <td title={row.objects === undefined ? undefined : exactCount(row.objects)}>{count(row.objects)}</td>
+                      <td><Hint tip={row.bytes === undefined ? undefined : exactBytes(row.bytes)}>{bytes(row.bytes)}</Hint></td>
+                      <td><Hint tip={row.objects === undefined ? undefined : exactCount(row.objects)}>{count(row.objects)}</Hint></td>
                       <td className={styles.share}>{share(row.objectShare)}</td>
                     </tr>
                   ))}
