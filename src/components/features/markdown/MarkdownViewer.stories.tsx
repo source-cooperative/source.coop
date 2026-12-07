@@ -14,11 +14,11 @@ type Story = StoryObj<typeof meta>;
 const content =
   "This repository includes a **geospatial** dataset of [Places](https://overturemaps.org).\n\n# You can navigate to @tabaqat to explore our repositories.";
 
-/** Headings and bold keep their formatting, and headings get permalinks, as in a README. */
+/** Headings keep their full size and get permalinks, as in a README. */
 export const Default: Story = { args: { content } };
 
 /**
- * A product description sits under the page title, so headings, bold and
- * other formatting render as plain text. Links and inline code still work.
+ * A product description sits under the page title, so a `#` heading in it
+ * renders as a bold line at body size instead of outshouting the title.
  */
-export const Plain: Story = { args: { content, plain: true } };
+export const FlatHeadings: Story = { args: { content, flatHeadings: true } };

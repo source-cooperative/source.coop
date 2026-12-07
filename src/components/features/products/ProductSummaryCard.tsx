@@ -34,7 +34,7 @@ export async function ProductSummaryCard({
       </Flex>
       {product.description && (
         <Text color="gray" size="4" mb="4">
-          <MarkdownViewer content={product.description} plain />
+          <MarkdownViewer content={product.description} flatHeadings />
         </Text>
       )}
       {product.metadata.tags && product.metadata.tags.length > 0 && (

@@ -15,13 +15,11 @@ describe("MarkdownViewer", () => {
     expect(hrefs).toEqual(["#user-content-contents", "#", "https://x.test/#a"]);
   });
 
-  it("plain shows formatting as text and keeps links", () => {
+  it("flatHeadings renders headings as bold paragraphs, not h1-h6", () => {
     const { container } = render(
-      <MarkdownViewer content={"# Title\n\n**bold** [x](https://x.test)"} plain />,
+      <MarkdownViewer content={"# Title"} flatHeadings />,
     );
-    expect(container.querySelector("h1,strong")).toBeNull();
-    expect(container.textContent).toContain("Title");
-    expect(container.textContent).toContain("bold");
-    expect(container.querySelector("a")?.getAttribute("href")).toBe("https://x.test");
+    expect(container.querySelector("h1,h2,h3,h4,h5,h6")).toBeNull();
+    expect(container.querySelector("p")?.textContent).toBe("Title");
   });
 });
