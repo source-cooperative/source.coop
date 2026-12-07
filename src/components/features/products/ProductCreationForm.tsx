@@ -107,7 +107,12 @@ export function ProductCreationForm({
   const [productId, setProductId] = useState(
     isEditMode ? product.product_id : ""
   );
-  const validationState = useProductIdValidation(productId, accountId);
+  // The ID can't change once the product exists and its field is create-only,
+  // so edit mode checks nothing: an empty ID is the hook's "don't look".
+  const validationState = useProductIdValidation(
+    isEditMode ? "" : productId,
+    accountId,
+  );
 
   // Connections available to the currently selected owner account: either
   // unowned (Source-Coop-managed) or explicitly owned by that account. A
