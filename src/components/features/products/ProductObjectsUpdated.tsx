@@ -1,6 +1,6 @@
 "use client";
 
-import { DataList } from "@radix-ui/themes";
+import { DataList, Tooltip } from "@radix-ui/themes";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useWhen } from "@/hooks/useWhen";
 
@@ -32,6 +32,8 @@ export function ProductObjectsUpdated({
 function When({ iso }: { iso: string }) {
   const { text, hover } = useWhen(iso);
   return (
-    <span title={hover}>{text}</span>
+    <Tooltip content={hover}>
+      <span tabIndex={0}>{text}</span>
+    </Tooltip>
   );
 }

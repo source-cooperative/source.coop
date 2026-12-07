@@ -1,4 +1,4 @@
-import { DataList, Flex, Button, Box } from "@radix-ui/themes";
+import { DataList, Flex, Button, Box, Tooltip } from "@radix-ui/themes";
 import { DownloadIcon } from "@radix-ui/react-icons";
 import type {
   DataConnection,
@@ -58,7 +58,9 @@ export function ObjectSummary({
         <DataList.Item>
           <DataList.Label>Size</DataList.Label>
           <DataList.Value>
-            <MonoText title={exactBytes(objectInfo.size)}>{formatBytes(objectInfo.size)}</MonoText>
+            <Tooltip content={exactBytes(objectInfo.size)}>
+              <MonoText tabIndex={0}>{formatBytes(objectInfo.size)}</MonoText>
+            </Tooltip>
           </DataList.Value>
         </DataList.Item>
 
@@ -73,7 +75,7 @@ export function ObjectSummary({
           <DataList.Label>Last Modified</DataList.Label>
           <DataList.Value>
             <MonoText>
-              <DateText date={objectInfo.updated_at} />
+              <DateText date={objectInfo.updated_at} tooltip />
             </MonoText>
           </DataList.Value>
         </DataList.Item>

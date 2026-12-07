@@ -42,14 +42,14 @@ export function ProductMetaContent({ product }: ProductMetaContentProps) {
       <DataList.Item>
         <DataList.Label>Created</DataList.Label>
         <DataList.Value>
-          <DateText date={product.created_at} />
+          <DateText date={product.created_at} tooltip />
         </DataList.Value>
       </DataList.Item>
 
       <DataList.Item>
         <DataList.Label>Metadata Updated</DataList.Label>
         <DataList.Value>
-          <DateText date={product.updated_at} />
+          <DateText date={product.updated_at} tooltip />
         </DataList.Value>
       </DataList.Item>
 

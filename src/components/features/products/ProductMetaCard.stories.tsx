@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { ProductVisibility, type Product } from "@/types";
 import { ProductMetaCard } from "./ProductMetaCard";
 
@@ -10,7 +10,8 @@ import { ProductMetaCard } from "./ProductMetaCard";
  * **Metadata Updated** is when someone last edited the product's own record,
  * such as its title or description. **Objects Updated** is when any object in
  * the product was last written, from the metadata catalog, shown as the
- * viewer's local date, with the full time and how long ago on hover. The
+ * viewer's local date, with the full time, how long ago and the UTC time in a
+ * tooltip on hover or focus. The
  * catalog loads in the browser after the page, so that row appears a moment
  * later, and is left out for a product it has no date for.
  */
@@ -59,7 +60,11 @@ export const Default: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByTitle(/\(3 days ago\)$/)).toBeInTheDocument();
+    const row = (await canvas.findByText("Objects Updated")).nextElementSibling as HTMLElement;
+    await userEvent.hover(row.querySelector("span")!);
+    await expect(
+      (await within(document.body).findAllByText(/\(3 days ago\) · \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0],
+    ).toBeInTheDocument();
     await expect(canvas.getByText("Metadata Updated")).toBeInTheDocument();
   },
 };

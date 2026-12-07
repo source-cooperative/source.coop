@@ -111,22 +111,25 @@ export function Stat({
   label: string;
   help: string;
   value: string;
-  /** The raw value, shown on hover; omit when `value` is already exact. */
+  /** The raw value, shown in a tooltip on hover or focus; omit when `value` is already exact. */
   title?: string;
 }) {
   return (
     <Box pl="3" style={{ borderLeft: "1px solid var(--gray-4)" }}>
       <MonoLabel help={help}>{label}</MonoLabel>
-      <Text
-        as="div"
-        size="3"
-        weight="bold"
-        mt="1"
-        title={title}
-        style={mono({ whiteSpace: "nowrap" })}
-      >
-        {value}
-      </Text>
+      <Tooltip content={title} open={title ? undefined : false}>
+        <Text
+          as="div"
+          size="3"
+          weight="bold"
+          mt="1"
+          // Focusable so keyboard users reach the tooltip, too.
+          tabIndex={title ? 0 : undefined}
+          style={mono({ whiteSpace: "nowrap" })}
+        >
+          {value}
+        </Text>
+      </Tooltip>
     </Box>
   );
 }
