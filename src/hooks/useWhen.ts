@@ -17,6 +17,6 @@ export function useWhen(iso: string) {
   if (!inBrowser) return { text: formatDate(iso), hover: exactDate(iso) };
   return {
     text: formatDate(iso, true),
-    hover: `${formatRelativeTime(iso)}, ${exactDate(iso)}`,
+    hover: [formatRelativeTime(iso), exactDate(iso)].filter(Boolean).join(", "),
   };
 }

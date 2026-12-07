@@ -53,13 +53,13 @@ export function ProductObjectTypesCard({ entry }: { entry?: CatalogEntry }) {
             label="Byte volume"
             help={HELP.bytes}
             value={bytes(entry.total_bytes)}
-            title={entry.total_bytes === undefined ? undefined : exactBytes(entry.total_bytes)}
+            tip={entry.total_bytes === undefined ? undefined : exactBytes(entry.total_bytes)}
           />
           <Stat
             label="Count"
             help={HELP.objects}
             value={count(entry.object_count)}
-            title={entry.object_count === undefined ? undefined : exactCount(entry.object_count)}
+            tip={entry.object_count === undefined ? undefined : exactCount(entry.object_count)}
           />
         </StatRow>
 

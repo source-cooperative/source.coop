@@ -85,7 +85,7 @@ export function ProductAnalyticsView({
             label="Data served"
             help={HELP.served}
             value={formatBytes(shown.bytes, 1)}
-          title={exactBytes(shown.bytes)}
+          tip={exactBytes(shown.bytes)}
           />
           <Stat
             label="Countries"

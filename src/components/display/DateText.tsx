@@ -11,7 +11,5 @@ import { useWhen } from '@/hooks/useWhen';
 export function DateText({ date, tooltip }: { date: string; tooltip?: boolean }) {
   const { text, hover } = useWhen(date);
   if (!tooltip) return <span title={hover}>{text}</span>;
-  return (
-    <Hint tip={hover}>{text}</Hint>
-  );
+  return <Hint tip={hover}>{text}</Hint>;
 }

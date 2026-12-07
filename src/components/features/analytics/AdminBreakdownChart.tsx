@@ -245,7 +245,7 @@ export function AdminBreakdownChart({
             label="Data served"
             help={HELP.served}
             value={formatBytes(totals.bytes, 1)}
-            title={exactBytes(totals.bytes)}
+            tip={exactBytes(totals.bytes)}
           />
           <Stat
             label="Avg bandwidth"
