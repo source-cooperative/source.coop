@@ -43,7 +43,7 @@ function MobileMenuSheet({
       </Dialog.Trigger>
       <Dialog.Content
         className={styles.mobileSheet}
-        maxWidth="100vw"
+        maxWidth="none"
         aria-describedby={undefined}
       >
         <Flex align="center" justify="between" px="4" py="3">
