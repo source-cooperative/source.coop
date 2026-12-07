@@ -9,7 +9,28 @@ import "@/styles/MarkdownViewer.css";
 
 interface MarkdownViewerProps {
   content: string;
+  /**
+   * Renders `#` headings as bold body-size paragraphs, with no permalink.
+   * For short summaries such as a product description, which sit under a page
+   * title and shouldn't outshout it.
+   */
+  flatHeadings?: boolean;
 }
+
+const BoldParagraph = ({ children }: { children?: React.ReactNode }) => (
+  <Text as="p" weight="bold" mb="3">
+    {children}
+  </Text>
+);
+
+const flatHeadingComponents = {
+  h1: BoldParagraph,
+  h2: BoldParagraph,
+  h3: BoldParagraph,
+  h4: BoldParagraph,
+  h5: BoldParagraph,
+  h6: BoldParagraph,
+};
 
 // Namespaces every id the markdown produces, so a heading can never share an
 // id with the page around it (e.g. a README "Contents" heading and the
@@ -37,7 +58,10 @@ const sanitizeSchema = {
   tagNames: [...(defaultSchema.tagNames || []), "img"],
 };
 
-export function MarkdownViewer({ content }: MarkdownViewerProps) {
+export function MarkdownViewer({
+  content,
+  flatHeadings,
+}: MarkdownViewerProps) {
   if (typeof content !== "string") {
     throw new Error(
       `MarkdownViewer expects string content, got ${typeof content}`
@@ -148,6 +172,7 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
           // Use Bright for code blocks (multiline or has language class)
           return <Code lang={lang}>{codeContent}</Code>;
         },
+        ...(flatHeadings && flatHeadingComponents),
       }}
       >
         {content}
