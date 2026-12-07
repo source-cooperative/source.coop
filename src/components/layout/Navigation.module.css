@@ -47,7 +47,6 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  overflow-x: hidden;
   background: var(--color-panel-solid);
 }
 
@@ -91,10 +90,6 @@
   min-width: 0;
 }
 
-.mobileRowChevron {
-  flex-shrink: 0;
-}
-
 .mobileRowMuted {
   color: var(--gray-a11);
   cursor: default;
@@ -105,6 +100,7 @@
 }
 
 .mobileRowChevron {
+  flex-shrink: 0;
   margin-left: auto;
   color: var(--gray-a11);
   transition: transform 0.15s ease;
