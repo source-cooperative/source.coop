@@ -25,7 +25,7 @@ it("shows the local date, with the UTC time and how long ago in a tooltip", asyn
   expect(screen.getByText("Objects Updated")).toBeInTheDocument();
   const value = screen.getByText(updated.toLocaleDateString(undefined, { dateStyle: "medium" }));
   await userEvent.hover(value);
-  const tip = (await screen.findAllByText(/^\d{4}-\d\d-\d\d [\d:]+ UTC \(3 days ago\)$/))[0];
+  const tip = (await screen.findAllByText(/^3 days ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0];
   expect(tip).toBeInTheDocument();
 });
 

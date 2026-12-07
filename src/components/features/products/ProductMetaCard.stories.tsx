@@ -63,7 +63,7 @@ export const Default: Story = {
     const row = (await canvas.findByText("Objects Updated")).nextElementSibling as HTMLElement;
     await userEvent.hover(row.querySelector("span")!);
     await expect(
-      (await within(document.body).findAllByText(/^\d{4}-\d\d-\d\d [\d:]+ UTC \(3 days ago\)$/))[0],
+      (await within(document.body).findAllByText(/^3 days ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0],
     ).toBeInTheDocument();
     // Close it again, or the story opens with the tooltip showing.
     await userEvent.unhover(row.querySelector("span")!);

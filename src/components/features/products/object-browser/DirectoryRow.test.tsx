@@ -50,7 +50,7 @@ describe("DirectoryRow last modified", () => {
       screen.getByText(updated.toLocaleDateString(undefined, { dateStyle: "medium" }))
     );
     expect(
-      (await screen.findAllByText(/^\d{4}-\d\d-\d\d [\d:]+ UTC \(3 weeks ago\)$/))[0]
+      (await screen.findAllByText(/^3 weeks ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/))[0]
     ).toBeInTheDocument();
   });
 
@@ -62,7 +62,7 @@ describe("DirectoryRow last modified", () => {
       updated_at: new Date().toISOString(),
       isDirectory: true,
     });
-    expect(screen.queryByText(/UTC \(.*ago\)$/)).toBeNull();
+    expect(screen.queryByText(/ago, \d{4}-\d\d-\d\d [\d:]+ UTC$/)).toBeNull();
   });
 
   it("puts copy behind a menu, leaving download as the one row action", () => {
