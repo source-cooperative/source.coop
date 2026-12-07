@@ -1,8 +1,7 @@
 import { Flex, Text } from "@radix-ui/themes";
-import { ArrowTopRightIcon } from "@radix-ui/react-icons";
+import { ArrowTopRightIcon, ChevronRightIcon } from "@radix-ui/react-icons";
 import Link from "next/link";
 import type { Product, PublicAccount } from "@/types";
-import { LinkAway } from "@/components/core/LinkAway";
 import { AccountSelector } from "./AccountSelector";
 import { ProductSelector } from "./ProductSelector";
 import { SettingsHeader } from "./SettingsHeader";
@@ -43,25 +42,21 @@ export function ProductSettingsHeader({
         />
       </Flex>
 
-      {/* The label would cost the names their room on a phone, so it becomes
-          an icon there. */}
-      <Flex display={{ initial: "none", sm: "flex" }}>
-        <LinkAway href={productHref}>View Product</LinkAway>
-      </Flex>
-      <Flex
-        display={{ initial: "flex", sm: "none" }}
-        align="center"
-        flexShrink="0"
+      {/* The label would cost the names their room on a phone, so there it
+          gives way to an arrow icon. */}
+      <Link
+        href={productHref}
+        aria-label="View Product"
+        style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
       >
-        <Link
-          href={productHref}
-          aria-label="View Product"
-          title="View Product"
-          style={{ display: "flex" }}
-        >
+        <Flex align="center" gap="2" display={{ initial: "none", sm: "flex" }}>
+          <Text size="1">View Product</Text>
+          <ChevronRightIcon width="14" height="14" />
+        </Flex>
+        <Flex display={{ initial: "flex", sm: "none" }}>
           <ArrowTopRightIcon width="18" height="18" />
-        </Link>
-      </Flex>
+        </Flex>
+      </Link>
     </SettingsHeader>
   );
 }
