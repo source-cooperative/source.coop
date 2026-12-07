@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { userEvent, within } from "storybook/test";
-import { AccountDropdown } from "./AccountDropdown";
+import { Flex } from "@radix-ui/themes";
+import { AccountDropdown, AccountDropdownSkeleton } from "./AccountDropdown";
+import { Logo } from "./Logo";
 import { publicView } from "@/types";
 import { S3CredentialsProvider } from "@/components/features/uploader/CredentialsProvider";
 import { UploadProvider } from "@/components/features/uploader/UploadProvider";
@@ -95,4 +97,28 @@ export const TagsToReview: Story = {
     await openMenu(canvasElement);
     await userEvent.hover(within(document.body).getByText("Admin"));
   },
+};
+
+/**
+ * The placeholder shown in the header while the account menu loads, at desktop
+ * width: an avatar and a name, matching the dropdown that replaces it.
+ */
+export const Loading: Story = {
+  args: { session: session([]), accounts },
+  render: () => (
+    <Flex justify="between" align="center" gap="4">
+      <Logo />
+      <AccountDropdownSkeleton />
+    </Flex>
+  ),
+};
+
+/**
+ * The same placeholder on a phone, where the menu is a single hamburger
+ * button, so the placeholder is a single small block at the right of the logo
+ * rather than the desktop avatar and name.
+ */
+export const LoadingMobile: Story = {
+  ...Loading,
+  globals: { viewport: { value: "mobile1", isRotated: false } },
 };
