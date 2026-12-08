@@ -68,7 +68,6 @@ interface PageState {
 const first = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
 
-
 const DAY_MS = 86_400_000;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const todayUtc = () => new Date().setUTCHours(0, 0, 0, 0);

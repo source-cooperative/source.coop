@@ -24,10 +24,11 @@ const COMPACT = new Intl.NumberFormat("en-US", {
 
 /**
  * A count as "8", "18.3K", "346K" or "1.2M": at most one decimal and three
- * digits, so large numbers don't crowd a card. Every count in the UI goes
+ * digits, so large numbers don't crowd a card. It doesn't round, so a chart
+ * axis can show 0.5; `Count` rounds a sampled estimate first. Every count in the UI goes
  * through this; pair it with `exactCount` in a tooltip (see `Count`).
  */
-export const formatCount = (count: number) => COMPACT.format(Math.round(count));
+export const formatCount = (count: number) => COMPACT.format(count);
 
 /** The exact count for a hover, e.g. "28,986". */
 export const exactCount = (count: number) => count.toLocaleString("en-US");

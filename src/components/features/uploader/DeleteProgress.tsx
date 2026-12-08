@@ -7,16 +7,15 @@ import { productUrl } from "@/lib/urls";
 import type { DeleteJob } from "./UploadProvider";
 
 // "118K" rather than "118,342": a menu row has no room for the digits.
-const compact = formatCount;
-const count = (n: number) => `${compact(n)} ${n === 1 ? "file" : "files"}`;
+const count = (n: number) => `${formatCount(n)} ${n === 1 ? "file" : "files"}`;
 
 /** One line describing where a delete has got to. */
 export function deleteStatusText(
   job: Pick<DeleteJob, "status" | "counting" | "deleted" | "total">
 ): string {
   if (job.status === "completed") return `Deleted ${count(job.deleted)}`;
-  if (job.counting) return `Counting files… ${compact(job.total)} found`;
-  return `Deleted ${compact(job.deleted)} of ${count(job.total)}`;
+  if (job.counting) return `Counting files… ${formatCount(job.total)} found`;
+  return `Deleted ${formatCount(job.deleted)} of ${count(job.total)}`;
 }
 
 interface DeleteProgressProps {

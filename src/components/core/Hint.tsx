@@ -19,6 +19,6 @@ export function Hint({ tip, children }: { tip?: string; children: ReactNode }) {
 /** A count, compact, with the exact figure in a tooltip once the two differ. */
 export function Count({ n }: { n: number }) {
   const exact = exactCount(Math.round(n));
-  const shown = formatCount(n);
+  const shown = formatCount(Math.round(n));
   return <Hint tip={exact === shown ? undefined : exact}>{shown}</Hint>;
 }

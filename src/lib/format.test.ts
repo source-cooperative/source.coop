@@ -124,7 +124,7 @@ describe("formatCount", () => {
     expect(formatCount(1_234_567)).toBe("1.2M");
   });
 
-  it("rounds a sampled estimate to a whole count first", () => {
-    expect(formatCount(7.6)).toBe("8");
+  it("leaves a fraction alone, for a chart axis", () => {
+    expect(formatCount(0.5)).toBe("0.5");
   });
 });

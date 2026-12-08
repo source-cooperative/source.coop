@@ -93,9 +93,6 @@ const DRILL_INTERVAL: Record<number, number> = {
   1: 1,
 };
 
-// en-US explicitly: this renders in SSR HTML, and locale-following
-// toLocaleString() would hydrate differently for non-en visitors.
-
 function formatMetric(value: number, metric: Metric): string {
   return metric === "bytes" ? formatBytes(value) : formatCount(value);
 }
