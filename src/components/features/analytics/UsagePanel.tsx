@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { Flex } from "@radix-ui/themes";
 import type { UsagePoint, UsageTotals } from "@/lib/clients/analytics";
+import { Count } from "@/components/core/Hint";
 import { exactBytes, formatBytes } from "@/lib/format";
 import {
   RequestsChart,
   HELP,
   HoverCaption,
-  numberFormat,
   Stat,
   StatRow,
 } from "./panels";
@@ -37,12 +37,12 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
         <Stat
           label="Requests"
           help={HELP.requests}
-          value={numberFormat.format(Math.round(shown.requests))}
+          value={<Count n={shown.requests} />}
         />
         <Stat
           label="Downloads"
           help={HELP.fullDownloads}
-          value={numberFormat.format(Math.round(shown.fullDownloads))}
+          value={<Count n={shown.fullDownloads} />}
         />
         <Stat
           label="Data served"
@@ -53,7 +53,7 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
         <Stat
           label="Countries"
           help={HELP.countries}
-          value={numberFormat.format(shown.countries)}
+          value={<Count n={shown.countries} />}
         />
       </StatRow>
 

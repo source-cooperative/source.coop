@@ -39,7 +39,7 @@ import { MonoLabel } from "@/components/features/analytics/panels";
 import { HELP, mono } from "@/components/features/analytics/style";
 import { AdminFiltersForm } from "@/components/features/analytics/AdminFiltersForm";
 import { GroupByChips } from "@/components/features/analytics/GroupByChips";
-import { Hint } from "@/components/core/Hint";
+import { Count, Hint } from "@/components/core/Hint";
 import { adminAnalyticsUrl, exactBytes, formatBytes } from "@/lib";
 import { accountUrl } from "@/lib/urls";
 import { accountsTable } from "@/lib/clients/database";
@@ -67,8 +67,6 @@ interface PageState {
 
 const first = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
-
-const numberFormat = new Intl.NumberFormat("en-US");
 
 const DAY_MS = 86_400_000;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -564,7 +562,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
                     </Table.Cell>
                     <Table.Cell justify="end">
                       <Text size="1" style={mono()}>
-                        {numberFormat.format(Math.round(group.requests))}
+                        <Count n={group.requests} />
                       </Text>
                     </Table.Cell>
                     <Table.Cell>

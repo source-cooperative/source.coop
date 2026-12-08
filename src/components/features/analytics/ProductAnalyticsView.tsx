@@ -9,7 +9,7 @@ import type {
   UsageTotals,
   UsageUsers,
 } from "@/lib/clients/analytics";
-import { Hint } from "@/components/core/Hint";
+import { Count, Hint } from "@/components/core/Hint";
 import { exactBytes, formatBytes } from "@/lib/format";
 import { objectUrl } from "@/lib/urls";
 import {
@@ -18,7 +18,6 @@ import {
   HoverCaption,
   MonoLabel,
   mono,
-  numberFormat,
   Stat,
   StatRow,
   UsersContent,
@@ -74,12 +73,12 @@ export function ProductAnalyticsView({
           <Stat
             label="Requests"
             help={HELP.requests}
-            value={numberFormat.format(Math.round(shown.requests))}
+            value={<Count n={shown.requests} />}
           />
           <Stat
             label="Daily avg"
             help={HELP.dailyAvg}
-            value={numberFormat.format(Math.round(totals.requests / days.length))}
+            value={<Count n={totals.requests / days.length} />}
           />
           <Stat
             label="Data served"
@@ -90,7 +89,7 @@ export function ProductAnalyticsView({
           <Stat
             label="Countries"
             help={HELP.countries}
-            value={numberFormat.format(shown.countries)}
+            value={<Count n={shown.countries} />}
           />
         </StatRow>
 
@@ -150,7 +149,7 @@ export function ProductAnalyticsView({
                           {row.label}
                         </Text>
                         <Text size="1" color="gray" style={mono()}>
-                          {numberFormat.format(Math.round(row.requests))}
+                          <Count n={row.requests} />
                         </Text>
                       </Flex>
                       <Box
@@ -207,7 +206,7 @@ export function ProductAnalyticsView({
                     </Table.RowHeaderCell>
                     <Table.Cell justify="end">
                       <Text size="1" style={mono()}>
-                        {numberFormat.format(Math.round(file.requests))}
+                        <Count n={file.requests} />
                       </Text>
                     </Table.Cell>
                     <Table.Cell justify="end">

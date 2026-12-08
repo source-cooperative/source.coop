@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Tooltip } from "@radix-ui/themes";
+import { exactCount, formatCount } from "@/lib/format";
 
 /**
  * Wraps a value so its raw form (exact bytes, a full count, a UTC time) shows
@@ -13,4 +14,11 @@ export function Hint({ tip, children }: { tip?: string; children: ReactNode }) {
       <span tabIndex={0}>{children}</span>
     </Tooltip>
   );
+}
+
+/** A count, compact, with the exact figure in a tooltip once the two differ. */
+export function Count({ n }: { n: number }) {
+  const exact = exactCount(Math.round(n));
+  const shown = formatCount(Math.round(n));
+  return <Hint tip={exact === shown ? undefined : exact}>{shown}</Hint>;
 }

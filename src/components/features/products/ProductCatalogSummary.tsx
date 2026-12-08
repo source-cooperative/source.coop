@@ -6,7 +6,7 @@ import { Hint } from "@/components/core/Hint";
 import { SectionHeader } from "@/components/core/SectionHeader";
 import { MonoLabel, Stat, StatRow } from "@/components/features/analytics/panels";
 import { useCatalog } from "@/hooks/useCatalog";
-import { exactBytes, exactCount, formatBytes } from "@/lib/format";
+import { exactBytes, exactCount, formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import {
   defaultMeasure,
@@ -14,7 +14,6 @@ import {
   ObjectTypeSwatch,
   objectTypeRows,
   objectTypeSegments,
-  formatCount,
   formatShare,
   hasCatalogStats,
 } from "./ProductCatalogStats";

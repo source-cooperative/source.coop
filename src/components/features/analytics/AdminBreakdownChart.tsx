@@ -25,7 +25,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { exactBytes, formatBytes } from "@/lib/format";
+import { Count } from "@/components/core/Hint";
+import { exactBytes, formatBytes, formatCount } from "@/lib/format";
 import { parseActiveIndex, Stat, StatRow } from "./panels";
 import { HELP, mono } from "./style";
 import { seriesColor } from "./palette";
@@ -92,13 +93,8 @@ const DRILL_INTERVAL: Record<number, number> = {
   1: 1,
 };
 
-// en-US explicitly: this renders in SSR HTML, and locale-following
-// toLocaleString() would hydrate differently for non-en visitors.
-const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
-const plain = new Intl.NumberFormat("en-US");
-
 function formatMetric(value: number, metric: Metric): string {
-  return metric === "bytes" ? formatBytes(value) : compact.format(value);
+  return metric === "bytes" ? formatBytes(value) : formatCount(value);
 }
 
 /** formatBytes chokes on sub-1 values (negative log); pin those to bytes. */
@@ -110,7 +106,7 @@ function rate(value: number, bucketMinutes: number, metric: Metric): string {
   const perSec = value / (bucketMinutes * 60);
   return metric === "bytes"
     ? byteRate(perSec)
-    : `${perSec >= 10 ? compact.format(perSec) : perSec.toFixed(2)}/s`;
+    : `${perSec >= 10 ? formatCount(perSec) : perSec.toFixed(2)}/s`;
 }
 
 /**
@@ -239,7 +235,7 @@ export function AdminBreakdownChart({
           <Stat
             label="Requests"
             help={HELP.requests}
-            value={plain.format(Math.round(totals.requests))}
+            value={<Count n={totals.requests} />}
           />
           <Stat
             label="Data served"
@@ -255,12 +251,12 @@ export function AdminBreakdownChart({
           <Stat
             label="Unique IPs"
             help={HELP.uniqueIpsSampled}
-            value={plain.format(totals.uniqueIps)}
+            value={<Count n={totals.uniqueIps} />}
           />
           <Stat
             label="Countries"
             help={HELP.countries}
-            value={plain.format(totals.countries)}
+            value={<Count n={totals.countries} />}
           />
         </StatRow>
         <Flex gap="2" align="center">

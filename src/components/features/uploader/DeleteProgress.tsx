@@ -2,23 +2,20 @@
 import NextLink from "next/link";
 import { Flex, Text, Progress, IconButton, Link } from "@radix-ui/themes";
 import { Cross2Icon } from "@radix-ui/react-icons";
+import { formatCount } from "@/lib/format";
 import { productUrl } from "@/lib/urls";
 import type { DeleteJob } from "./UploadProvider";
 
-// "118.3K" rather than "118,342": a menu row has no room for the digits.
-const compact = new Intl.NumberFormat("en", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-}).format;
-const count = (n: number) => `${compact(n)} ${n === 1 ? "file" : "files"}`;
+// "118K" rather than "118,342": a menu row has no room for the digits.
+const count = (n: number) => `${formatCount(n)} ${n === 1 ? "file" : "files"}`;
 
 /** One line describing where a delete has got to. */
 export function deleteStatusText(
   job: Pick<DeleteJob, "status" | "counting" | "deleted" | "total">
 ): string {
   if (job.status === "completed") return `Deleted ${count(job.deleted)}`;
-  if (job.counting) return `Counting files… ${compact(job.total)} found`;
-  return `Deleted ${compact(job.deleted)} of ${count(job.total)}`;
+  if (job.counting) return `Counting files… ${formatCount(job.total)} found`;
+  return `Deleted ${formatCount(job.deleted)} of ${count(job.total)}`;
 }
 
 interface DeleteProgressProps {
