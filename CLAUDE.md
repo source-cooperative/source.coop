@@ -82,7 +82,7 @@ ui.source.coop — not a code comment. Write it for a reader.
 Show these human-readable (`formatBytes`, `formatCount`, `formatDate`), and put
 the raw value in a tooltip on the value itself: `exactBytes`, `exactCount` or
 `exactDate` from `src/lib/format.ts`, shown through `Hint`. A date's tooltip is
-the UTC time and how long ago, not the local time. `Stat` takes a `title` for
+the UTC time and how long ago, not the local time. `Stat` takes a `tip` for
 this, and `DateText` takes `tooltip`. Help text defines a label and never
 carries a value, so "Exactly 28,986" doesn't belong in it. Use `Hint` rather
 than a `title` attribute, which keyboard users can't reach, and rather than a
