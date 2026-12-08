@@ -20,7 +20,7 @@ import {
 } from "@radix-ui/react-icons";
 import { useUploadManager } from "@/components/features/uploader/UploadProvider";
 import { productUrl } from "@/lib/urls";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatCount } from "@/lib/format";
 import { DeleteProgress } from "./DeleteProgress";
 
 // A folder upload queues one entry per file; rendering thousands hangs the tab.
@@ -180,7 +180,7 @@ export function ActivitySubmenu() {
               })}
               {hidden > 0 && (
                 <Text size="1" color="gray" align="center">
-                  and {hidden.toLocaleString("en")} more…
+                  and {formatCount(hidden)} more…
                 </Text>
               )}
             </Flex>

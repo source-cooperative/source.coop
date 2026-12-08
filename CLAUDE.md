@@ -81,7 +81,9 @@ ui.source.coop — not a code comment. Write it for a reader.
 
 Show these human-readable (`formatBytes`, `formatCount`, `formatDate`), and put
 the raw value in a tooltip on the value itself: `exactBytes`, `exactCount` or
-`exactDate` from `src/lib/format.ts`, shown through `Hint`. A date's tooltip is
+`exactDate` from `src/lib/format.ts`, shown through `Hint`. Every count goes
+through `formatCount` (no other `Intl.NumberFormat` for compact numbers), and
+`Count` renders one with its exact figure. A date's tooltip is
 the UTC time and how long ago, not the local time. `Stat` takes a `tip` for
 this, and `DateText` takes `tooltip`. Help text defines a label and never
 carries a value, so "Exactly 28,986" doesn't belong in it. Use `Hint` rather

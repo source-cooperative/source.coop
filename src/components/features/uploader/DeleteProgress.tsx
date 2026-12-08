@@ -2,14 +2,12 @@
 import NextLink from "next/link";
 import { Flex, Text, Progress, IconButton, Link } from "@radix-ui/themes";
 import { Cross2Icon } from "@radix-ui/react-icons";
+import { formatCount } from "@/lib/format";
 import { productUrl } from "@/lib/urls";
 import type { DeleteJob } from "./UploadProvider";
 
-// "118.3K" rather than "118,342": a menu row has no room for the digits.
-const compact = new Intl.NumberFormat("en", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-}).format;
+// "118K" rather than "118,342": a menu row has no room for the digits.
+const compact = formatCount;
 const count = (n: number) => `${compact(n)} ${n === 1 ? "file" : "files"}`;
 
 /** One line describing where a delete has got to. */

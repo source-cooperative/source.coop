@@ -1,6 +1,6 @@
 import { Badge, Box, Card, Flex, Skeleton, Text } from "@radix-ui/themes";
 import { SectionHeader } from "@/components/core/SectionHeader";
-import { exactBytes, exactCount, exactDate, formatBytes, formatRelative } from "@/lib/format";
+import { exactBytes, exactCount, exactDate, formatBytes, formatCount, formatRelative } from "@/lib/format";
 import type { CatalogEntry } from "@/types/catalog";
 import styles from "./ProductCatalogStats.module.css";
 
@@ -174,20 +174,6 @@ export function ObjectTypeBar({
     </div>
   );
 }
-
-const COMPACT = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumSignificantDigits: 3,
-  maximumFractionDigits: 1,
-  roundingPriority: "lessPrecision",
-});
-
-/**
- * An object count as "8", "18.3K", "346K" or "1.2M": at most one decimal and
- * three digits, so large products don't crowd the cards. Pair it with the
- * exact count in a tooltip.
- */
-export const formatCount = (count: number) => COMPACT.format(count);
 
 const objects = (count: number) =>
   `${formatCount(count)} ${count === 1 ? "object" : "objects"}`;

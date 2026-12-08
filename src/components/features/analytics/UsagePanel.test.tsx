@@ -28,9 +28,9 @@ const totals = { bytes: 10 * 1024 ** 3, requests: 12847, fullDownloads: 3210, co
 it("shows window requests, data served, and countries", () => {
   renderPanel(<UsagePanel days={days} totals={totals} />);
   expect(screen.getByText("Requests")).toBeInTheDocument();
-  expect(screen.getByText("12.8k")).toBeInTheDocument();
+  expect(screen.getByText("12.8K")).toBeInTheDocument();
   expect(screen.getByText("Downloads")).toBeInTheDocument();
-  expect(screen.getByText("3.2k")).toBeInTheDocument();
+  expect(screen.getByText("3.2K")).toBeInTheDocument();
   expect(screen.getByText("Data served")).toBeInTheDocument();
   expect(screen.getByText("10 GB")).toBeInTheDocument();
   expect(screen.getByText("Countries")).toBeInTheDocument();

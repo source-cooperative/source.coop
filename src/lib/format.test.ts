@@ -1,4 +1,4 @@
-import { exactBytes, exactCount, exactDate, formatDate, formatRelative, formatRelativeTime, formatUrl } from "./format";
+import { exactBytes, exactCount, exactDate, formatCount, formatDate, formatRelative, formatRelativeTime, formatUrl } from "./format";
 
 describe("formatRelative", () => {
   const now = Date.parse("2026-10-21T12:00:00Z");
@@ -113,5 +113,18 @@ describe("exact values", () => {
 
   it("gives an unparseable date no tip instead of throwing", () => {
     expect(exactDate("not a date")).toBe("");
+  });
+});
+
+describe("formatCount", () => {
+  it("keeps three digits and at most one decimal", () => {
+    expect(formatCount(8)).toBe("8");
+    expect(formatCount(12_847)).toBe("12.8K");
+    expect(formatCount(346_000)).toBe("346K");
+    expect(formatCount(1_234_567)).toBe("1.2M");
+  });
+
+  it("rounds a sampled estimate to a whole count first", () => {
+    expect(formatCount(7.6)).toBe("8");
   });
 });
