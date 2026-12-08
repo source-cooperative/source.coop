@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.2](https://github.com/source-cooperative/source.coop/compare/v1.8.1...v1.8.2) (2026-12-07)
+
+
+### Features
+
+* **ui:** show exact bytes, counts and UTC dates on hover ([#815](https://github.com/source-cooperative/source.coop/issues/815)) ([0388e76](https://github.com/source-cooperative/source.coop/commit/0388e768990707bf27a0fc3a95249b1c505cc808))
+
+
+### Miscellaneous Chores
+
+* release 1.8.2 ([54af0dd](https://github.com/source-cooperative/source.coop/commit/54af0dd7ef14a9ae6068319de116d3fe0886c144))
+
 ## [1.8.1](https://github.com/source-cooperative/source.coop/compare/v1.8.0...v1.8.1) (2026-12-07)
 
 
