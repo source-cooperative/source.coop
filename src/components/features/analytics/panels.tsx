@@ -30,7 +30,13 @@ export { HELP, mono };
 export const numberFormat = new Intl.NumberFormat("en-US");
 export const compactFormat = new Intl.NumberFormat("en-US", {
   notation: "compact",
+  // One decimal, as on the Objects card: 12,847 reads "12.8k", not "13k".
+  maximumFractionDigits: 1,
 });
+
+/** "12.8k": a large count in a stat tile; pair it with `numberFormat` as the tip. */
+export const compactCount = (n: number) =>
+  compactFormat.format(Math.round(n)).toLowerCase();
 
 /**
  * recharts 3 delivers activeTooltipIndex as a numeric string (or null);
@@ -228,13 +234,13 @@ export function UsersContent({ users }: { users: UsageUsers }) {
         <Stat
           label="Registered"
           help={HELP.registered}
-          value={compactFormat.format(Math.round(users.registered)).toLowerCase()}
+          value={compactCount(users.registered)}
           tip={numberFormat.format(Math.round(users.registered))}
         />
         <Stat
           label="Anon requests"
           help={HELP.anon}
-          value={compactFormat.format(Math.round(users.anonRequests)).toLowerCase()}
+          value={compactCount(users.anonRequests)}
           tip={numberFormat.format(Math.round(users.anonRequests))}
         />
       </StatRow>

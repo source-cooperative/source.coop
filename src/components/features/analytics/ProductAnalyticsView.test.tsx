@@ -44,7 +44,7 @@ it("renders stats, country ranking, and top files", () => {
     </Theme>,
   );
 
-  expect(screen.getByText("12,847")).toBeInTheDocument();
+  expect(screen.getByText("12.8k")).toBeInTheDocument();
   // Daily avg = round(12847 / 30)
   expect(screen.getByText("428")).toBeInTheDocument();
   expect(screen.getByText("By country")).toBeInTheDocument();

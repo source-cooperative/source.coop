@@ -18,6 +18,7 @@ import {
   HoverCaption,
   MonoLabel,
   mono,
+  compactCount,
   numberFormat,
   Stat,
   StatRow,
@@ -74,12 +75,14 @@ export function ProductAnalyticsView({
           <Stat
             label="Requests"
             help={HELP.requests}
-            value={numberFormat.format(Math.round(shown.requests))}
+            value={compactCount(shown.requests)}
+            tip={numberFormat.format(Math.round(shown.requests))}
           />
           <Stat
             label="Daily avg"
             help={HELP.dailyAvg}
-            value={numberFormat.format(Math.round(totals.requests / days.length))}
+            value={compactCount(totals.requests / days.length)}
+            tip={numberFormat.format(Math.round(totals.requests / days.length))}
           />
           <Stat
             label="Data served"

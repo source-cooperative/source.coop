@@ -8,6 +8,7 @@ import {
   RequestsChart,
   HELP,
   HoverCaption,
+  compactCount,
   numberFormat,
   Stat,
   StatRow,
@@ -37,12 +38,14 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
         <Stat
           label="Requests"
           help={HELP.requests}
-          value={numberFormat.format(Math.round(shown.requests))}
+          value={compactCount(shown.requests)}
+          tip={numberFormat.format(Math.round(shown.requests))}
         />
         <Stat
           label="Downloads"
           help={HELP.fullDownloads}
-          value={numberFormat.format(Math.round(shown.fullDownloads))}
+          value={compactCount(shown.fullDownloads)}
+          tip={numberFormat.format(Math.round(shown.fullDownloads))}
         />
         <Stat
           label="Data served"
