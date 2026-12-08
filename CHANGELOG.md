@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.3](https://github.com/source-cooperative/source.coop/compare/v1.8.2...v1.8.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ui:** route every count through one compact formatCount ([#817](https://github.com/source-cooperative/source.coop/issues/817)) ([221b2cc](https://github.com/source-cooperative/source.coop/commit/221b2cc59bd2f6bcdf4ed21a223c7dc18f2cefa6))
+
 ## [1.8.2](https://github.com/source-cooperative/source.coop/compare/v1.8.1...v1.8.2) (2026-12-07)
 
 
