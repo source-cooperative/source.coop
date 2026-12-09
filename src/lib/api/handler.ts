@@ -21,7 +21,7 @@ import {
 export function toResponse<T>(
   result: OperationResult<T>,
   status: number = StatusCodes.OK,
-  input: InputSource = "body"
+  input: InputSource = "body",
 ): Response {
   if (!result.ok) {
     const errors =
@@ -34,18 +34,28 @@ export function toResponse<T>(
 }
 
 /**
- * Lets Vercel's CDN keep a 200 for 60 seconds, but only one
- * given to a caller with no session. The CDN never keeps a request that sends
- * `Authorization`, but a cookie request sends none and the cache key ignores
- * cookies, so an answer built for a signed-in viewer must stay uncached or it
- * would be served to everyone. Problems stay uncached too: a 404 for a product
- * that has just been created should not outlast it.
+ * Lets Vercel's CDN keep a 200 for 60 seconds, but only a `GET` answered to a
+ * caller with no credentials. The CDN's cache key ignores cookies, so an
+ * answer built for a signed-in viewer must stay uncached or it would be served
+ * to everyone. The converse holds too: a cookie caller can be served the
+ * anonymous answer, which is why a `HEAD`, the check the browser makes with its
+ * cookie, stays uncached. A request that sent `Authorization` stays uncached
+ * even when it did not resolve to a session. Problems stay uncached: a 404 for
+ * a product that has just been created should not outlast it.
  */
 export function cacheForAnonymous(
+  request: NextRequest,
   response: Response,
-  session: UserSession | null
+  session: UserSession | null,
 ): Response {
-  if (session || !response.ok) return response;
+  if (
+    session ||
+    request.method !== "GET" ||
+    request.headers.has("Authorization") ||
+    !response.ok
+  ) {
+    return response;
+  }
   response.headers.set("Cache-Control", "public, s-maxage=60");
   return response;
 }
@@ -82,14 +92,18 @@ function problemAt(request: NextRequest, body: Problem, headers?: HeadersInit) {
       instance: origin + pathname,
       ...(request_id && { request_id }),
     },
-    headers
+    headers,
   );
 }
 
 /** `response`, as it happened at `request` if it is a problem. */
 async function withOccurrence(response: Response, request: NextRequest) {
   if (!isProblemResponse(response)) return response;
-  return problemAt(request, (await response.json()) as Problem, response.headers);
+  return problemAt(
+    request,
+    (await response.json()) as Problem,
+    response.headers,
+  );
 }
 
 /**
@@ -99,7 +113,7 @@ async function withOccurrence(response: Response, request: NextRequest) {
  * caller itself wraps its handler in this directly.
  */
 export function withProblems<C>(
-  handler: (request: NextRequest, context: C) => Promise<Response>
+  handler: (request: NextRequest, context: C) => Promise<Response>,
 ) {
   return async (request: NextRequest, context: C): Promise<Response> => {
     try {
@@ -135,7 +149,7 @@ const READS = new Set(["GET", "HEAD"]);
  * and route handlers are not.
  */
 export function withApiSession<P = Record<string, never>>(
-  handler: (ctx: ApiContext<P>) => Promise<Response>
+  handler: (ctx: ApiContext<P>) => Promise<Response>,
 ) {
   return withProblems(async (request, { params }: { params: Promise<P> }) => {
     const session =
@@ -147,7 +161,9 @@ export function withApiSession<P = Record<string, never>>(
     try {
       body = text ? JSON.parse(text) : undefined;
     } catch {
-      return problemResponse(problem("invalid", "Request body is not valid JSON"));
+      return problemResponse(
+        problem("invalid", "Request body is not valid JSON"),
+      );
     }
     return handler({ request, session, params: await params, body });
   });

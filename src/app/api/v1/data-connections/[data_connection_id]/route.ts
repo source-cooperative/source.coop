@@ -31,8 +31,9 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
   cacheForAnonymous(
+    request,
     toResponse(await getDataConnection(session, params.data_connection_id)),
     session
   )

@@ -29,8 +29,9 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
   cacheForAnonymous(
+    request,
     toResponse(await getProduct(session, params.account_id, params.product_id)),
     session
   )
