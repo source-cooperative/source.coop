@@ -57,7 +57,12 @@ export function ProductListItem({
       aria-current={isSelected ? "page" : undefined}
     >
       <article>
-        <Link href={productUrl(product.account_id, product.product_id)}>
+        {/* A list holds up to 100 cards, and a prefetch from here renders the whole
+            product layout on the server, so cards don't prefetch. */}
+        <Link
+          href={productUrl(product.account_id, product.product_id)}
+          prefetch={false}
+        >
           <Heading size="5" weight="bold" color="gray" mb="2">
             {product.title}
           </Heading>

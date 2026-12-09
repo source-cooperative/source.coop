@@ -159,9 +159,13 @@ export function DirectoryRow({
       >
         <div className={styles.columns}>
           <Box style={{ minWidth: 0 }}>
+            {/* A listing can hold hundreds of rows. Each prefetch renders the
+                product layout on the server and returns only the loading
+                shell, so rows don't prefetch. */}
             <Link
               title={item.name}
               href={isUploading ? "#" : href}
+              prefetch={false}
               className={styles.item}
               ref={(el: HTMLAnchorElement | null) => {
                 if (el && itemRefs) itemRefs.current[index] = el;
