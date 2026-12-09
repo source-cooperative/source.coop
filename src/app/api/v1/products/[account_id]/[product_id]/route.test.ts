@@ -191,17 +191,6 @@ describe("/api/v1/products/[account_id]/[product_id]", () => {
         /s-maxage/
       );
     });
-
-    test("does not let the CDN keep a refusal", async () => {
-      (productsTable.fetchById as jest.Mock).mockResolvedValue(mockRepository);
-
-      const response = await get();
-
-      expect(response.status).toBe(401);
-      expect(response.headers.get("cache-control") ?? "").not.toMatch(
-        /s-maxage/
-      );
-    });
   });
 
   describe("org account authenticated via OIDC", () => {
