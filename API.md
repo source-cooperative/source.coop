@@ -216,6 +216,16 @@ moment ago can undo a change someone else made in between.
 `metadata_public` and `metadata_private` whole, so it can't make a partial
 edit of those.
 
+## Caching
+
+Vercel's CDN keeps a response only if it sends `s-maxage`, and its cache key
+ignores cookies. `cacheForAnonymous` is the one way a route opts in: it marks a
+`GET` 200 answered to a caller with no credentials as `public, s-maxage=60`, and
+nothing else. Use it only on a route whose anonymous answer is safe to show
+anyone, and expect a change to show up for anonymous callers up to 60 seconds
+late. The product and data connection reads use it, since the data proxy makes
+them on every request.
+
 ## Compatibility
 
 - **The data proxy** (data.source.coop) is the consumer the API has to stay

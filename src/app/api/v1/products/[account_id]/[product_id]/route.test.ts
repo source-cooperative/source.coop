@@ -144,6 +144,55 @@ describe("/api/v1/products/[account_id]/[product_id]", () => {
 
   });
 
+  describe("CDN caching", () => {
+    const get = (headers?: HeadersInit) =>
+      GET(
+        new NextRequest(
+          "http://localhost/api/v1/products/test-account/test-repo",
+          { headers }
+        ),
+        {
+          params: Promise.resolve({
+            account_id: "test-account",
+            product_id: "test-repo",
+          }),
+        }
+      );
+
+    test("lets the CDN keep a public product read without credentials", async () => {
+      (productsTable.fetchById as jest.Mock).mockResolvedValue({
+        ...mockRepository,
+        visibility: "public",
+      });
+
+      const response = await get();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe(
+        "public, s-maxage=60"
+      );
+    });
+
+    test("does not let the CDN keep a read made with credentials", async () => {
+      (productsTable.fetchById as jest.Mock).mockResolvedValue({
+        ...mockRepository,
+        visibility: "public",
+      });
+      (authenticateWithOidcToken as jest.Mock).mockResolvedValue({
+        identity_id: null,
+        account: { account_id: "test-account", disabled: false, flags: [] },
+        memberships: [],
+      });
+
+      const response = await get({ Authorization: "Bearer oidc-token" });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control") ?? "").not.toMatch(
+        /s-maxage/
+      );
+    });
+  });
+
   describe("org account authenticated via OIDC", () => {
     const mockOrgAccount = {
       type: AccountType.ORGANIZATION,

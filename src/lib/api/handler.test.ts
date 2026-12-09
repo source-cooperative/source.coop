@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getApiSession } from "./utils";
-import { toResponse, withApiSession } from "./handler";
+import { cacheForAnonymous, toResponse, withApiSession } from "./handler";
 import { PROBLEM_CONTENT_TYPE } from "./problems";
 import {
   conflict,
@@ -21,7 +21,8 @@ describe("toResponse", () => {
   it("sends the value with the success status", async () => {
     const res = toResponse(ok({ a: 1 }), 201);
     expect(res.status).toBe(201);
-    await expect(res.json()).resolves.toEqual({ a: 1 });  });
+    await expect(res.json()).resolves.toEqual({ a: 1 });
+  });
 
   it.each([
     [fromZodError(z.object({ a: z.string() }).safeParse({}).error!), 400],
@@ -43,7 +44,10 @@ describe("toResponse", () => {
   });
 
   it("points at each invalid body field", async () => {
-    const schema = z.object({ a: z.string(), b: z.object({ "c/d e": z.number() }) });
+    const schema = z.object({
+      a: z.string(),
+      b: z.object({ "c/d e": z.number() }),
+    });
     const res = toResponse(fromZodError(schema.safeParse({ b: {} }).error!));
     const body = await res.json();
     expect(body.errors).toEqual([
@@ -56,7 +60,7 @@ describe("toResponse", () => {
     const res = toResponse(
       fromZodError(z.object({ limit: z.number() }).safeParse({}).error!),
       200,
-      "query"
+      "query",
     );
     await expect(res.json()).resolves.toMatchObject({
       errors: [{ detail: "Required", parameter: "limit" }],
@@ -83,26 +87,39 @@ describe("withApiSession", () => {
   });
 
   it("hands the handler the session, params and body", async () => {
-    await call({ method: "POST", body: '{"a":1}', headers: { Authorization: "Bearer t" } });
+    await call({
+      method: "POST",
+      body: '{"a":1}',
+      headers: { Authorization: "Bearer t" },
+    });
     expect(handler).toHaveBeenCalledWith(
-      expect.objectContaining({ session, params: { id: "x" }, body: { a: 1 } })
+      expect.objectContaining({ session, params: { id: "x" }, body: { a: 1 } }),
     );
   });
 
   it("reads with the cookie session, but changes nothing without a bearer token", async () => {
     await call();
-    expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ session }));
+    expect(handler).toHaveBeenLastCalledWith(
+      expect.objectContaining({ session }),
+    );
     await call({ method: "POST" });
     expect(handler).toHaveBeenLastCalledWith(
-      expect.objectContaining({ session: null, body: undefined })
+      expect.objectContaining({ session: null, body: undefined }),
     );
     expect(getApiSession).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a body that isn't JSON", async () => {
-    const res = await call({ method: "PATCH", body: "{", headers: { Authorization: "Bearer t" } });
+    const res = await call({
+      method: "PATCH",
+      body: "{",
+      headers: { Authorization: "Bearer t" },
+    });
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toMatchObject({ code: "invalid", instance: "http://localhost/api/v1/x" });
+    await expect(res.json()).resolves.toMatchObject({
+      code: "invalid",
+      instance: "http://localhost/api/v1/x",
+    });
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -127,9 +144,11 @@ describe("withApiSession", () => {
       return res.headers.get("WWW-Authenticate");
     };
     await expect(challenge()).resolves.toBe("Bearer");
-    await expect(challenge({ Authorization: "Basic dTpw" })).resolves.toBe("Bearer");
+    await expect(challenge({ Authorization: "Basic dTpw" })).resolves.toBe(
+      "Bearer",
+    );
     await expect(challenge({ Authorization: "Bearer t" })).resolves.toBe(
-      'Bearer error="invalid_token"'
+      'Bearer error="invalid_token"',
     );
     handler.mockResolvedValueOnce(toResponse(forbidden("No")) as never);
     expect((await call()).headers.has("WWW-Authenticate")).toBe(false);
@@ -152,5 +171,34 @@ describe("withApiSession", () => {
       code: "internal",
       instance: "http://localhost/api/v1/x",
     });
+  });
+});
+
+describe("cacheForAnonymous", () => {
+  const req = (method = "GET", headers?: HeadersInit) =>
+    new NextRequest("http://localhost/x", { method, headers });
+  const kept = (res: Response) =>
+    /s-maxage=60/.test(res.headers.get("cache-control") ?? "");
+  const answer = () => toResponse(ok({ a: 1 }));
+
+  it("lets the CDN keep a 200 to a GET with no credentials", () => {
+    expect(kept(cacheForAnonymous(req(), answer(), null))).toBe(true);
+  });
+
+  it.each([
+    ["a signed-in caller", req(), session as never],
+    ["a HEAD", req("HEAD"), null],
+    [
+      "an Authorization that did not resolve",
+      req("GET", { Authorization: "Bearer x" }),
+      null,
+    ],
+  ])("leaves %s alone", (_, request, who) => {
+    expect(kept(cacheForAnonymous(request, answer(), who))).toBe(false);
+  });
+
+  it("leaves a problem alone", () => {
+    const refusal = toResponse(notFound("Gone"));
+    expect(kept(cacheForAnonymous(req(), refusal, null))).toBe(false);
   });
 });
