@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.4](https://github.com/source-cooperative/source.coop/compare/v1.8.3...v1.8.4) (2026-12-09)
+
+
+### Performance Improvements
+
+* **ui:** stop prefetching list and account links ([#822](https://github.com/source-cooperative/source.coop/issues/822)) ([a96edb2](https://github.com/source-cooperative/source.coop/commit/a96edb2dd6ff309bcc029d0b22ed5630dbc97051))
+
 ## [1.8.3](https://github.com/source-cooperative/source.coop/compare/v1.8.2...v1.8.3) (2026-12-08)
 
 
