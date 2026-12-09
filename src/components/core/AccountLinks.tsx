@@ -39,7 +39,9 @@ export function AvatarLinkCompact({
       <AccountInfoHoverCard {...props} isLink={link}>
         {link ? (
           <RadixLink asChild>
-            <Link href={accountUrl(props.account.account_id)}>{content}</Link>
+            <Link href={accountUrl(props.account.account_id)} prefetch={false}>
+              {content}
+            </Link>
           </RadixLink>
         ) : (
           content
@@ -53,7 +55,7 @@ export function DisplayNameLink(props: AccountDisplayProps) {
   return (
     <AccountInfoHoverCard {...props}>
       <RadixLink asChild>
-        <Link href={accountUrl(props.account.account_id)}>
+        <Link href={accountUrl(props.account.account_id)} prefetch={false}>
           {props.account.name}
         </Link>
       </RadixLink>
