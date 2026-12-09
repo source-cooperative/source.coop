@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getApiSession } from "./utils";
-import { toResponse, withApiSession } from "./handler";
+import { cacheForAnonymous, toResponse, withApiSession } from "./handler";
 import { PROBLEM_CONTENT_TYPE } from "./problems";
 import {
   conflict,
@@ -152,5 +152,25 @@ describe("withApiSession", () => {
       code: "internal",
       instance: "http://localhost/api/v1/x",
     });
+  });
+});
+
+describe("cacheForAnonymous", () => {
+  const cacheControl = (res: Response) =>
+    res.headers.get("cache-control") ?? "";
+
+  it("lets the CDN keep a 200 given to no session", () => {
+    const res = cacheForAnonymous(toResponse(ok({ a: 1 })), null);
+    expect(cacheControl(res)).toBe("public, s-maxage=60");
+  });
+
+  it("leaves a signed-in caller's 200 alone", () => {
+    const res = cacheForAnonymous(toResponse(ok({ a: 1 })), session as never);
+    expect(cacheControl(res)).not.toMatch(/s-maxage/);
+  });
+
+  it("leaves a problem alone", () => {
+    const res = cacheForAnonymous(toResponse(notFound("Gone")), null);
+    expect(cacheControl(res)).not.toMatch(/s-maxage/);
   });
 });

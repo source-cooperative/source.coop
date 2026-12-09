@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DataConnectionObjectSchema } from "@/types";
-import { withApiSession, toResponse } from "@/lib/api/handler";
+import { cacheForAnonymous, withApiSession, toResponse } from "@/lib/api/handler";
 import { bearer, errors, json, registry } from "@/lib/api/openapi";
 import {
   deleteDataConnection,
@@ -23,7 +23,7 @@ registry.registerPath({
   tags: ["Data Connections"],
   summary: "Get a data connection",
   description:
-    "Static keys and SAS tokens are never returned; federated settings such as a role ARN are.",
+    "Static keys and SAS tokens are never returned; federated settings such as a role ARN are. Answers to callers without credentials may be up to 60 seconds old.",
   request: { params },
   responses: {
     200: json("The connection.", DataConnectionObjectSchema),
@@ -32,7 +32,10 @@ registry.registerPath({
 });
 
 export const GET = withApiSession<Params>(async ({ session, params }) =>
-  toResponse(await getDataConnection(session, params.data_connection_id))
+  cacheForAnonymous(
+    toResponse(await getDataConnection(session, params.data_connection_id)),
+    session
+  )
 );
 
 registry.registerPath({

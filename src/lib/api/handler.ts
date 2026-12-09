@@ -33,6 +33,29 @@ export function toResponse<T>(
   return NextResponse.json(result.value, { status });
 }
 
+/** How long Vercel's CDN may hold an answer given to no one in particular. */
+export const ANONYMOUS_CACHE_SECONDS = 60;
+
+/**
+ * Lets Vercel's CDN keep a 200 for `ANONYMOUS_CACHE_SECONDS`, but only one
+ * given to a caller with no session. The CDN never keeps a request that sends
+ * `Authorization`, but a cookie request sends none and the cache key ignores
+ * cookies, so an answer built for a signed-in viewer must stay uncached or it
+ * would be served to everyone. Problems stay uncached too: a 404 for a product
+ * that has just been created should not outlast it.
+ */
+export function cacheForAnonymous(
+  response: Response,
+  session: UserSession | null
+): Response {
+  if (session || !response.ok) return response;
+  response.headers.set(
+    "Cache-Control",
+    `public, s-maxage=${ANONYMOUS_CACHE_SECONDS}`
+  );
+  return response;
+}
+
 /**
  * The challenge every 401 carries (RFC 9110 §11.6.1). A request that sent a
  * bearer token and still got a 401 had that token refused, since
