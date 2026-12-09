@@ -39,7 +39,14 @@ export function AvatarLinkCompact({
       <AccountInfoHoverCard {...props} isLink={link}>
         {link ? (
           <RadixLink asChild>
-            <Link href={accountUrl(props.account.account_id)}>{content}</Link>
+            {/* min-width 0 lets the link shrink below its name's width, so the
+                name truncates instead of spilling into the next grid cell. */}
+            <Link
+              href={accountUrl(props.account.account_id)}
+              style={{ display: "block", minWidth: 0 }}
+            >
+              {content}
+            </Link>
           </RadixLink>
         ) : (
           content
