@@ -19,7 +19,7 @@ const product = {
 } as unknown as Product;
 
 const main = (
-  <Card>
+  <Card style={{ flexGrow: 1 }}>
     <SectionHeader title="Contents">
       <Text as="p" color="gray">
         The objects in the product are listed here.
@@ -37,6 +37,10 @@ const aside = <ProductMetaCard product={product} />;
  * From the `md` breakpoint they sit side by side, the left taking two of three
  * columns. Below it they stack into one column, and every card runs the full
  * width of the page.
+ *
+ * The Contents card grows to the height of the right column, so its bottom
+ * edge lines up with the last card there and the README below starts on one
+ * line across the page.
  */
 const meta = {
   title: "Features/Product page/ProductPageColumns",
@@ -48,7 +52,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Side by side at desktop width. */
+/**
+ * Side by side at desktop width. The Contents card is taller than its single
+ * line of content because the Details card beside it is.
+ */
 export const Desktop: Story = {};
 
 /**

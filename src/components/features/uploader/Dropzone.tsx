@@ -57,6 +57,11 @@ export function Dropzone({
       {...(uploadEnabled ? getRootProps() : {})}
       style={{
         position: "relative",
+        // Lets a card inside fill a taller column (the product page's contents
+        // card stretches down to the README beside the tall sidebar).
+        flexGrow: 1,
+        display: "flex",
+        flexDirection: "column",
         ...(isDragActive && uploadEnabled
           ? {
               border: "3px dashed var(--accent-9)",
