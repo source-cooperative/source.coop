@@ -26,7 +26,7 @@ jobs:
         section. Read the PR description with `gh pr view`. When the diff
         changes a user-facing flow documented at docs.source.coop (creating an
         account or a product, data upload, bring-your-own-bucket, the data
-        proxy) or moves a decision recorded in data.source.coop's `adrs/`
+        proxy) or moves a decision recorded in the architecture repository's `adrs/`
         (authorization, STS credentials, API keys, outbound federation), the
         description has to name the affected doc or ADR — linking the PR that
         updates it, or saying why it still holds. A description that is silent

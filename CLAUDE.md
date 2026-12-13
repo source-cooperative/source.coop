@@ -110,12 +110,13 @@ account or a product, uploading data, bringing your own bucket — dates the pag
 in `docs/using-source/` that describes it, and a change to how the platform is
 put together dates `docs/about-source/`.
 
-[data.source.coop](https://github.com/source-cooperative/data.source.coop) is the
-data proxy, and its `adrs/` directory records the decisions this app shares with
-it: authorization, STS credentials, API keys, outbound federation. An ADR records
-a decision, not the code that implements it, so a change that merely implements
-one leaves it alone. A change that moves the decision needs a new ADR, or an
-amendment to the one it supersedes, in that repository.
+[architecture](https://github.com/source-cooperative/architecture) holds the
+Architecture Decision Records for every service. Its `adrs/` directory records
+the decisions this app shares with the data proxy: authorization, STS
+credentials, API keys, outbound federation. An ADR records a decision, not the
+code that implements it, so a change that merely implements one leaves it alone.
+A change that moves the decision needs a new ADR, or an amendment to the one it
+supersedes, in that repository.
 
 [`public/llms.txt`](public/llms.txt) is the same documentation written for AI
 agents, and it lives in this repository, so it ships in the same PR as the
@@ -126,7 +127,7 @@ fixed. Every URL in the file should resolve in production without auth.
 
 The PR description says which way it went: name the doc, ADR or `llms.txt`
 line the change affects and link the PR carrying that update, or name the ones
-you checked and say why they still hold. "Checked the data-proxy ADRs; 005 still
+you checked and say why they still hold. "Checked the ADRs; 005 still
 describes the model" is worth writing, because silence reads the same whether
 the docs were checked or forgotten.
 
