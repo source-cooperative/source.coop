@@ -2,7 +2,6 @@
 <svg width="48px" height="48px" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>48 Slice</title>
     <style>
-        g[id="48"] { fill: #121a1b; }
         @media (prefers-color-scheme: dark) { g[id="48"] { fill: #EFEBEA; } }
     </style>
     <g id="Favicon" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
