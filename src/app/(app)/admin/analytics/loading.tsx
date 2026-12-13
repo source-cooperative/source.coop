@@ -15,7 +15,7 @@ export default function AdminAnalyticsLoading() {
           <Flex
             direction="column"
             gap="3"
-            style={{ flexGrow: 3, flexBasis: 0, minWidth: 300 }}
+            style={{ flexGrow: 3, flexBasis: 0, minWidth: "min(300px, 100%)" }}
           >
             <Skeleton height="28px" width="70%" />
             <Skeleton height="64px" />
@@ -23,7 +23,7 @@ export default function AdminAnalyticsLoading() {
           <Flex
             direction="column"
             gap="3"
-            style={{ flexGrow: 2, flexBasis: 0, minWidth: 260 }}
+            style={{ flexGrow: 2, flexBasis: 0, minWidth: "min(260px, 100%)" }}
           >
             <Skeleton height="28px" />
             <Skeleton height="28px" />
