@@ -318,6 +318,21 @@ describe("an issuer that cannot be reached", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  test("is unavailable when its keys cannot be fetched, whatever error the fetch raises", async () => {
+    const token = await githubToken({}, { issuer: ISSUER });
+    for (const error of [
+      new TypeError("fetch failed"),
+      Object.assign(new Error("timed out"), { code: "ERR_JWKS_TIMEOUT" }),
+    ]) {
+      _setPlatformJwks(ISSUER, async () => {
+        throw error;
+      });
+      await expect(authenticateWithPlatformToken(token, bot.account_id, AUDIENCE)).rejects.toThrow(
+        UpstreamUnavailable
+      );
+    }
+  });
+
   test("is unavailable when discovery names another issuer", async () => {
     _setPlatformJwks();
     global.fetch = jest

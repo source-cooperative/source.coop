@@ -106,6 +106,7 @@ const ERRORS: Record<number, string> = {
   [StatusCodes.FORBIDDEN]: "The caller may not do this.",
   [StatusCodes.NOT_FOUND]: "Something the request names doesn't exist.",
   [StatusCodes.CONFLICT]: "The resource isn't in a state that allows this.",
+  [StatusCodes.SERVICE_UNAVAILABLE]: "The issuer of the bearer token could not be reached. Retry after `Retry-After` seconds.",
 };
 
 export const accountParams = z.object({
@@ -138,14 +139,23 @@ const challenge = {
   schema: { type: "string" as const },
 };
 
-/** The error responses a route can return, each an RFC 9457 `Problem`; a 401 also states its challenge. */
+const retryAfter = {
+  description: "Seconds to wait before sending the request again.",
+  schema: { type: "integer" as const },
+};
+
+/**
+ * The error responses a route can return, each an RFC 9457 `Problem`; a 401 also states its challenge.
+ * A route that can answer 401 takes a bearer token, so it can also answer 503 when the token's issuer is unreachable.
+ */
 export const errors = (...statuses: (keyof typeof ERRORS)[]) =>
   Object.fromEntries(
-    statuses.map((s) => [
+    (statuses.includes(401) ? [...statuses, 503] : statuses).map((s) => [
       s,
       {
         ...problemJson(ERRORS[s], ProblemSchema),
         ...(s === 401 && { headers: { "WWW-Authenticate": challenge } }),
+        ...(s === 503 && { headers: { "Retry-After": retryAfter } }),
       },
     ])
   );

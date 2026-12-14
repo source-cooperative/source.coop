@@ -188,7 +188,7 @@ async function platformJwks(issuer: string): Promise<JWTVerifyGetKey> {
   }
 }
 
-/** jose codes that judge the token; anything else is a failure to read the issuer's keys. */
+/** jose codes that judge the token; anything else, a fetch error with no code included, is a failure to read the issuer's keys. */
 const TOKEN_FAULTS = new Set([
   "ERR_JWT_EXPIRED",
   "ERR_JWT_CLAIM_VALIDATION_FAILED",
@@ -251,7 +251,7 @@ export async function authenticateWithPlatformToken(
   } catch (error) {
     if (error instanceof UpstreamUnavailable) throw error;
     const e = error as { code?: string; claim?: string; message?: string };
-    if (e?.code && !TOKEN_FAULTS.has(e.code)) {
+    if (!e?.code || !TOKEN_FAULTS.has(e.code)) {
       LOGGER.error("Could not verify a platform token", {
         operation,
         metadata: { issuer, error_code: e.code, error_message: e.message },
