@@ -19,9 +19,8 @@ export const registry = new OpenAPIRegistry();
 const bearerAuth = registry.registerComponent("securitySchemes", "bearerAuth", {
   type: "http",
   scheme: "bearer",
-  bearerFormat: "JWT",
   description:
-    "An access token from `source-coop login` (`source-coop auth token` prints one), or a token the data proxy signs for a service account. Requests that change something must carry one; reads also accept the source.coop session cookie.",
+    "An access token from `source-coop login` (`source-coop auth token` prints one), or a service account's own credential: one of its API keys (`sck_…`), or a token from a platform identity provider it trusts, such as a GitHub Actions OIDC token whose audience is this API's origin, sent with a `Source-Account` header naming the service account. A service account acts with its memberships, whichever it sends. Requests that change something must carry one; reads also accept the source.coop session cookie.",
 });
 
 /** Marks a route as one that takes a bearer token. */

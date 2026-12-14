@@ -107,7 +107,7 @@ export async function authenticateWithOryAccessToken(
   }
 
   // Only people sign in through Ory, so the subject is only ever looked up as
-  // a person's identity; a service account authenticates through the proxy.
+  // a person's identity; a service account brings its own credential.
   const account = await accountsTable.fetchByOryId(sub);
   if (!account) {
     LOGGER.warn("Ory access token verified but no account matches its subject", {
@@ -116,5 +116,8 @@ export async function authenticateWithOryAccessToken(
     });
     return null;
   }
-  return sessionForAccount(account, sub, "authenticateWithOryAccessToken");
+  return sessionForAccount(account, sub, "authenticateWithOryAccessToken", {
+    kind: "ory",
+    subject: sub,
+  });
 }

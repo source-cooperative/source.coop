@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import { getApiSession } from "./utils";
+import { CredentialRefused, UpstreamUnavailable } from "./service-credentials";
 import { OperationResult } from "@/lib/operations/result";
 import {
   InputSource,
@@ -121,10 +122,29 @@ export function withApiSession<P = Record<string, never>>(
   handler: (ctx: ApiContext<P>) => Promise<Response>
 ) {
   return withProblems(async (request, { params }: { params: Promise<P> }) => {
-    const session =
-      READS.has(request.method) || request.headers.has("Authorization")
-        ? await getApiSession(request)
-        : null;
+    const sent = request.headers.has("Authorization");
+    let session: UserSession | null = null;
+    if (READS.has(request.method) || sent) {
+      try {
+        session = await getApiSession(request);
+      } catch (error) {
+        if (error instanceof CredentialRefused) {
+          return problemResponse(problem("unauthenticated", error.detail));
+        }
+        if (error instanceof UpstreamUnavailable) {
+          return problemResponse(
+            problem("unavailable", "The identity provider that issued the token did not answer, so it could not be checked."),
+            { "Retry-After": String(error.retryAfter) }
+          );
+        }
+        throw error;
+      }
+    }
+    // Credentials that were sent and refused are a 401 everywhere, reads
+    // included: a public read answered as if anonymous would hide the failure.
+    if (sent && !session) {
+      return problemResponse(problem("unauthenticated", "The credentials were refused."));
+    }
     const text = READS.has(request.method) ? "" : await request.text();
     let body: unknown;
     try {
@@ -132,6 +152,26 @@ export function withApiSession<P = Record<string, never>>(
     } catch {
       return problemResponse(problem("invalid", "Request body is not valid JSON"));
     }
-    return handler({ request, session, params: await params, body });
+    let status = StatusCodes.INTERNAL_SERVER_ERROR as number;
+    try {
+      const response = await handler({ request, session, params: await params, body });
+      status = response.status;
+      return response;
+    } finally {
+      // Each write names the credential that made it: which key, or which
+      // workload, acted for the account (ADR-017). A handler that throws may
+      // have written already, so it is logged too.
+      if (!READS.has(request.method) && session?.credential) {
+        LOGGER.info("API write", {
+          operation: `${request.method} ${request.nextUrl.pathname}`,
+          metadata: {
+            account_id: session.account?.account_id,
+            credential: session.credential,
+            status,
+            request_id: request.headers.get("x-vercel-id") ?? undefined,
+          },
+        });
+      }
+    }
   });
 }

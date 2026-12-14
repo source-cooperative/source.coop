@@ -6,7 +6,7 @@ import { bearer, errors, internal, json, registry } from "@/lib/api/openapi";
 import { invalid, unauthenticated } from "@/lib/operations/result";
 import { accountsTable, serviceAccountKeysTable } from "@/lib/clients/database";
 import { LOGGER } from "@/lib/logging";
-import { isKeyActive } from "@/types";
+import { keyRefusal } from "@/types";
 
 const BodySchema = z.object({
   key_hash: z
@@ -57,18 +57,7 @@ async function exchangeKey(request: NextRequest) {
   const request_id = request.headers.get("x-request-id") ?? undefined;
   const key = await serviceAccountKeysTable.fetchByHash(parsed.data.key_hash);
   const account = key ? await accountsTable.fetchById(key.account_id) : null;
-  const reason = !key
-    ? "unknown"
-    : key.revoked_at
-      ? "revoked"
-      : !isKeyActive(key)
-        ? "expired"
-        : !account || account.disabled
-          ? "disabled"
-          : // Issued to an earlier account that held this id.
-            Date.parse(key.created_at) < Date.parse(account.created_at)
-            ? "predates account"
-            : null;
+  const reason = keyRefusal(key, account);
   const meta = { request_id, key_id: key?.key_id, account_id: key?.account_id, reason };
   if (!key || reason) {
     LOGGER.warn("API key not exchangeable", { operation: "serviceAccountKeyExchange", metadata: meta });

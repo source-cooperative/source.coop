@@ -7,7 +7,7 @@ import type { OperationError } from "@/lib/operations/result";
  * is defined once, here. The handler, the OpenAPI reference and the pages at
  * `/api/problems/{code}` all read this table, so they can't disagree.
  */
-export type ProblemCode = OperationError | "internal";
+export type ProblemCode = OperationError | "internal" | "unavailable";
 
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
@@ -46,7 +46,7 @@ export const PROBLEMS: Record<ProblemCode, ProblemDefinition> = {
     description:
       "The endpoint needs credentials, and the request carries none, or carries some that are not valid. `WWW-Authenticate` tells the two apart: `Bearer` when no bearer token was sent, `Bearer error=\"invalid_token\"` when one was sent and refused. Requests that change something need a bearer token, even from a signed-in browser.",
     remedy:
-      "Send `Authorization: Bearer` with a token. `source-coop auth token` prints one for you, and a service account can get one from the data proxy.",
+      "Send `Authorization: Bearer` with a token. `source-coop auth token` prints one for you. A service account sends one of its API keys, or a token from a platform identity provider it trusts (a GitHub Actions OIDC token whose audience is this API's origin) with a `Source-Account` header naming the service account. When a token is refused, `detail` says what to check.",
   },
   forbidden: {
     status: StatusCodes.FORBIDDEN,
@@ -71,6 +71,14 @@ export const PROBLEMS: Record<ProblemCode, ProblemDefinition> = {
       "The resource exists, but its current state does not allow the request: an ID that is already taken, or a delete that has to be a deactivation instead.",
     remedy:
       "Read `detail`, which says what to do instead. Retrying unchanged gets the same answer until the resource's state changes.",
+  },
+  unavailable: {
+    status: StatusCodes.SERVICE_UNAVAILABLE,
+    title: "Service unavailable",
+    description:
+      "Something the API depends on to answer did not respond, such as the identity provider whose keys verify the request's token. Nothing about the request itself was judged.",
+    remedy:
+      "Send the request again after the number of seconds in `Retry-After`. Your credentials were not refused.",
   },
   internal: {
     status: StatusCodes.INTERNAL_SERVER_ERROR,

@@ -14,6 +14,11 @@ import {
 } from "@/lib/operations/result";
 
 jest.mock("./utils", () => ({ getApiSession: jest.fn() }));
+jest.mock("@/lib/logging", () => ({
+  LOGGER: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+}));
+import { LOGGER } from "@/lib/logging";
+import { CredentialRefused, UpstreamUnavailable } from "./service-credentials";
 
 const session = { identity_id: "id" };
 
@@ -97,6 +102,66 @@ describe("withApiSession", () => {
       expect.objectContaining({ session: null, body: undefined })
     );
     expect(getApiSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs each write with the credential that made it, and no read", async () => {
+    const keyed = {
+      ...session,
+      account: { account_id: "acme--catalog" },
+      credential: { kind: "api_key", key_id: "k1" },
+    };
+    (getApiSession as jest.Mock).mockResolvedValue(keyed);
+    await call({ headers: { Authorization: "Bearer t" } });
+    expect(LOGGER.info).not.toHaveBeenCalled();
+    await call({ method: "POST", body: "{}", headers: { Authorization: "Bearer t" } });
+    expect(LOGGER.info).toHaveBeenCalledWith("API write", {
+      operation: "POST /api/v1/x",
+      metadata: { account_id: "acme--catalog", credential: keyed.credential, status: 200 },
+    });
+  });
+
+  it("logs a write whose handler throws, since it may have written already", async () => {
+    const keyed = { ...session, credential: { kind: "api_key", key_id: "k1" } };
+    (getApiSession as jest.Mock).mockResolvedValue(keyed);
+    handler.mockRejectedValueOnce(new Error("boom") as never);
+    const res = await call({
+      method: "POST",
+      body: "{}",
+      headers: { Authorization: "Bearer t", "x-vercel-id": "iad1::w" },
+    });
+    expect(res.status).toBe(500);
+    expect(LOGGER.info).toHaveBeenCalledWith(
+      "API write",
+      expect.objectContaining({
+        metadata: expect.objectContaining({ status: 500, request_id: "iad1::w" }),
+      })
+    );
+  });
+
+  it("answers a refused bearer with a 401 on a read too, never as anonymous", async () => {
+    (getApiSession as jest.Mock).mockResolvedValue(null);
+    const res = await call({ headers: { Authorization: "Bearer t" } });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toBe('Bearer error="invalid_token"');
+    expect(handler).not.toHaveBeenCalled();
+    // With no credentials sent, a read still answers anonymously.
+    await call();
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ session: null }));
+  });
+
+  it("puts a refused service credential's detail in the 401", async () => {
+    (getApiSession as jest.Mock).mockRejectedValue(new CredentialRefused("Check the trust."));
+    const res = await call({ headers: { Authorization: "Bearer t" } });
+    expect(res.status).toBe(401);
+    await expect(res.json()).resolves.toMatchObject({ code: "unauthenticated", detail: "Check the trust." });
+  });
+
+  it("answers an unreachable issuer with a 503 and Retry-After, not a refusal", async () => {
+    (getApiSession as jest.Mock).mockRejectedValue(new UpstreamUnavailable("down"));
+    const res = await call({ headers: { Authorization: "Bearer t" } });
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("30");
+    await expect(res.json()).resolves.toMatchObject({ code: "unavailable" });
   });
 
   it("refuses a body that isn't JSON", async () => {

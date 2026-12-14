@@ -104,3 +104,21 @@ export const maskedApiKey = (key: Pick<ServiceAccountKey, "hint">) =>
 export const isKeyActive = (key: ServiceAccountKey, now = Date.now()): boolean =>
   !key.revoked_at &&
   (key.expires_at === null || Date.parse(key.expires_at) > now);
+
+/**
+ * Why a presented key may not act as its service account, or null when it
+ * may. One rule for every place that takes a key, the proxy's exchange and
+ * the API alike (ADR-013, ADR-017), so the two cannot disagree about one.
+ */
+export function keyRefusal(
+  key: ServiceAccountKey | null,
+  account: { disabled?: boolean; created_at: string } | null
+): string | null {
+  if (!key) return "unknown";
+  if (key.revoked_at) return "revoked";
+  if (!isKeyActive(key)) return "expired";
+  if (!account || account.disabled) return "disabled";
+  // Issued to an earlier account that held this id.
+  if (Date.parse(key.created_at) < Date.parse(account.created_at)) return "predates account";
+  return null;
+}
