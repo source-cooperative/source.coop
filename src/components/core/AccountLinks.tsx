@@ -9,6 +9,10 @@ import Link from "next/link";
 // browser bundle that renders an account name.
 import { ProfileAvatar } from "../features/profiles/ProfileAvatar";
 
+// These links are not prefetched. A profile is a full server render (about
+// 35 KB and a product listing), and a page that names many accounts, such as a
+// members table or a list of products, would otherwise fetch every one of them
+// as the links scroll into view, whether or not anyone follows them.
 interface AccountDisplayProps {
   account: PublicAccount;
   showHoverCard?: boolean;
