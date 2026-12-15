@@ -6,13 +6,12 @@ import { readFileSync } from "node:fs";
 // stay. A field that drops or rewrites what is typed is broken whatever form it
 // sits in.
 //
-// Real events are the point. A bug here once lost the first keystrokes in the
-// invite dialog's account field: useFormChanges set state from a native capture
-// listener, the browser ran a microtask checkpoint before React's own onChange,
-// and the re-render wrote the controlled input's old value over the keystroke.
-// The checkpoint happens only for events the user caused, so events dispatched
-// from script (jsdom, fireEvent, userEvent) never see it; Playwright's keyboard
-// sends genuine ones.
+// Real events are the point. The browser runs a microtask checkpoint between
+// listeners only for events the user caused, so a state update made from a
+// native capture listener can re-render a controlled input with its old value
+// before React's own onChange runs, and drop the keystroke. Events dispatched
+// from script (jsdom, fireEvent, userEvent) never see that checkpoint;
+// Playwright's keyboard sends genuine ones.
 //
 // Skipped: a story with no editable text field, and one with a play function,
 // which types into the page itself and would race this test for the keyboard.
@@ -35,6 +34,8 @@ for (const id of ids) {
     await page.goto(`/iframe.html?id=${id}&viewMode=story`);
     // Storybook marks the iframe once the story has rendered, or failed to.
     await page.locator("body.sb-show-main, body.sb-show-errordisplay").waitFor();
+    // A story that fails to render has no field, which would read as a skip.
+    await expect(page.locator("body")).not.toHaveClass(/sb-show-errordisplay/);
     // A story can open a dialog from an effect a frame or two after it renders,
     // and the field to type into is the dialog's, so let the page settle first.
     await page.evaluate(
