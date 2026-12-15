@@ -1,10 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-// A baseline for every story, so no form author has to remember to ask for it:
-// type into the first text field with real key events and expect the text to
-// stay. A field that drops or rewrites what is typed is broken whatever form it
-// sits in.
+// Types into the first text field of every story with real key events and
+// expects the text to stay, so no form author has to remember to ask for it.
 //
 // Real events are the point. The browser runs a microtask checkpoint between
 // listeners only for events the user caused, so a state update made from a
@@ -15,9 +13,9 @@ import { readFileSync } from "node:fs";
 //
 // Skipped: a story with no editable text field, and one with a play function,
 // which types into the page itself and would race this test for the keyboard.
-// A story whose field only appears after opening a dialog gets that opened
-// first, and while a dialog is open the field is looked for inside it, since the
-// page behind a modal can't be clicked.
+// A story whose field is inside a dialog gets that opened first, and while a
+// dialog is open the field is looked for inside it, since the page behind a
+// modal can't be clicked.
 const TEXT_FIELD =
   "input:not([type]), input[type=text], input[type=email], input[type=url]," +
   "input[type=search], input[type=password], input[type=tel], textarea";
@@ -42,22 +40,22 @@ for (const id of ids) {
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     );
 
+    const dialog = page.getByRole("dialog");
     const editable = page.locator(":visible:enabled:not([readonly])");
     const fieldIn = (scope: Page | Locator) =>
       scope.locator(TEXT_FIELD).and(editable).first();
 
-    if (!(await page.getByRole("dialog").count())) {
-      if (!(await fieldIn(page).count())) {
-        const trigger = page.locator("button[aria-haspopup=dialog]").first();
-        if (await trigger.count()) {
-          await trigger.click();
-          // Counting fields before the dialog mounts would skip the story
-          // silently, which is the one failure this test must not have.
-          await page.getByRole("dialog").waitFor();
-        }
-      }
+    // Inputs can arrive after data or a Suspense boundary resolves; a story is
+    // only skipped once none has appeared.
+    await fieldIn(page).waitFor({ timeout: 1000 }).catch(() => {});
+
+    const trigger = page.locator("button[aria-haspopup=dialog]").first();
+    if (!(await dialog.count()) && !(await fieldIn(page).count()) && (await trigger.count())) {
+      await trigger.click();
+      // The story is only skipped if the dialog never opens.
+      await dialog.waitFor();
     }
-    const dialog = page.getByRole("dialog");
+
     const field = fieldIn((await dialog.count()) ? dialog : page);
     test.skip(!(await field.count()), "no editable text field");
 

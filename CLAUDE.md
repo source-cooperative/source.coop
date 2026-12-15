@@ -95,9 +95,8 @@ function are skipped, since they drive the keyboard themselves.
 
 Behaviour that only a real browser can show gets its own spec in `e2e/`, and so
 does a bug that was only visible by typing or clicking in one. Reproduce it
-first and confirm the spec fails without the fix. Take care with a play
-function's `userEvent`: it is Testing Library's, so it can't catch this kind of
-bug either.
+first and confirm the spec fails without the fix. A play function's `userEvent`
+is Testing Library's, so it is no substitute.
 
 ## Byte sizes, counts and dates
 
