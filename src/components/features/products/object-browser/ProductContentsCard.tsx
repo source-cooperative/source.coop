@@ -26,7 +26,7 @@ export function ProductContentsCard({
   children,
 }: ProductContentsCardProps) {
   return (
-    <Card id="contents">
+    <Card id="contents" style={{ flexGrow: 1 }}>
       <SectionHeader
         title="Contents"
         rightButton={
