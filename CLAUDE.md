@@ -77,6 +77,28 @@ the real layout has, so it invents overflow the page doesn't have.
 The JSDoc above `meta`, and above each story export, is published prose on
 ui.source.coop — not a code comment. Write it for a reader.
 
+## End-to-end tests
+
+`npm run test:e2e` builds Storybook and runs Playwright against it, so a story
+is the fixture and its server actions are already mocked. It exists for what
+script-dispatched events can't show. jsdom, `fireEvent` and Testing Library's
+`userEvent` all dispatch from script, so they never see anything that depends on
+the browser's own event sequence: a microtask checkpoint between two listeners,
+focus moving when a dialog opens, key handling, a portalled list closing on
+blur. Anything a unit test can show (validation, rendered output, an action's
+result) stays in Jest.
+
+Every story gets one check for free: `e2e/typing.spec.ts` types into its first
+text field and expects the text to stay. A form needs a story for that to cover
+it, which is one more reason for the Storybook rule above. Stories with a `play`
+function are skipped, since they drive the keyboard themselves.
+
+Behaviour that only a real browser can show gets its own spec in `e2e/`, and so
+does a bug that was only visible by typing or clicking in one. Reproduce it
+first and confirm the spec fails without the fix. Take care with a play
+function's `userEvent`: it is Testing Library's, so it can't catch this kind of
+bug either.
+
 ## Byte sizes, counts and dates
 
 Show these human-readable (`formatBytes`, `formatCount`, `formatDate`), and put
