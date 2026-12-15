@@ -42,4 +42,11 @@ describe("next.config headers()", () => {
     const result = await nextConfig.headers!();
     expect(sources(result)).toEqual(["/:path*", ...cacheSources]);
   });
+
+  test("router cache keeps dynamic pages for 30s", () => {
+    expect(nextConfig.experimental?.staleTimes).toEqual({
+      dynamic: 30,
+      static: 300,
+    });
+  });
 });
