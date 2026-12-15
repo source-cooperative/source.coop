@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.8.4](https://github.com/source-cooperative/source.coop/compare/v1.8.3...v1.8.4) (2026-12-15)
+
+
+### Features
+
+* **admin:** show a loading skeleton on every admin tool ([#830](https://github.com/source-cooperative/source.coop/issues/830)) ([94e1efd](https://github.com/source-cooperative/source.coop/commit/94e1efddf6aef2f9425a084ed927ed4cbc9a7181))
+* **admin:** show a loading skeleton while analytics loads ([#825](https://github.com/source-cooperative/source.coop/issues/825)) ([8b6ce4a](https://github.com/source-cooperative/source.coop/commit/8b6ce4ab11f68db7fa3f6077ea49eac1d99cc87c))
+
+
+### Bug Fixes
+
+* **forms:** keep the first keystroke in controlled inputs ([#833](https://github.com/source-cooperative/source.coop/issues/833)) ([ab78b60](https://github.com/source-cooperative/source.coop/commit/ab78b604fd3eba7a96add2e72f674667ec6f32da))
+* **ui:** adaptive SVG favicon for dark/light browser themes ([#829](https://github.com/source-cooperative/source.coop/issues/829)) ([31f150e](https://github.com/source-cooperative/source.coop/commit/31f150efb5ddd0f5ea6732e795d5006da62cf597)), closes [#828](https://github.com/source-cooperative/source.coop/issues/828)
+
+
+### Performance Improvements
+
+* **ui:** stop prefetching list and account links ([#822](https://github.com/source-cooperative/source.coop/issues/822)) ([a96edb2](https://github.com/source-cooperative/source.coop/commit/a96edb2dd6ff309bcc029d0b22ed5630dbc97051))
+
+
+### Miscellaneous Chores
+
+* release 1.8.4 ([bd9d759](https://github.com/source-cooperative/source.coop/commit/bd9d75958ac4dbd54da934af9cb9741f8f0d74bc))
+
 ## [1.8.3](https://github.com/source-cooperative/source.coop/compare/v1.8.2...v1.8.3) (2026-12-08)
 
 
