@@ -17,7 +17,7 @@
     "type-check:watch": "tsc --noEmit -p tsconfig.typecheck.json --watch",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:e2e": "playwright test"
+    "test:e2e": "storybook build -o storybook-static && playwright test"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
