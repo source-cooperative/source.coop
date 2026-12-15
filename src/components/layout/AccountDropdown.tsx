@@ -23,10 +23,16 @@ import { Skeleton } from "@/components/core/Skeleton";
 
 export function AccountDropdownSkeleton() {
   return (
-    <Flex align="center" gap="2">
-      <Skeleton width={36} height={36} className="rounded-full" />
-      <Skeleton width={96} height={32} />
-    </Flex>
+    <>
+      <Flex display={{ initial: "none", sm: "flex" }} align="center" gap="2">
+        <Skeleton width={36} height={36} className="rounded-full" />
+        <Skeleton width={96} height={32} />
+      </Flex>
+      {/* Mobile shows only the hamburger, so reserve exactly its footprint. */}
+      <Box display={{ initial: "block", sm: "none" }}>
+        <Skeleton width={22} height={22} />
+      </Box>
+    </>
   );
 }
 
