@@ -148,11 +148,15 @@ describe("addMirror", () => {
     });
   });
 
-  test("a later mirror leaves the primary alone", async () => {
-    (productsTable.fetchById as jest.Mock).mockResolvedValue(TWO());
-    await addMirror(SESSION, "acct", "prod", { connection_id: "c" });
-    expect(written().metadata.primary_mirror).toBe("a");
-    expect(written().metadata.mirrors.c.is_primary).toBe(false);
+  test("refuses a second connection, whatever it is", async () => {
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(
+      productWith({ a: mirror("a", true) }, "a")
+    );
+    expect(await addMirror(SESSION, "acct", "prod", { connection_id: "c" })).toMatchObject({
+      error: "conflict",
+      message: expect.stringContaining("only one data connection"),
+    });
+    expect(productsTable.update).not.toHaveBeenCalled();
   });
 
   test("an empty prefix template mirrors at the connection root", async () => {
@@ -170,17 +174,11 @@ describe("addMirror", () => {
     ["a connection that doesn't exist", { connection_id: "c" }, "missing", "invalid"],
     ["a connection another account owns", { connection_id: "c" }, "wrong-account", "invalid"],
     ["a connection the caller may not use", { connection_id: "c" }, "not-usable", "forbidden"],
-    ["a connection already mirrored", { connection_id: "a" }, null, "conflict"],
-    ["a connection mirrored under an older key", { connection_id: "old" }, "legacy", "conflict"],
   ])("refuses %s", async (_n, input, denial, error) => {
-    (productsTable.fetchById as jest.Mock).mockResolvedValue(
-      denial === "legacy"
-        ? productWith({ "aws-us-east-1": mirror("old", true) }, "aws-us-east-1")
-        : TWO()
-    );
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(TWO());
     if (denial === "missing") {
       (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(null);
-    } else if (denial !== "legacy") {
+    } else if (denial) {
       (denyDataConnectionFor as jest.Mock).mockReturnValue(denial);
     }
     expect(await addMirror(SESSION, "acct", "prod", input)).toMatchObject({ error });

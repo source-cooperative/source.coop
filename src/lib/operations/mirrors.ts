@@ -205,6 +205,13 @@ export async function addMirror(
   const refused = refuseVisibility(connection, product.visibility, "connection_id");
   if (refused) return refused;
   const { mirrors, primary_mirror } = product.metadata;
+  // ponytail: one connection per product for now. Drop this check (and the
+  // matching UI gate in ProductMirrorsManager) to allow more again.
+  if (Object.keys(mirrors).length > 0) {
+    return conflict(
+      "A product can have only one data connection. Remove the current one to add another"
+    );
+  }
   // Older products key mirrors by other names, and the new mirror's key must
   // not overwrite one of those either.
   if (mirrorOn(product, connection_id) || Object.hasOwn(mirrors, connection_id)) {
