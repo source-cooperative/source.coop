@@ -42,6 +42,14 @@ import {
   authenticateWithOryAccessToken,
   isOryToken,
 } from "./ory-access-token";
+import {
+  authenticateWithApiKey,
+  authenticateWithPlatformToken,
+  CredentialRefused,
+  isPlatformToken,
+  SOURCE_ACCOUNT_HEADER,
+} from "./service-credentials";
+import { isApiKey } from "@/types";
 import { CONFIG } from "@/lib/config";
 import { LOGGER } from "@/lib/logging";
 
@@ -50,13 +58,17 @@ const READS = new Set(["GET", "HEAD"]);
 /**
  * Retrieves the current user session from the request context.
  *
- * A bearer token is either an Ory access token (from `source-coop login`) or
- * an assertion the data proxy signed on a caller's behalf; its issuer says
- * which, and only that verifier sees it. Without an Authorization header, the
- * session cookie is used.
+ * A bearer token picks one verifier, read without trusting it, and only that
+ * verifier sees it (ADR-017): a service account's API key (`sck_` with a
+ * checksum that holds), an Ory access token (from `source-coop login`), a
+ * platform identity provider's token for a service account named in
+ * `Source-Account`, or else an assertion the data proxy signed on a caller's
+ * behalf. Without an Authorization header, the session cookie is used.
  *
  * @param req - The Next.js API request object.
- * @returns A Promise that resolves to a UserSession object if a valid session exists, or null if not authenticated.
+ * @returns The session, or null if not authenticated. A refused service
+ * credential throws `CredentialRefused`, and one whose issuer could not be
+ * reached throws `UpstreamUnavailable`; `withApiSession` answers both.
  */
 export async function getApiSession(
   req: NextRequest,
@@ -68,8 +80,30 @@ export async function getApiSession(
     const token = authorization.toLowerCase().startsWith("bearer ")
       ? authorization.slice(7)
       : "";
+    const sourceAccount = req.headers.get(SOURCE_ACCOUNT_HEADER);
+    if (isApiKey(token)) {
+      return authenticateWithApiKey(token, sourceAccount);
+    }
     if (isOryToken(token)) {
+      if (sourceAccount !== null) {
+        throw new CredentialRefused(
+          "Source-Account names a service account, which only that service account's API key or a platform token it trusts may act as. Drop the header to act as yourself.",
+        );
+      }
       return authenticateWithOryAccessToken(token, audience);
+    }
+    if (isPlatformToken(token)) {
+      return authenticateWithPlatformToken(token, sourceAccount, audience);
+    }
+    // A person's token, or the proxy's, acts as its own subject. Naming a
+    // service account beside it must not quietly act as someone else.
+    if (sourceAccount !== null) {
+      LOGGER.warn("Refusing Source-Account with a credential that is not a service's", {
+        operation: "getApiSession",
+      });
+      throw new CredentialRefused(
+        "Source-Account names a service account, which only that service account's API key or a platform token it trusts may act as. Drop the header to act as yourself.",
+      );
     }
     // The data proxy's assertions only read: the proxy can sign any subject,
     // so its key must not be able to change anything as anyone.

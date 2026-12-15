@@ -3373,6 +3373,26 @@ describe("service accounts", () => {
     expect(isAuthorized(botSession, orgRepo, Actions.WriteRepositoryData)).toBe(true);
     expect(isAuthorized(botSession, otherOrgRepo, Actions.WriteRepositoryData)).toBe(false);
   });
+
+  test("read their own memberships, but neither accept, reject nor leave them", () => {
+    const own = botSession.memberships![0];
+    expect(isAuthorized(botSession, own, Actions.GetMembership)).toBe(true);
+    expect(isAuthorized(botSession, own, Actions.AcceptMembership)).toBe(false);
+    expect(isAuthorized(botSession, own, Actions.RejectMembership)).toBe(false);
+    expect(isAuthorized(botSession, own, Actions.RevokeMembership)).toBe(false);
+    // Whoever manages the grant still takes it away.
+    expect(isAuthorized(sessions["organization-owner-user"], own, Actions.RevokeMembership)).toBe(true);
+  });
+
+  test("edit, delete and disable no product, even one they may write data to", () => {
+    for (const action of [
+      Actions.PutRepository,
+      Actions.DeleteRepository,
+      Actions.DisableRepository,
+    ] as const) {
+      expect(isAuthorized(botSession, orgRepo, action)).toBe(false);
+    }
+  });
 });
 
 describe("canListOnProfile", () => {

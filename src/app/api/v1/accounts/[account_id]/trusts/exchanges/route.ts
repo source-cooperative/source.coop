@@ -1,4 +1,4 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authenticateWithOidcToken } from "@/lib/api/oidc";
 import { isAdmin } from "@/lib/api/authz";
@@ -14,9 +14,8 @@ import {
   registry,
 } from "@/lib/api/openapi";
 import { Problem, problem, problemResponse } from "@/lib/api/problems";
-import { accountTrustsTable } from "@/lib/clients/database";
+import { checkTrust } from "@/lib/accounts/account-trusts";
 import { invalid, unauthenticated } from "@/lib/operations/result";
-import { LOGGER } from "@/lib/logging";
 
 const BodySchema = z.object({
   issuer: z.string().min(1).openapi({ description: "The verified token's `iss`." }),
@@ -68,31 +67,17 @@ async function exchange(request: NextRequest, { params }: Context) {
   const parsed = BodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return toResponse(invalid("issuer and subject are required"));
   const { issuer, subject } = parsed.data;
-  const trusted = await accountTrustsTable.isTrusted(account_id, issuer, subject);
+  // Only the proxy's own call is a use: an admin asking is not an exchange.
+  const trusted = await checkTrust(account_id, issuer, subject, {
+    record: session.account.account_id === account_id,
+    operation: "trustExchange",
+  });
   if (!trusted) {
     const refusal: Problem & { trusted: false } = {
       ...problem("forbidden", `${account_id} does not trust this subject`),
       trusted: false,
     };
     return problemResponse(refusal);
-  }
-  // Only the proxy's own call is a use: an admin asking is not an exchange.
-  // Best-effort and after the response, so a throttled write neither delays
-  // nor refuses a trusted workflow.
-  if (session.account.account_id === account_id) {
-    after(() =>
-      accountTrustsTable.touch(account_id, issuer, subject).catch((error: unknown) =>
-        LOGGER.warn("Could not record trust use", {
-          operation: "trustExchange",
-          metadata: {
-            account_id,
-            issuer,
-            subject,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        })
-      )
-    );
   }
   return NextResponse.json({ trusted });
 }

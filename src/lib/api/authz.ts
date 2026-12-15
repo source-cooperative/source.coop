@@ -1397,7 +1397,7 @@ function acceptMembership(
   }
 
   // If the membership pertains to the principal's account, they are authorized
-  if (principal?.account?.account_id === membership.account_id) {
+  if (isOwnMembership(principal, membership)) {
     return true;
   }
 
@@ -1419,7 +1419,7 @@ function rejectMembership(
   }
 
   // If the membership pertains to the principal's account, they are authorized
-  if (principal?.account?.account_id === membership.account_id) {
+  if (isOwnMembership(principal, membership)) {
     return true;
   }
 
@@ -1441,7 +1441,7 @@ function revokeMembership(
   }
 
   // If the membership pertains to the principal's account, they are authorized
-  if (principal?.account?.account_id === membership.account_id) {
+  if (isOwnMembership(principal, membership)) {
     return true;
   }
 
@@ -1514,6 +1514,19 @@ function isSelf(principal: UserSession | null, account_id: string): boolean {
   return (
     principal?.account?.account_id === account_id &&
     principal.account.type === AccountType.INDIVIDUAL
+  );
+}
+
+/**
+ * Whether `membership` is the principal's own, to accept, reject or leave.
+ * Only a person gets this: a service account's memberships are its grant,
+ * and it has no rights over itself (ADR-014, ADR-017).
+ */
+function isOwnMembership(principal: UserSession | null, membership: Membership): boolean {
+  return (
+    !!principal?.account &&
+    !isServiceAccount(principal.account) &&
+    principal.account.account_id === membership.account_id
   );
 }
 
