@@ -28,6 +28,7 @@
     "@aws-sdk/lib-storage": "^3.914.0",
     "@aws-sdk/s3-request-presigner": "^3.914.0",
     "@duckdb/node-api": "^1.4.4-r.1",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/api-logs": "^0.223.2",
     "@opentelemetry/instrumentation": "^0.223.2",
@@ -107,7 +108,8 @@
     "typescript": "^5.0.0",
     "undici": "^7.10.0",
     "vite": "^8.2.2",
-    "web-streams-polyfill": "^4.1.0"
+    "web-streams-polyfill": "^4.1.0",
+    "wrangler": "^4.176.0"
   },
   "type": "module",
   "overrides": {
