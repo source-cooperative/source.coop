@@ -20,6 +20,15 @@ const TEXT_FIELD =
   "input:not([type]), input[type=text], input[type=email], input[type=url]," +
   "input[type=search], input[type=password], input[type=tel], textarea";
 
+// Stories the check must never skip: forms this bug has been seen in. A story
+// that starts rendering its field late would otherwise drop out of coverage
+// silently.
+const MUST_TYPE = new Set([
+  "features-settings-memberships-invitememberform--default",
+  "features-settings-data-connections-dataconnectionform--create",
+  "features-settings-service-accounts-create-serviceaccountform--default",
+]);
+
 const index = JSON.parse(readFileSync("storybook-static/index.json", "utf8"));
 const ids: string[] = Object.values<{ type: string; id: string; tags: string[] }>(
   index.entries
@@ -45,12 +54,6 @@ for (const id of ids) {
     const fieldIn = (scope: Page | Locator) =>
       scope.locator(TEXT_FIELD).and(editable).first();
 
-    // A form's inputs can arrive after its data does. Only a story that already
-    // has a form is waited on, so the many with none are skipped at once.
-    if (await page.locator("form").count()) {
-      await fieldIn(page).waitFor({ timeout: 1000 }).catch(() => {});
-    }
-
     const trigger = page.locator("button[aria-haspopup=dialog]").first();
     if (!(await dialog.count()) && !(await fieldIn(page).count()) && (await trigger.count())) {
       await trigger.click();
@@ -59,7 +62,9 @@ for (const id of ids) {
     }
 
     const field = fieldIn((await dialog.count()) ? dialog : page);
-    test.skip(!(await field.count()), "no editable text field");
+    const found = (await field.count()) > 0;
+    expect(found || !MUST_TYPE.has(id), "this story must have a text field").toBe(true);
+    test.skip(!found, "no editable text field");
 
     await field.click();
     await field.clear();
