@@ -45,9 +45,11 @@ for (const id of ids) {
     const fieldIn = (scope: Page | Locator) =>
       scope.locator(TEXT_FIELD).and(editable).first();
 
-    // Inputs can arrive after data or a Suspense boundary resolves; a story is
-    // only skipped once none has appeared.
-    await fieldIn(page).waitFor({ timeout: 1000 }).catch(() => {});
+    // A form's inputs can arrive after its data does. Only a story that already
+    // has a form is waited on, so the many with none are skipped at once.
+    if (await page.locator("form").count()) {
+      await fieldIn(page).waitFor({ timeout: 1000 }).catch(() => {});
+    }
 
     const trigger = page.locator("button[aria-haspopup=dialog]").first();
     if (!(await dialog.count()) && !(await fieldIn(page).count()) && (await trigger.count())) {
