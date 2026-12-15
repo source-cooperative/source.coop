@@ -16,7 +16,8 @@
     "type-check": "tsc --noEmit -p tsconfig.typecheck.json",
     "type-check:watch": "tsc --noEmit -p tsconfig.typecheck.json --watch",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test:e2e": "storybook build -o storybook-static && playwright test"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
@@ -73,6 +74,7 @@
     "@babel/preset-env": "^7.26.9",
     "@babel/preset-react": "^7.26.3",
     "@babel/preset-typescript": "^7.26.0",
+    "@playwright/test": "^1.66.0",
     "@storybook/addon-a11y": "^10.5.10",
     "@storybook/addon-docs": "^10.5.10",
     "@storybook/nextjs-vite": "^10.5.10",

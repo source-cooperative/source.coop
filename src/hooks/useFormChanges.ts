@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { useUnsavedChangesWarning } from "./useUnsavedChangesWarning";
 
 /**
@@ -55,7 +55,12 @@ export function useFormChanges(lastSave: unknown) {
     // touches the form, a change to it is the form settling, not an edit.
     let touched = false;
     const touch = () => (touched = true);
-    const check = () => setDirty(isDirty());
+    // A transition, not a plain update: this runs in a native capture listener
+    // ahead of React's own onChange, and a plain update is flushed in a
+    // microtask that lands between the two. The re-render then writes a
+    // controlled input's old value back over the keystroke, so the first
+    // character typed into one (AccountSearchInput) is lost.
+    const check = () => startTransition(() => setDirty(isDirty()));
     const edit = () => {
       touch();
       check();
