@@ -83,9 +83,26 @@ const base = {
   accounts: storyAccounts,
 };
 
-/** Two mirrors, one of them primary, with the prefix editable on the owned one. */
+/** Two mirrors, as older products have, one of them primary, with the prefix editable on the owned one. */
 export const Default: Story = {
   args: base,
+};
+
+/**
+ * A product has one data connection for now, so once it has one the "Add a
+ * connection" section is gone; remove it to pick another.
+ */
+export const OneConnection: Story = {
+  args: {
+    ...base,
+    product: {
+      ...product,
+      metadata: {
+        ...product.metadata,
+        mirrors: { archive: { ...product.metadata.mirrors.archive, is_primary: true } },
+      },
+    } as unknown as Product,
+  },
 };
 
 /**

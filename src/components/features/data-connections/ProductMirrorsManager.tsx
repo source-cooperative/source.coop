@@ -384,7 +384,8 @@ export function ProductMirrorsManager({
         </ItemList.Root>
       )}
 
-      {canManageMirrors && (
+      {/* One connection per product for now; see addMirror. */}
+      {canManageMirrors && mirrors.length === 0 && (
         <Box mt="6">
           <SectionHeader title="Add a connection">
             {unusedConnections.length === 0 ? (
