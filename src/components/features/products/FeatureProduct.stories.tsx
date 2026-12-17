@@ -5,8 +5,9 @@ import { FeatureProduct } from "./FeatureProduct";
 /**
  * Features a product, on its Manage settings page. Only admins see it.
  * Featured public products appear on the home page and first in the product
- * list. `setProductFeatured` is an `fn()` stub, so the switch changes nothing
- * stored.
+ * list. A product the switch features goes to the bottom of the list, and the
+ * link opens the page that orders them. `setProductFeatured` is an `fn()`
+ * stub, so the switch changes nothing stored.
  */
 const meta = {
   title: "Features/Settings/Manage/FeatureProduct",
@@ -19,12 +20,12 @@ type Story = StoryObj<typeof meta>;
 
 /** A product that isn't featured. */
 export const Default: Story = {
-  args: { accountId: "tge-labs", productId: "climate", featured: 0 },
+  args: { accountId: "tge-labs", productId: "climate" },
 };
 
-/** A featured product. */
+/** A featured product, and where it is among the others. */
 export const Featured: Story = {
-  args: { ...Default.args, featured: 1 },
+  args: { ...Default.args, position: { rank: 2, of: 6 } },
 };
 
 /** Turning the switch on features the product. */

@@ -1,7 +1,7 @@
 "use server";
 
 import { hidePendingTags, productsTable } from "@/lib/clients/database";
-import type { Product, ProductCreationRequest } from "@/types";
+import type { Product, ProductCreationRequest, ProductWithAccount } from "@/types";
 import { getPageSession, LOGGER } from "@/lib";
 import { FormState } from "@/components/core/DynamicForm";
 import { productUrl } from "@/lib/urls";
@@ -103,16 +103,49 @@ export async function updateProduct(
   }
 }
 
-/** Features a product, or stops featuring it; answers why not, if it can't. */
+/** Answers why an order wasn't saved, or the order as saved. */
+type FeaturedResult =
+  | { success: true; items: ProductWithAccount[] }
+  | { success: false; error: string };
+
+const featuredResult = (
+  result: OperationResult<{ items: ProductWithAccount[] }>
+): FeaturedResult =>
+  result.ok ? { success: true, items: result.value.items } : { success: false, error: result.message };
+
+/** Saves the featured products, first to last. */
+export async function saveFeaturedOrder(
+  items: { account_id: string; product_id: string }[]
+): Promise<FeaturedResult> {
+  return featuredResult(await ops.orderFeatured(await getPageSession(), { items }));
+}
+
+/**
+ * Features a product at the bottom of the featured list, or takes it off the
+ * list, keeping the others' order.
+ */
 export async function setProductFeatured(
   account_id: string,
   product_id: string,
-  featured: number
-): Promise<{ success: true } | { success: false; error: string }> {
-  const result = await ops.updateProduct(await getPageSession(), account_id, product_id, {
-    featured,
-  });
-  return result.ok ? { success: true } : { success: false, error: result.message };
+  on: boolean
+): Promise<FeaturedResult> {
+  const session = await getPageSession();
+  const current = await ops.listFeatured(session);
+  if (!current.ok) return featuredResult(current);
+  const others = current.value.items
+    .filter((p) => p.account_id !== account_id || p.product_id !== product_id)
+    .map(({ account_id, product_id }) => ({ account_id, product_id }));
+  return featuredResult(
+    await ops.orderFeatured(session, {
+      items: on ? [...others, { account_id, product_id }] : others,
+    })
+  );
+}
+
+/** Public products matching `q`, to add to the featured list. */
+export async function searchProductsToFeature(q: string): Promise<ProductWithAccount[]> {
+  const result = await ops.listProducts(await getPageSession(), { q, limit: "8" });
+  return result.ok ? (result.value.items as ProductWithAccount[]) : [];
 }
 
 export async function deleteProduct(

@@ -1,22 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Callout, Flex, Switch, Text } from "@radix-ui/themes";
+import { Callout, Flex, Link as RadixLink, Switch, Text } from "@radix-ui/themes";
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { SectionHeader } from "@/components/core/SectionHeader";
+import { Count } from "@/components/core/Hint";
 import { setProductFeatured } from "@/lib/actions/products";
+import { adminFeaturedUrl } from "@/lib/urls";
 
 interface FeatureProductProps {
   accountId: string;
   productId: string;
-  /** The product's `featured` value: 0 when it isn't featured. */
-  featured: number;
+  /** Where the product is among the featured products, if it is one. */
+  position?: { rank: number; of: number };
 }
 
 /** Features a product on the home page and the product list, or stops. */
-export function FeatureProduct({ accountId, productId, featured }: FeatureProductProps) {
-  const [on, setOn] = useState(featured > 0);
+export function FeatureProduct({ accountId, productId, position }: FeatureProductProps) {
+  const [on, setOn] = useState(!!position);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -25,8 +28,8 @@ export function FeatureProduct({ accountId, productId, featured }: FeatureProduc
     setOn(next);
     setError(null);
     startTransition(async () => {
-      // A featured product keeps its place among the others if it has one.
-      const result = await setProductFeatured(accountId, productId, next ? Math.max(featured, 1) : 0);
+      // A newly featured product goes to the bottom of the list.
+      const result = await setProductFeatured(accountId, productId, next);
       if (result.success) router.refresh();
       else {
         setOn(!next);
@@ -46,6 +49,16 @@ export function FeatureProduct({ accountId, productId, featured }: FeatureProduc
             <Switch checked={on} onCheckedChange={toggle} disabled={isPending} />
             Feature this product
           </Flex>
+        </Text>
+        <Text as="p" size="2" color="gray">
+          {position && (
+            <>
+              Number <Count n={position.rank} /> of <Count n={position.of} /> featured products.{" "}
+            </>
+          )}
+          <RadixLink asChild>
+            <Link href={adminFeaturedUrl()}>Reorder featured products</Link>
+          </RadixLink>
         </Text>
         {error && (
           <Callout.Root color="red">

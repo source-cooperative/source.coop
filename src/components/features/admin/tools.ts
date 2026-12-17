@@ -4,12 +4,14 @@ import {
   Link1Icon,
   BarChartIcon,
   BookmarkIcon,
+  StarIcon,
 } from "@radix-ui/react-icons";
 import {
   adminAnalyticsUrl,
   adminTagsUrl,
   adminUserLookupUrl,
   adminDataConnectionsUrl,
+  adminFeaturedUrl,
 } from "@/lib/urls";
 
 type IconProps = ComponentProps<typeof MagnifyingGlassIcon>;
@@ -44,6 +46,12 @@ export const ADMIN_TOOLS: AdminTool[] = [
     description: "Review suggested tags, and see every tag and where it came from.",
     href: adminTagsUrl(),
     Icon: BookmarkIcon,
+  },
+  {
+    name: "Featured Products",
+    description: "Choose the products featured on the home page and their order.",
+    href: adminFeaturedUrl(),
+    Icon: StarIcon,
   },
   {
     name: "Data Connections",

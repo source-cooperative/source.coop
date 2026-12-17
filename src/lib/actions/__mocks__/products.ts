@@ -29,7 +29,17 @@ export const updateProduct: typeof Real.updateProduct = fn(async () =>
 
 export const setProductFeatured: typeof Real.setProductFeatured = fn(async () => ({
   success: true as const,
+  items: [],
 })).mockName("setProductFeatured");
+
+export const saveFeaturedOrder: typeof Real.saveFeaturedOrder = fn(async (items) => ({
+  success: true as const,
+  items: items as never,
+})).mockName("saveFeaturedOrder");
+
+export const searchProductsToFeature: typeof Real.searchProductsToFeature = fn(
+  async () => []
+).mockName("searchProductsToFeature");
 
 export const deleteProduct: typeof Real.deleteProduct = fn(async () =>
   idle()

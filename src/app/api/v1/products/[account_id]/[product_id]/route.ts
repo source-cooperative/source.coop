@@ -61,7 +61,7 @@ registry.registerPath({
   tags: ["Products"],
   summary: "Edit a product",
   description:
-    "Changes the fields given and leaves the rest. A new visibility must be one the product's data connection allows. Only an admin may edit a deactivated product, which is how one is reactivated. Only an admin may change `featured`.",
+    "Changes the fields given and leaves the rest. A new visibility must be one the product's data connection allows. Only an admin may edit a deactivated product, which is how one is reactivated. Only an admin may change `featured`. To order featured products, use `PUT /products/featured/order`.",
   security: bearer,
   request: {
     params,

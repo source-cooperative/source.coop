@@ -46,6 +46,7 @@ import {
   unauthenticated,
 } from "./result";
 import { canonTag } from "@/lib/tags/canon";
+import { transactAll } from "@/lib/clients/database/base";
 import { publicView } from "@/types";
 import { planSuggestions } from "./tags";
 
@@ -101,7 +102,7 @@ export const UpdateProductSchema = ProductSchema.pick({
     title: ProductSchema.shape.title.trim().min(1, "A title is required"),
     featured: ProductSchema.shape.featured.int().min(0).openapi({
       description:
-        "0 for a product that is not featured. A featured product has a higher number, and the highest is listed first. Only an admin may change it.",
+        "0 for a product that is not featured. A featured product has a higher number, and the highest is listed first. Only an admin may change it. To order featured products, use `PUT /products/featured/order`.",
     }),
     tags: TagsSchema.openapi({
       description:
@@ -467,6 +468,87 @@ export async function updateProduct(
     },
   });
   return ok(updated);
+}
+
+const ProductKeySchema = z.object({ account_id: z.string().min(1), product_id: z.string().min(1) });
+
+export const FeaturedOrderSchema = z
+  .object({
+    items: z.array(ProductKeySchema).openapi({
+      description:
+        "Every product to feature, first to last. A featured product left out stops being featured.",
+    }),
+  })
+  .openapi("FeaturedOrder");
+
+export const FeaturedProductsSchema = z
+  .object({ items: z.array(ProductResponseSchema) })
+  .openapi("FeaturedProducts");
+
+const productKey = (p: { account_id: string; product_id: string }) =>
+  `${p.account_id}/${p.product_id}`;
+
+/** Every featured product, whatever its visibility, first to last. Admins only. */
+export async function listFeatured(
+  session: UserSession | null
+): Promise<OperationResult<{ items: ProductWithAccount[] }>> {
+  if (!isAdmin(session)) return deny(session, "Only an admin may see every featured product");
+  return ok({ items: await productsTable.attachAccounts(await productsTable.listFeatured()) });
+}
+
+/**
+ * Replaces the featured products and their order. The first gets the highest
+ * `featured`, down to 1 for the last, and a product left out goes back to 0,
+ * so the order has no ties. Only values that change are written. Admins only.
+ *
+ * ponytail: past 100 changes the writes span transactions, so a save that
+ * stops part way leaves a partial order; saving again finishes it.
+ */
+export async function orderFeatured(
+  session: UserSession | null,
+  input: unknown
+): Promise<OperationResult<{ items: ProductWithAccount[] }>> {
+  if (!isAdmin(session)) return deny(session, "Only an admin may order featured products");
+  const parsed = FeaturedOrderSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const keys = parsed.data.items;
+  if (new Set(keys.map(productKey)).size !== keys.length) {
+    return invalid("A product is listed more than once", "items");
+  }
+
+  const current = new Map((await productsTable.listFeatured()).map((p) => [productKey(p), p]));
+  const products = await Promise.all(
+    keys.map(
+      async (k) => current.get(productKey(k)) ?? productsTable.fetchById(k.account_id, k.product_id)
+    )
+  );
+  const missing = keys.filter((_, i) => !products[i]);
+  if (missing.length) {
+    return invalid(`Not found: ${missing.map(productKey).join(", ")}`, "items");
+  }
+
+  const ordered = products.map((p, i) => ({ ...p!, featured: keys.length - i }));
+  const listed = new Set(keys.map(productKey));
+  const items = [
+    ...ordered
+      .filter((p) => current.get(productKey(p))?.featured !== p.featured)
+      .map((p) => productsTable.featuredItem(p.account_id, p.product_id, p.featured)),
+    ...[...current.values()]
+      .filter((p) => !listed.has(productKey(p)))
+      .map((p) => productsTable.featuredItem(p.account_id, p.product_id, 0)),
+  ];
+  if ((await transactAll(productsTable, items)) !== undefined) {
+    return conflict("A product changed or was deleted while saving. Reload and save again.");
+  }
+  if (items.length) {
+    revalidatePath("/");
+    revalidatePath("/products");
+    LOGGER.info("Featured products ordered", {
+      operation: "orderFeatured",
+      metadata: { by: session!.account?.account_id, items: keys.map(productKey) },
+    });
+  }
+  return ok({ items: await productsTable.attachAccounts(ordered) });
 }
 
 /**

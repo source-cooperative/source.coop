@@ -14,7 +14,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { accountsTable } from "./accounts";
-import { publicView } from "@/types";
+import { ProductVisibility, publicView } from "@/types";
 import { BaseTable, type TransactItem } from "./base";
 import { marshall } from "@aws-sdk/util-dynamodb";
 
@@ -387,6 +387,48 @@ export class ProductsTable extends BaseTable {
     return (await this.listTagged()).filter((p) =>
       p.metadata.tags!.includes(tag)
     );
+  }
+
+  /**
+   * Every featured product, whatever its visibility, highest `featured`
+   * first. Read from the `public_featured` index, one query per visibility,
+   * so only featured products are read.
+   */
+  async listFeatured(): Promise<Product[]> {
+    const pages = await Promise.all(
+      Object.values(ProductVisibility).map(async (visibility) => {
+        const items: Product[] = [];
+        let ExclusiveStartKey: Record<string, unknown> | undefined;
+        do {
+          const result = await this.cachedSend(
+            new QueryCommand({
+              TableName: this.table,
+              IndexName: "public_featured",
+              KeyConditionExpression: "visibility = :visibility AND featured > :zero",
+              ExpressionAttributeValues: { ":visibility": visibility, ":zero": 0 },
+              ExclusiveStartKey,
+            })
+          );
+          items.push(...((result.Items ?? []) as Product[]));
+          ExclusiveStartKey = result.LastEvaluatedKey;
+        } while (ExclusiveStartKey);
+        return items;
+      })
+    );
+    return pages.flat().sort((a, b) => b.featured - a.featured);
+  }
+
+  /** A transaction write setting a product's `featured`, if it still exists. */
+  featuredItem(account_id: string, product_id: string, featured: number): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { account_id, product_id },
+        UpdateExpression: "SET featured = :featured",
+        ConditionExpression: "attribute_exists(product_id)",
+        ExpressionAttributeValues: { ":featured": featured },
+      },
+    };
   }
 
   /**

@@ -18,6 +18,7 @@ import "../v1/memberships/route";
 import "../v1/memberships/[membership_id]/route";
 import "../v1/products/route";
 import "../v1/products/featured/route";
+import "../v1/products/featured/order/route";
 import "../v1/products/[account_id]/route";
 import "../v1/products/[account_id]/[product_id]/route";
 import "../v1/products/[account_id]/[product_id]/permissions/route";
