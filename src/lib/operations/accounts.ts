@@ -302,8 +302,8 @@ export async function planRename(
  * `keep_redirect` the old record stays, marked as renamed, so the old ID stays
  * taken and its URLs redirect; without it the old record goes, last, which
  * frees the ID. Old IDs that already redirected here are pointed at the new
- * one, so a redirect is always one step. No object in
- * storage moves: each product keeps its mirrors' prefixes, and each connection
+ * one, so a redirect is always one step, and the new ID may be one of them:
+ * the account takes it back. No object in storage moves: each product keeps its mirrors' prefixes, and each connection
  * keeps its ID, which the roles customers set up trust.
  *
  * More than one transaction's worth isn't atomic, so a rename that stops part
@@ -344,10 +344,9 @@ export async function renameAccount(
   if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
 
   const by = session.account!.account_id;
-  const renamed_from = [
-    ...(account.renamed_from ?? []),
-    ...(keep_redirect ? [account_id] : []),
-  ];
+  // An old ID taken back is the account again, not a redirect.
+  const earlier = (account.renamed_from ?? []).filter((id) => id !== new_account_id);
+  const renamed_from = [...earlier, ...(keep_redirect ? [account_id] : [])];
   if (
     !resuming &&
     !(await accountsTable.transact(
@@ -386,7 +385,7 @@ export async function renameAccount(
     ),
     // Old IDs that redirected here, so none takes two steps. A re-run skips
     // those it already repointed.
-    ...(await accountsTable.fetchManyByIds(account.renamed_from ?? []))
+    ...(await accountsTable.fetchManyByIds(earlier))
       .filter((old) => old.archived?.redirect_to === account_id)
       .map((old) => accountsTable.redirectItem(old.account_id, account_id, new_account_id)),
     // Last, so a rename that stops part way can still be found and finished.

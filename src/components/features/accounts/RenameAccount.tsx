@@ -129,7 +129,7 @@ function RenameForm({ accountId }: { accountId: string }) {
                 Keep <Code>{accountId}</Code> as a redirect
               </Text>
               <Text as="div" size="1" color="gray">
-                Its pages, API URLs and data paths keep working, and nobody can take the ID.
+                Its pages, API URLs and data paths keep working, and nobody else can take the ID.
                 Leave it off to free the ID, for an organization to use, say.
               </Text>
             </span>

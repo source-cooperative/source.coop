@@ -203,6 +203,30 @@ describe("renameAccount", () => {
     expect(writes()[1].filter((w: string) => w.endsWith(" m1"))).toHaveLength(1);
   });
 
+  it("takes back an old ID that redirects here, which stops being a redirect", async () => {
+    given(org({ renamed_from: ["taylor-geospatial", "tge"] }));
+    const old = [
+      { account_id: "taylor-geospatial", archived: { redirect_to: "tge-labs" } },
+      { account_id: "tge", archived: { redirect_to: "tge-labs" } },
+    ];
+    (accountsTable.fetchManyByIds as jest.Mock).mockImplementation(async (ids: string[]) =>
+      old.filter((a) => ids.includes(a.account_id))
+    );
+    expect(await rename("taylor-geospatial", true)).toMatchObject({
+      ok: true,
+      value: { account_id: "taylor-geospatial", renamed_from: ["tge", "tge-labs"] },
+    });
+    expect(accountsTable.renameItems).toHaveBeenCalledWith(
+      expect.anything(),
+      "taylor-geospatial",
+      "admin",
+      ["tge", "tge-labs"]
+    );
+    expect(writes()[1].filter((w: string) => w.startsWith("redirect"))).toEqual([
+      "redirect tge to taylor-geospatial",
+    ]);
+  });
+
   it("refuses to finish a rename with a different keep_redirect than it started with", async () => {
     given(org({ archived: { reason: "renamed", redirect_to: "taylor-geospatial" } }));
     expect(await rename("taylor-geospatial", true)).toMatchObject({

@@ -12,10 +12,11 @@ describe("renameItems", () => {
   } as unknown as Account;
   const [create, archive] = table.renameItems(person, "ada-l", "admin", ["ada"]);
 
-  it("creates the new account only if its ID is free, keeping the sign-in identity", () => {
+  it("creates the new account only if its ID is free or redirects here, keeping the sign-in identity", () => {
     expect(create.Put).toMatchObject({
       Item: { account_id: "ada-l", identity_id: "ory-1", renamed_from: ["ada"] },
-      ConditionExpression: "attribute_not_exists(account_id)",
+      ConditionExpression: "attribute_not_exists(account_id) OR archived.redirect_to = :from",
+      ExpressionAttributeValues: { ":from": "ada" },
     });
   });
 

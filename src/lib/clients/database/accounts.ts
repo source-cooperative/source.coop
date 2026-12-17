@@ -386,7 +386,10 @@ export class AccountsTable extends BaseTable {
             updated_at: at,
             renamed_from: renamed_from.length ? renamed_from : undefined,
           },
-          ConditionExpression: "attribute_not_exists(account_id)",
+          // A record that only redirects here is an old ID of this account,
+          // which it may take back.
+          ConditionExpression: "attribute_not_exists(account_id) OR archived.redirect_to = :from",
+          ExpressionAttributeValues: { ":from": account.account_id },
         },
       },
       {
