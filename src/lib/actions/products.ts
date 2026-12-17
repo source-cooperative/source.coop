@@ -103,6 +103,18 @@ export async function updateProduct(
   }
 }
 
+/** Features a product, or stops featuring it; answers why not, if it can't. */
+export async function setProductFeatured(
+  account_id: string,
+  product_id: string,
+  featured: number
+): Promise<{ success: true } | { success: false; error: string }> {
+  const result = await ops.updateProduct(await getPageSession(), account_id, product_id, {
+    featured,
+  });
+  return result.ok ? { success: true } : { success: false, error: result.message };
+}
+
 export async function deleteProduct(
   account_id: string,
   product_id: string,

@@ -93,6 +93,8 @@ export const editProductMembershipsUrl = (
   account_id: string,
   product_id: string
 ) => `/edit/product/${account_id}/${product_id}/memberships`;
+export const editProductManageUrl = (account_id: string, product_id: string) =>
+  `/edit/product/${account_id}/${product_id}/manage`;
 export const editProductDataConnectionsUrl = (
   account_id: string,
   product_id: string
