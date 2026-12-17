@@ -22,7 +22,7 @@ const plural = (n: number, one: string) => (
   </>
 );
 
-/** Gives an organization a new ID, after the admin types the old one to confirm. */
+/** Gives an account a new ID, after the admin types the old one to confirm. */
 export function RenameAccount({ accountId, plan }: RenameAccountProps) {
   const [open, setOpen] = useState(false);
   const [newId, setNewId] = useState("");

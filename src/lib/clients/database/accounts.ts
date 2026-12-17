@@ -365,7 +365,8 @@ export class AccountsTable extends BaseTable {
   /**
    * The two writes that start a rename: the account under its new ID, which
    * must be free, and the old record marked as renamed to it, which keeps the
-   * old ID taken.
+   * old ID taken. The old record loses `identity_id`, so a person's sign-in
+   * finds only the new one.
    */
   renameItems(account: Account, new_account_id: string, by: string): TransactItem[] {
     const at = new Date().toISOString();
@@ -381,7 +382,7 @@ export class AccountsTable extends BaseTable {
         Update: {
           TableName: this.table,
           Key: { account_id: account.account_id },
-          UpdateExpression: "SET archived = :archived, updated_at = :at",
+          UpdateExpression: "SET archived = :archived, updated_at = :at REMOVE identity_id",
           ConditionExpression: "attribute_exists(account_id) AND attribute_not_exists(archived)",
           ExpressionAttributeValues: {
             ":archived": { at, by, reason: "renamed", redirect_to: new_account_id },

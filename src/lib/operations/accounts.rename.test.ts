@@ -22,7 +22,8 @@ jest.mock("@/lib/clients/database", () => ({
   },
   membershipsTable: {
     listByAccount: jest.fn(),
-    moveItem: jest.fn((id) => `membership ${id}`),
+    listByUser: jest.fn(),
+    moveItem: jest.fn((id, _from, _to, side = "membership_account_id") => `${side} ${id}`),
   },
   dataConnectionsTable: {
     listAll: jest.fn(),
@@ -51,13 +52,19 @@ const org = (overrides: Record<string, unknown> = {}) =>
 const transact = accountsTable.transact as jest.Mock;
 const writes = () => transact.mock.calls.map((c) => c[0]);
 
-function given(account: Account | null, { products = 1, serviceAccounts = 0 } = {}) {
+function given(
+  account: Account | null,
+  { products = 1, serviceAccounts = 0, roles = [] as string[] } = {}
+) {
   (accountsTable.fetchById as jest.Mock).mockResolvedValue(account);
   (accountsTable.listByOwner as jest.Mock).mockResolvedValue(Array(serviceAccounts).fill({}));
   (productsTable.listByAccountAll as jest.Mock).mockResolvedValue(
     Array.from({ length: products }, (_, i) => ({ product_id: `p${i}` }))
   );
   (membershipsTable.listByAccount as jest.Mock).mockResolvedValue([{ membership_id: "m1" }]);
+  (membershipsTable.listByUser as jest.Mock).mockResolvedValue(
+    roles.map((membership_id) => ({ membership_id }))
+  );
   (dataConnectionsTable.listAll as jest.Mock).mockResolvedValue([
     { data_connection_id: "tge-labs--s3", owner: "tge-labs" },
     { data_connection_id: "shared", owner: undefined },
@@ -83,7 +90,7 @@ describe("renameAccount", () => {
       [
         "put taylor-geospatial/p0",
         "delete p0",
-        "membership m1",
+        "membership_account_id m1",
         "connection tge-labs--s3",
       ],
     ]);
@@ -96,9 +103,25 @@ describe("renameAccount", () => {
     expect(transact).not.toHaveBeenCalled();
   });
 
-  it("refuses a person's account", async () => {
-    given(org({ type: AccountType.INDIVIDUAL }));
-    expect(await rename()).toMatchObject({ ok: false, error: "conflict" });
+  it("renames a person, moving their roles in organizations and products", async () => {
+    given(org({ account_id: "ada", type: AccountType.INDIVIDUAL, identity_id: "ory-1" }), {
+      roles: ["r1", "r2"],
+    });
+    expect(await renameAccount(SESSION, "ada", { new_account_id: "ada-l" })).toMatchObject({
+      ok: true,
+      value: { account_id: "ada-l", identity_id: "ory-1" },
+    });
+    expect(writes()[1]).toEqual(
+      expect.arrayContaining(["account_id r1", "account_id r2", "membership_account_id m1"])
+    );
+  });
+
+  it("refuses a service account", async () => {
+    given(org({ account_id: "acme--bot", type: AccountType.SERVICE }));
+    expect(await renameAccount(SESSION, "acme--bot", { new_account_id: "bot" })).toMatchObject({
+      ok: false,
+      error: "conflict",
+    });
     expect(transact).not.toHaveBeenCalled();
   });
 
@@ -166,6 +189,13 @@ describe("planRename", () => {
     expect(await planRename(SESSION, "tge-labs")).toEqual({
       ok: true,
       value: { products: 3, memberships: 1, data_connections: 1, blocked: undefined },
+    });
+  });
+
+  it("counts a person's own roles with the memberships", async () => {
+    given(org({ type: AccountType.INDIVIDUAL }), { roles: ["r1"] });
+    expect(await planRename(SESSION, "tge-labs")).toMatchObject({
+      value: { memberships: 2 },
     });
   });
 

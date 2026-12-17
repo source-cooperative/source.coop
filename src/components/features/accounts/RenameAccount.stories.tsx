@@ -3,9 +3,9 @@ import { expect, userEvent, within } from "storybook/test";
 import { RenameAccount } from "./RenameAccount";
 
 /**
- * Gives an organization a new ID, on its Manage settings page. Only admins see
- * it. The account moves with its products, memberships and data connections,
- * and no object in storage moves. The old ID stays taken, and its pages and API
+ * Gives a person or an organization a new ID, on its Manage settings page.
+ * Only admins see it. The account moves with its products, memberships and
+ * data connections, and no object in storage moves. A person stays signed in. The old ID stays taken, and its pages and API
  * URLs redirect to the new one.
  *
  * To rename, the admin types the new ID, then the current one to confirm.

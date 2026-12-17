@@ -196,14 +196,23 @@ export class MembershipsTable extends BaseTable {
     }
   }
 
-  /** Moves a membership to the account `to`, if it is still of `from`. */
-  moveItem(membership_id: string, from: string, to: string): TransactItem {
+  /**
+   * Moves one side of a membership from account `from` to `to`: the account
+   * it is of (`membership_account_id`), or the member (`account_id`).
+   */
+  moveItem(
+    membership_id: string,
+    from: string,
+    to: string,
+    side: "membership_account_id" | "account_id" = "membership_account_id"
+  ): TransactItem {
     return {
       Update: {
         TableName: this.table,
         Key: { membership_id },
-        UpdateExpression: "SET membership_account_id = :to",
-        ConditionExpression: "membership_account_id = :from",
+        UpdateExpression: "SET #side = :to",
+        ConditionExpression: "#side = :from",
+        ExpressionAttributeNames: { "#side": side },
         ExpressionAttributeValues: { ":from": from, ":to": to },
       },
     };

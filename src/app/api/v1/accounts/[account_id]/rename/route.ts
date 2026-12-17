@@ -9,9 +9,9 @@ registry.registerPath({
   method: "post",
   path: "/accounts/{account_id}/rename",
   tags: ["Accounts"],
-  summary: "Rename an organization",
+  summary: "Rename an account",
   description:
-    "Gives an organization a new ID. Its products, memberships and data connections move to the new ID. No object in storage moves, and each data connection keeps its ID.\n\nThe old ID stays taken. A `GET` for the old account or its products returns 308 to the same URL under the new ID.\n\nOnly admins may rename an account. Returns 409 if the new ID is taken, if the account owns service accounts, or if it is not an organization.\n\nA rename of many products takes more than one transaction. If one fails, the rename stops and returns 409. Send the same request again to finish it.",
+    "Gives a person or an organization a new ID. Its products, memberships and data connections move to the new ID. A person's roles in organizations and products move too, and the person stays signed in. No object in storage moves, and each data connection keeps its ID.\n\nThe old ID stays taken. A `GET` for the old account or its products returns 308 to the same URL under the new ID.\n\nOnly admins may rename an account. Returns 409 if the new ID is taken, if the account owns service accounts, or if it is a service account.\n\nA rename of many products takes more than one transaction. If one fails, the rename stops and returns 409. Send the same request again to finish it.",
   security: bearer,
   request: {
     params: accountParams,

@@ -246,22 +246,25 @@ async function renameScope(account_id: string) {
   // ponytail: data connections have no owner index, so this scans them all,
   // on an admin-only page. Fine while there are hundreds; add an `owner` GSI
   // if there come to be many thousands.
-  const [products, memberships, connections, serviceAccounts] = await Promise.all([
+  const [products, memberships, roles, connections, serviceAccounts] = await Promise.all([
     productsTable.listByAccountAll(account_id),
     membershipsTable.listByAccount(account_id, undefined, true, true),
+    // A person's own roles, in organizations and products.
+    membershipsTable.listByUser(account_id),
     dataConnectionsTable.listAll(),
     accountsTable.listByOwner(account_id),
   ]);
   return {
     products,
     memberships,
+    roles,
     connections: connections.filter((c) => c.owner === account_id),
     serviceAccounts,
   };
 }
 
 function blockedReason(account: Account, serviceAccounts: number): string | undefined {
-  if (account.type !== AccountType.ORGANIZATION) return "Only an organization can be renamed.";
+  if (isServiceAccount(account)) return "A service account is renamed by its owner, not given a new ID.";
   // ponytail: a service account's ID, keys, trusts and the RoleArns callers
   // send all name its owner. Moving them waits on #697's open question.
   if (serviceAccounts) {
@@ -281,7 +284,7 @@ export async function planRename(
   const scope = await renameScope(account_id);
   return ok({
     products: scope.products.length,
-    memberships: scope.memberships.length,
+    memberships: scope.memberships.length + scope.roles.length,
     data_connections: scope.connections.length,
     blocked: account.archived
       ? `It was already renamed to ${account.archived.redirect_to}.`
@@ -290,8 +293,10 @@ export async function planRename(
 }
 
 /**
- * Gives an organization a new ID. The account moves to the new ID with its
- * products, memberships and data connections. The old record stays, marked as
+ * Gives a person or an organization a new ID. The account moves to the new ID
+ * with its products, its memberships (its members' and, for a person, its own
+ * roles elsewhere) and its data connections. A person stays signed in: a
+ * session finds its account by sign-in identity, not by ID. The old record stays, marked as
  * renamed, so the old ID stays taken and its URLs redirect. No object in
  * storage moves: each product keeps its mirrors' prefixes, and each connection
  * keeps its ID, which the roles customers set up trust.
@@ -336,6 +341,9 @@ export async function renameAccount(
     ...scope.memberships.map((m) =>
       membershipsTable.moveItem(m.membership_id, account_id, new_account_id)
     ),
+    ...scope.roles.map((m) =>
+      membershipsTable.moveItem(m.membership_id, account_id, new_account_id, "account_id")
+    ),
     ...scope.connections.map((c) =>
       dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
     ),
@@ -353,7 +361,7 @@ export async function renameAccount(
       account_id,
       new_account_id,
       products: scope.products.length,
-      memberships: scope.memberships.length,
+      memberships: scope.memberships.length + scope.roles.length,
       data_connections: scope.connections.length,
       resumed: resuming,
       by,

@@ -1,0 +1,31 @@
+/** @jest-environment node */
+import { AccountType, type Account } from "@/types";
+import { AccountsTable } from "./accounts";
+
+const table = new AccountsTable({ client: {} as never, trusts: {} as never });
+
+describe("renameItems", () => {
+  const person = {
+    account_id: "ada",
+    type: AccountType.INDIVIDUAL,
+    identity_id: "ory-1",
+  } as unknown as Account;
+  const [create, archive] = table.renameItems(person, "ada-l", "admin");
+
+  it("creates the new account only if its ID is free, keeping the sign-in identity", () => {
+    expect(create.Put).toMatchObject({
+      Item: { account_id: "ada-l", identity_id: "ory-1" },
+      ConditionExpression: "attribute_not_exists(account_id)",
+    });
+  });
+
+  it("marks the old record renamed and takes it out of sign-in lookup", () => {
+    expect(archive.Update).toMatchObject({
+      Key: { account_id: "ada" },
+      UpdateExpression: expect.stringContaining("REMOVE identity_id"),
+      ExpressionAttributeValues: {
+        ":archived": expect.objectContaining({ reason: "renamed", redirect_to: "ada-l", by: "admin" }),
+      },
+    });
+  });
+});
