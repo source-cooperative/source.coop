@@ -47,18 +47,21 @@ export async function renamedRedirect(
   const to = await renamedTo(account_id);
   if (!to) return;
   const url = request.nextUrl.clone();
+  // Every route that asks has the account at /api/v1/{collection}/{account_id}.
   const segments = url.pathname.split("/");
-  segments[segments.indexOf(account_id)] = to;
+  segments[4] = to;
   url.pathname = segments.join("/");
   return NextResponse.redirect(url, StatusCodes.PERMANENT_REDIRECT);
 }
 
 /**
- * Whether a result found nothing: an error, or an empty page. Only then is it
+ * Whether a result found nothing: not found, or an empty page. Only then is it
  * worth asking whether the account was renamed.
  */
 export const foundNothing = (result: OperationResult<unknown>) =>
-  !result.ok || (result.value as { items?: unknown[] }).items?.length === 0;
+  result.ok
+    ? (result.value as { items?: unknown[] }).items?.length === 0
+    : result.error === "not_found";
 
 /**
  * The challenge every 401 carries (RFC 9110 §11.6.1). A request that sent a

@@ -243,6 +243,9 @@ export interface RenamePlan {
 }
 
 async function renameScope(account_id: string) {
+  // ponytail: data connections have no owner index, so this scans them all,
+  // on an admin-only page. Fine while there are hundreds; add an `owner` GSI
+  // if there come to be many thousands.
   const [products, memberships, connections, serviceAccounts] = await Promise.all([
     productsTable.listByAccountAll(account_id),
     membershipsTable.listByAccount(account_id, undefined, true, true),

@@ -172,6 +172,12 @@ describe("renamedRedirect", () => {
     );
   });
 
+  it("replaces the account even when it shares a name with a fixed segment", async () => {
+    (renamedTo as jest.Mock).mockResolvedValue("new-id");
+    const res = await renamedRedirect(at("https://source.coop/api/v1/accounts/api"), "api");
+    expect(res?.headers.get("Location")).toBe("https://source.coop/api/v1/accounts/new-id");
+  });
+
   it("answers nothing for an account that wasn't renamed", async () => {
     (renamedTo as jest.Mock).mockResolvedValue(undefined);
     await expect(
@@ -183,6 +189,7 @@ describe("renamedRedirect", () => {
 describe("foundNothing", () => {
   it.each([
     [notFound("Gone"), true],
+    [forbidden("No"), false],
     [ok({ items: [], next_cursor: null }), true],
     [ok({ items: [1], next_cursor: null }), false],
     [ok({ account_id: "acme" }), false],
