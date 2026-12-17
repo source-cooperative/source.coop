@@ -146,7 +146,7 @@ export async function inviteMember(
   }
 
   const member = await accountsTable.fetchById(account_id);
-  if (!member) return invalid(`Account ${account_id} not found`, "account_id");
+  if (!member || member.archived) return invalid(`Account ${account_id} not found`, "account_id");
   if (member.type === AccountType.ORGANIZATION) {
     return invalid("Organizations cannot be members", "account_id");
   }

@@ -208,7 +208,7 @@ export class AccountsTable extends BaseTable {
         new ScanCommand({
           TableName: this.table,
           ProjectionExpression:
-            "account_id, #name, #type, disabled, owner_account_id, metadata_public.profile_image",
+            "account_id, #name, #type, disabled, archived, owner_account_id, metadata_public.profile_image",
           ExpressionAttributeNames: { "#name": "name", "#type": "type" },
           ExclusiveStartKey: lastEvaluatedKey,
         })
@@ -220,7 +220,8 @@ export class AccountsTable extends BaseTable {
           (isServiceAccount(item) &&
             memberOf !== undefined &&
             item.owner_account_id === memberOf);
-        if (!eligible) continue;
+        // A renamed account's old ID is no one to invite.
+        if (!eligible || item.archived) continue;
         if (item.disabled && !includeDisabled) continue;
         const name = item.name ?? "";
         if (!item.account_id.includes(q) && !name.toLowerCase().includes(q))

@@ -194,6 +194,24 @@ describe("renameAccount", () => {
     expect(writes()[0][0]).toBe("put taylor-geospatial/p0");
   });
 
+  it("moves both sides of a person's membership in their own product in one write", async () => {
+    given(org({ account_id: "ada", type: AccountType.INDIVIDUAL }), { roles: ["m1", "r2"] });
+    await renameAccount(SESSION, "ada", { new_account_id: "ada-l" });
+    expect(writes()[1]).toEqual(
+      expect.arrayContaining([["membership_account_id", "account_id"] + " m1", "account_id r2"])
+    );
+    expect(writes()[1].filter((w: string) => w.endsWith(" m1"))).toHaveLength(1);
+  });
+
+  it("refuses to finish a rename with a different keep_redirect than it started with", async () => {
+    given(org({ archived: { reason: "renamed", redirect_to: "taylor-geospatial" } }));
+    expect(await rename("taylor-geospatial", true)).toMatchObject({
+      ok: false,
+      error: "conflict",
+    });
+    expect(transact).not.toHaveBeenCalled();
+  });
+
   it("refuses an account already renamed to another ID", async () => {
     given(org({ archived: { reason: "renamed", redirect_to: "elsewhere" } }));
     expect(await rename()).toMatchObject({ ok: false, error: "conflict" });

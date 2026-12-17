@@ -20,6 +20,9 @@ export const toItem = ({ product_id, ...rest }: Membership) => ({
   ...(product_id ? { repository_id: product_id } : {}),
 });
 
+/** A side of a membership that names an account. */
+type MembershipSide = "membership_account_id" | "account_id";
+
 /**
  * Class for managing membership operations in DynamoDB
  */
@@ -197,22 +200,25 @@ export class MembershipsTable extends BaseTable {
   }
 
   /**
-   * Moves one side of a membership from account `from` to `to`: the account
-   * it is of (`membership_account_id`), or the member (`account_id`).
+   * Moves sides of a membership from account `from` to `to`: the account it
+   * is of (`membership_account_id`), the member (`account_id`), or both, for
+   * a person who is a member of their own product. Both go in one write,
+   * because a transaction may not touch an item twice.
    */
   moveItem(
     membership_id: string,
     from: string,
     to: string,
-    side: "membership_account_id" | "account_id" = "membership_account_id"
+    sides: MembershipSide | MembershipSide[] = "membership_account_id"
   ): TransactItem {
+    const names = [sides].flat().map((side, i) => [`#side${i}`, side] as const);
     return {
       Update: {
         TableName: this.table,
         Key: { membership_id },
-        UpdateExpression: "SET #side = :to",
-        ConditionExpression: "#side = :from",
-        ExpressionAttributeNames: { "#side": side },
+        UpdateExpression: `SET ${names.map(([n]) => `${n} = :to`).join(", ")}`,
+        ConditionExpression: names.map(([n]) => `${n} = :from`).join(" AND "),
+        ExpressionAttributeNames: Object.fromEntries(names),
         ExpressionAttributeValues: { ":from": from, ":to": to },
       },
     };

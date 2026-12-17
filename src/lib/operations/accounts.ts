@@ -329,6 +329,16 @@ export async function renameAccount(
   if (account.archived && !resuming) {
     return conflict(`${account_id} was already renamed to ${account.archived.redirect_to}`);
   }
+  // The new record's `renamed_from` already says whether the first run kept
+  // the redirect, and a later rename trusts it to find every old ID.
+  if (resuming) {
+    const kept = !!(await fetchAccount(new_account_id))?.renamed_from?.includes(account_id);
+    if (kept !== keep_redirect) {
+      return conflict(
+        `${account_id} is part way through a rename to ${new_account_id} with keep_redirect ${kept}. Send it again with the same keep_redirect to finish.`
+      );
+    }
+  }
   const scope = await renameScope(account_id);
   const blocked = blockedReason(account, scope.serviceAccounts.length);
   if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
@@ -348,16 +358,29 @@ export async function renameAccount(
       new_account_id: ["That account ID is already taken."],
     });
   }
+  // A person who is a member of their own product is on both sides of one
+  // membership, which moves in one write.
+  const roleIds = new Set(scope.roles.map((m) => m.membership_id));
+  const memberIds = new Set(scope.memberships.map((m) => m.membership_id));
   // Products first: each is a put and a delete, which an even batch size
   // never splits.
   const items = [
     ...scope.products.flatMap((p) => productsTable.moveItems(p, new_account_id)),
     ...scope.memberships.map((m) =>
-      membershipsTable.moveItem(m.membership_id, account_id, new_account_id)
+      membershipsTable.moveItem(
+        m.membership_id,
+        account_id,
+        new_account_id,
+        roleIds.has(m.membership_id)
+          ? ["membership_account_id", "account_id"]
+          : "membership_account_id"
+      )
     ),
-    ...scope.roles.map((m) =>
-      membershipsTable.moveItem(m.membership_id, account_id, new_account_id, "account_id")
-    ),
+    ...scope.roles
+      .filter((m) => !memberIds.has(m.membership_id))
+      .map((m) =>
+        membershipsTable.moveItem(m.membership_id, account_id, new_account_id, "account_id")
+      ),
     ...scope.connections.map((c) =>
       dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
     ),
@@ -604,7 +627,7 @@ export async function createOrganization(
       return deny(session, "Only an admin may create an organization for someone else");
     }
     const owner = await fetchAccount(owner_account_id);
-    if (owner?.type !== AccountType.INDIVIDUAL || owner.disabled) {
+    if (owner?.type !== AccountType.INDIVIDUAL || owner.disabled || owner.archived) {
       return invalid(`${owner_account_id} is not an active person's account`, "owner_account_id");
     }
   }
