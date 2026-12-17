@@ -16,11 +16,11 @@ import { generateProductMetadata } from "@/components/features/metadata/ProductM
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { account_id, product_id } = await params;
+  const { account_id, product_id, path } = await params;
   // Authorize before exposing any metadata — generateMetadata runs independently
   // of the layout, so without this an unauthorized viewer could read a
   // restricted product's title/description via HTTP headers and OG tags.
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, path);
   return generateProductMetadata({ product });
 }
 
@@ -46,7 +46,11 @@ export default async function ProductPathPage({ params }: PageProps) {
   // Fetch + authorize. Throws a 404 for missing products or unauthorized
   // viewers, so the S3 reads below never run for someone who may not read this
   // product.
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(
+    account_id,
+    product_id,
+    path.map(encodeURIComponent),
+  );
 
   // A deactivated (disabled) product is reachable here only by its
   // owners/maintainers and admins — backend authz 404s everyone else — and the

@@ -4,6 +4,7 @@ import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import { getApiSession } from "./utils";
 import { OperationResult } from "@/lib/operations/result";
+import { renamedTo } from "@/lib/operations/accounts";
 import {
   InputSource,
   isProblemResponse,
@@ -32,6 +33,32 @@ export function toResponse<T>(
   }
   return NextResponse.json(result.value, { status });
 }
+
+/**
+ * A 308 to the same URL under the account's new ID, if `account_id` was
+ * renamed. Routes ask only once they have found nothing, so a request that
+ * finds something pays nothing for it. The data proxy follows the redirect,
+ * so its paths under the old ID keep working.
+ */
+export async function renamedRedirect(
+  request: NextRequest,
+  account_id: string
+): Promise<Response | undefined> {
+  const to = await renamedTo(account_id);
+  if (!to) return;
+  const url = request.nextUrl.clone();
+  const segments = url.pathname.split("/");
+  segments[segments.indexOf(account_id)] = to;
+  url.pathname = segments.join("/");
+  return NextResponse.redirect(url, StatusCodes.PERMANENT_REDIRECT);
+}
+
+/**
+ * Whether a result found nothing: an error, or an empty page. Only then is it
+ * worth asking whether the account was renamed.
+ */
+export const foundNothing = (result: OperationResult<unknown>) =>
+  !result.ok || (result.value as { items?: unknown[] }).items?.length === 0;
 
 /**
  * The challenge every 401 carries (RFC 9110 §11.6.1). A request that sent a

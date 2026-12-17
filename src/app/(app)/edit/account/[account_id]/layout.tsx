@@ -7,6 +7,7 @@ import {
 } from "@/components/features/settings";
 import { getPageSession } from "@/lib/api/utils";
 import {
+  isAdmin,
   isAuthorized,
   canManageAccountDataConnections,
   canManageAccountServiceAccounts,
@@ -23,11 +24,13 @@ import {
   Link1Icon,
   ExternalLinkIcon,
   CubeIcon,
+  GearIcon,
 } from "@radix-ui/react-icons";
 import {
   editAccountProfileUrl,
   editAccountProfilePictureUrl,
   editAccountPermissionsUrl,
+  editAccountManageUrl,
   editAccountMembershipsUrl,
   editAccountServiceAccountsUrl,
   accountDataConnectionsUrl,
@@ -166,6 +169,13 @@ export default async function AccountLayout({
               "Admins can't edit another user's authentication details.",
           },
         ]),
+    {
+      id: "manage",
+      label: "Manage",
+      href: editAccountManageUrl(account_id),
+      icon: <GearIcon width="16" height="16" />,
+      condition: isAdmin(userSession),
+    },
   ];
 
   return (

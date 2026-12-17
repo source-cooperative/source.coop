@@ -18,7 +18,7 @@ import {
   type ServiceAccount,
 } from "@/types";
 
-import { BaseTable } from "./base";
+import { BaseTable, type TransactItem } from "./base";
 import { AccountTrustsTable, accountTrustsTable, identityKey } from "./account-trusts";
 import { membershipsTable, toItem } from "./memberships";
 import { LOGGER } from "@/lib/logging";
@@ -360,6 +360,36 @@ export class AccountsTable extends BaseTable {
     );
 
     return result.Attributes as Account;
+  }
+
+  /**
+   * The two writes that start a rename: the account under its new ID, which
+   * must be free, and the old record marked as renamed to it, which keeps the
+   * old ID taken.
+   */
+  renameItems(account: Account, new_account_id: string, by: string): TransactItem[] {
+    const at = new Date().toISOString();
+    return [
+      {
+        Put: {
+          TableName: this.table,
+          Item: { ...account, account_id: new_account_id, updated_at: at },
+          ConditionExpression: "attribute_not_exists(account_id)",
+        },
+      },
+      {
+        Update: {
+          TableName: this.table,
+          Key: { account_id: account.account_id },
+          UpdateExpression: "SET archived = :archived, updated_at = :at",
+          ConditionExpression: "attribute_exists(account_id) AND attribute_not_exists(archived)",
+          ExpressionAttributeValues: {
+            ":archived": { at, by, reason: "renamed", redirect_to: new_account_id },
+            ":at": at,
+          },
+        },
+      },
+    ];
   }
 
   /** The service accounts owned by `owner_account_id`. */

@@ -48,7 +48,7 @@ export default async function ProductLayout({
   // Fetch + authorize in one place. Throws a 404 for missing products or
   // unauthorized viewers. The session is also needed below for the write check.
   const { account_id, product_id, path } = await params;
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, path);
   const session = await getPageSession();
   const prefix = path ? path.join("/") : "";
 

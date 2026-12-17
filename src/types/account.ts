@@ -131,6 +131,21 @@ export const BaseAccountSchema = z.object({
   disabled: z.boolean(),
   flags: AccountFlagsSchema,
   metadata_private: z.optional(z.record(z.any())),
+  // ponytail: only the `renamed` reason of #694's archived state; the others
+  // join the enum when archiving does.
+  archived: z.optional(
+    z
+      .object({
+        at: z.string().datetime(),
+        by: z.string(),
+        reason: z.enum(["renamed"]),
+        redirect_to: z.string().optional(),
+      })
+      .openapi({
+        description:
+          "Set on an account that no longer exists under this ID. A renamed account names its new ID in `redirect_to`.",
+      })
+  ),
 });
 // Individual account schema
 export const IndividualAccountSchema = BaseAccountSchema.extend({

@@ -415,6 +415,31 @@ export class ProductsTable extends BaseTable {
     };
   }
 
+  /**
+   * Moves a product to another account: `account_id` is in the key, so it is a
+   * new row and the old one deleted. Its mirrors keep their prefixes, so its
+   * objects stay where they are.
+   */
+  moveItems(product: Product, account_id: string): TransactItem[] {
+    const moved = { ...product, account_id };
+    return [
+      {
+        Put: {
+          TableName: this.table,
+          Item: { ...moved, search_text: this.buildSearchText(moved) },
+          ConditionExpression: "attribute_not_exists(product_id)",
+        },
+      },
+      {
+        Delete: {
+          TableName: this.table,
+          Key: { account_id: product.account_id, product_id: product.product_id },
+          ConditionExpression: "attribute_exists(product_id)",
+        },
+      },
+    ];
+  }
+
   async delete(account_id: string, product_id: string): Promise<void> {
     try {
       await this.client.send(

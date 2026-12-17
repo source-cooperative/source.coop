@@ -30,9 +30,12 @@ import { publicView } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import {
   accountsTable,
+  dataConnectionsTable,
   membershipsTable,
+  productsTable,
   serviceAccountKeysTable,
 } from "@/lib/clients/database";
+import { MAX_TRANSACTION_ITEMS } from "@/lib/clients/database/base";
 import { managedServiceAccount } from "@/lib/accounts/service-accounts";
 import {
   accountUrl,
@@ -201,6 +204,8 @@ export async function getAccount(
 ): Promise<OperationResult<Account | PublicAccount>> {
   const account = await fetchAccount(account_id);
   if (!account) return missing(account_id);
+  // An old ID answers not found, which the API turns into a redirect.
+  if (account.archived && !isAdmin(session)) return missing(account_id);
   if (isAuthorized(session, account, Actions.GetAccount)) return ok(account);
   if (isAuthorized(session, account, Actions.GetAccountProfile)) return ok(publicView(account));
   return account.disabled || isServiceAccount(account)
@@ -214,6 +219,148 @@ export async function accountExists(account_id: string): Promise<boolean> {
 }
 
 export { publicView };
+
+/** The ID an account was renamed to, for redirecting what is asked of its old one. */
+export async function renamedTo(account_id: string): Promise<string | undefined> {
+  return (await fetchAccount(account_id))?.archived?.redirect_to;
+}
+
+export const RenameAccountSchema = z
+  .object({
+    new_account_id: AccountCreationRequestSchema.shape.account_id.openapi({
+      description: "The account's new ID. No account may have it already.",
+    }),
+  })
+  .openapi("RenameAccount");
+
+/** What a rename moves, for the confirmation to show before it starts. */
+export interface RenamePlan {
+  products: number;
+  memberships: number;
+  data_connections: number;
+  /** Why the account can't be renamed, if it can't. */
+  blocked?: string;
+}
+
+async function renameScope(account_id: string) {
+  const [products, memberships, connections, serviceAccounts] = await Promise.all([
+    productsTable.listByAccountAll(account_id),
+    membershipsTable.listByAccount(account_id, undefined, true, true),
+    dataConnectionsTable.listAll(),
+    accountsTable.listByOwner(account_id),
+  ]);
+  return {
+    products,
+    memberships,
+    connections: connections.filter((c) => c.owner === account_id),
+    serviceAccounts,
+  };
+}
+
+function blockedReason(account: Account, serviceAccounts: number): string | undefined {
+  if (account.type !== AccountType.ORGANIZATION) return "Only an organization can be renamed.";
+  // ponytail: a service account's ID, keys, trusts and the RoleArns callers
+  // send all name its owner. Moving them waits on #697's open question.
+  if (serviceAccounts) {
+    return `It owns ${serviceAccounts} service account${serviceAccounts === 1 ? "" : "s"}, whose IDs name it. Delete them first.`;
+  }
+}
+
+/** Counts what renaming would move, and whether it may be renamed at all. */
+export async function planRename(
+  session: UserSession | null,
+  account_id: string
+): Promise<OperationResult<RenamePlan>> {
+  if (!session) return unauthenticated();
+  if (!isAdmin(session)) return deny(session, "Only an admin may rename an account");
+  const account = await fetchAccount(account_id);
+  if (!account) return missing(account_id);
+  const scope = await renameScope(account_id);
+  return ok({
+    products: scope.products.length,
+    memberships: scope.memberships.length,
+    data_connections: scope.connections.length,
+    blocked: account.archived
+      ? `It was already renamed to ${account.archived.redirect_to}.`
+      : blockedReason(account, scope.serviceAccounts.length),
+  });
+}
+
+/**
+ * Gives an organization a new ID. The account moves to the new ID with its
+ * products, memberships and data connections. The old record stays, marked as
+ * renamed, so the old ID stays taken and its URLs redirect. No object in
+ * storage moves: each product keeps its mirrors' prefixes, and each connection
+ * keeps its ID, which the roles customers set up trust.
+ *
+ * More than one transaction's worth isn't atomic, so a rename that stops part
+ * way is finished by running it again with the same new ID: whatever already
+ * moved is no longer listed under the old one.
+ */
+export async function renameAccount(
+  session: UserSession | null,
+  account_id: string,
+  input: unknown
+): Promise<OperationResult<Account>> {
+  if (!session) return unauthenticated();
+  if (!isAdmin(session)) return deny(session, "Only an admin may rename an account");
+  const parsed = RenameAccountSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { new_account_id } = parsed.data;
+  const account = await fetchAccount(account_id);
+  if (!account) return missing(account_id);
+  if (new_account_id === account_id) {
+    return invalid("That is already the account's ID", "new_account_id");
+  }
+  const resuming = account.archived?.redirect_to === new_account_id;
+  if (account.archived && !resuming) {
+    return conflict(`${account_id} was already renamed to ${account.archived.redirect_to}`);
+  }
+  const scope = await renameScope(account_id);
+  const blocked = blockedReason(account, scope.serviceAccounts.length);
+  if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
+
+  const by = session.account!.account_id;
+  if (!resuming && !(await accountsTable.transact(accountsTable.renameItems(account, new_account_id, by)))) {
+    return conflict("That account ID is already taken", {
+      new_account_id: ["That account ID is already taken."],
+    });
+  }
+  // Products first: each is a put and a delete, which an even batch size
+  // never splits.
+  const items = [
+    ...scope.products.flatMap((p) => productsTable.moveItems(p, new_account_id)),
+    ...scope.memberships.map((m) =>
+      membershipsTable.moveItem(m.membership_id, account_id, new_account_id)
+    ),
+    ...scope.connections.map((c) =>
+      dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
+    ),
+  ];
+  for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
+    if (!(await accountsTable.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) {
+      return conflict(
+        `Something changed while ${account_id} was being renamed, so it stopped part way. Rename it to ${new_account_id} again to finish.`
+      );
+    }
+  }
+  LOGGER.info("Renamed account", {
+    operation: "renameAccount",
+    metadata: {
+      account_id,
+      new_account_id,
+      products: scope.products.length,
+      memberships: scope.memberships.length,
+      data_connections: scope.connections.length,
+      resumed: resuming,
+      by,
+    },
+  });
+  revalidatePath(accountUrl(account_id));
+  revalidatePath(accountUrl(new_account_id));
+  const { archived: _, ...renamed } = account;
+  return ok({ ...renamed, account_id: new_account_id } as Account);
+}
 
 /**
  * Changes the fields given and leaves the rest. Editing takes PutAccountProfile,

@@ -1,8 +1,8 @@
 import { ProductResponseSchema } from "@/types";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { withApiSession, toResponse } from "@/lib/api/handler";
-import { bearer, errors, json, optionalBearer, registry } from "@/lib/api/openapi";
+import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { bearer, errors, json, optionalBearer, registry, renamed } from "@/lib/api/openapi";
 import {
   CreateProductSchema,
   createProduct,
@@ -29,20 +29,21 @@ registry.registerPath({
   responses: {
     200: json("A page of products.", ProductPageSchema),
     ...errors(400, 404),
+    ...renamed,
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) =>
-  toResponse(
-    await listProducts(
-      session,
-      Object.fromEntries(request.nextUrl.searchParams),
-      params.account_id
-    ),
-    StatusCodes.OK,
-    "query"
-  )
-);
+export const GET = withApiSession<Params>(async ({ request, session, params }) => {
+  const result = await listProducts(
+    session,
+    Object.fromEntries(request.nextUrl.searchParams),
+    params.account_id
+  );
+  return (
+    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
+    toResponse(result, StatusCodes.OK, "query")
+  );
+});
 
 registry.registerPath({
   method: "post",

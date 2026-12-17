@@ -48,3 +48,7 @@ export const updateAccountProfile: typeof Real.updateAccountProfile = fn(async (
 export const updateAccountFlags: typeof Real.updateAccountFlags = fn(async () => idle()).mockName(
   "updateAccountFlags"
 );
+export const renameAccount: typeof Real.renameAccount = fn(
+  async (_account_id: string, new_account_id: string) =>
+    ({ success: true, account_id: new_account_id }) as const
+).mockName("renameAccount");

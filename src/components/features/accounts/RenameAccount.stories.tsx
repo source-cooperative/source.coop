@@ -1,0 +1,71 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { RenameAccount } from "./RenameAccount";
+
+/**
+ * Gives an organization a new ID, on its Manage settings page. Only admins see
+ * it. The account moves with its products, memberships and data connections,
+ * and no object in storage moves. The old ID stays taken, and its pages and API
+ * URLs redirect to the new one.
+ *
+ * To rename, the admin types the new ID, then the current one to confirm.
+ * `renameAccount` is an `fn()` stub, so renaming does nothing.
+ */
+const meta = {
+  title: "Features/Settings/Manage/RenameAccount",
+  component: RenameAccount,
+  parameters: { layout: "padded" },
+} satisfies Meta<typeof RenameAccount>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** An organization that can be renamed, and what would move with it. */
+export const Default: Story = {
+  args: {
+    accountId: "tge-labs",
+    plan: { products: 12, memberships: 4, data_connections: 1 },
+  },
+};
+
+/** The confirmation, filled in: the new ID, and the old one typed to confirm. */
+export const Confirming: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Rename account" }));
+    const [newId, confirm] = await body.findAllByRole("textbox");
+    await userEvent.type(newId, "taylor-geospatial");
+    await userEvent.type(confirm, "tge-labs");
+    await expect(body.getByRole("button", { name: "Rename" })).toBeEnabled();
+  },
+};
+
+/**
+ * An account that owns service accounts can't be renamed yet: their IDs, API
+ * keys and trusts all name it.
+ */
+export const OwnsServiceAccounts: Story = {
+  args: {
+    accountId: "tge-labs",
+    plan: {
+      products: 12,
+      memberships: 4,
+      data_connections: 1,
+      blocked: "It owns 2 service accounts, whose IDs name it. Delete them first.",
+    },
+  },
+};
+
+/** The old ID of an account already renamed. Nothing is left under it. */
+export const AlreadyRenamed: Story = {
+  args: {
+    accountId: "tge-labs",
+    plan: {
+      products: 0,
+      memberships: 0,
+      data_connections: 0,
+      blocked: "It was already renamed to taylor-geospatial.",
+    },
+  },
+};

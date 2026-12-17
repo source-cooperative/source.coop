@@ -2,7 +2,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getApiSession } from "./utils";
-import { toResponse, withApiSession } from "./handler";
+import { foundNothing, renamedRedirect, toResponse, withApiSession } from "./handler";
+import { renamedTo } from "@/lib/operations/accounts";
 import { PROBLEM_CONTENT_TYPE } from "./problems";
 import {
   conflict,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/operations/result";
 
 jest.mock("./utils", () => ({ getApiSession: jest.fn() }));
+jest.mock("@/lib/operations/accounts", () => ({ renamedTo: jest.fn() }));
 
 const session = { identity_id: "id" };
 
@@ -152,5 +154,39 @@ describe("withApiSession", () => {
       code: "internal",
       instance: "http://localhost/api/v1/x",
     });
+  });
+});
+
+describe("renamedRedirect", () => {
+  const at = (url: string) => new NextRequest(url);
+
+  it("sends the same URL under the new ID, replacing only the account's segment", async () => {
+    (renamedTo as jest.Mock).mockResolvedValue("new-id");
+    const res = await renamedRedirect(
+      at("https://source.coop/api/v1/products/old-id/old-id?limit=5"),
+      "old-id"
+    );
+    expect(res?.status).toBe(308);
+    expect(res?.headers.get("Location")).toBe(
+      "https://source.coop/api/v1/products/new-id/old-id?limit=5"
+    );
+  });
+
+  it("answers nothing for an account that wasn't renamed", async () => {
+    (renamedTo as jest.Mock).mockResolvedValue(undefined);
+    await expect(
+      renamedRedirect(at("https://source.coop/api/v1/accounts/acme"), "acme")
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("foundNothing", () => {
+  it.each([
+    [notFound("Gone"), true],
+    [ok({ items: [], next_cursor: null }), true],
+    [ok({ items: [1], next_cursor: null }), false],
+    [ok({ account_id: "acme" }), false],
+  ])("%j is %s", (result, expected) => {
+    expect(foundNothing(result)).toBe(expected);
   });
 });

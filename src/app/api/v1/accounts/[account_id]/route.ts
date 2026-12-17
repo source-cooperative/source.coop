@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { withApiSession, toResponse } from "@/lib/api/handler";
-import { accountParams, bearer, errors, json, optionalBearer, registry } from "@/lib/api/openapi";
+import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { accountParams, bearer, errors, json, optionalBearer, registry, renamed } from "@/lib/api/openapi";
 import {
   accountExists,
   deleteAccount,
@@ -31,12 +31,17 @@ registry.registerPath({
       z.union([AccountSchema, PublicAccountSchema])
     ),
     ...errors(401, 403, 404),
+    ...renamed,
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
-  toResponse(await getAccount(session, params.account_id))
-);
+export const GET = withApiSession<Params>(async ({ request, session, params }) => {
+  const result = await getAccount(session, params.account_id);
+  return (
+    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
+    toResponse(result)
+  );
+});
 
 registry.registerPath({
   method: "head",

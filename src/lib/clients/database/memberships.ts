@@ -5,7 +5,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, QueryCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { marshall } from "@aws-sdk/util-dynamodb";
-import { BaseTable } from "./base";
+import { BaseTable, type TransactItem } from "./base";
 
 /**
  * A stored membership names its product `repository_id`, as the table's
@@ -194,6 +194,19 @@ export class MembershipsTable extends BaseTable {
       });
       throw error;
     }
+  }
+
+  /** Moves a membership to the account `to`, if it is still of `from`. */
+  moveItem(membership_id: string, from: string, to: string): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { membership_id },
+        UpdateExpression: "SET membership_account_id = :to",
+        ConditionExpression: "membership_account_id = :from",
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
   }
 
   async delete(membershipId: string): Promise<void> {

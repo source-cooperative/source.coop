@@ -151,6 +151,15 @@ export const errors = (...statuses: (keyof typeof ERRORS)[]) =>
     ])
   );
 
+/** What a `GET` under a renamed account's old ID answers. */
+export const renamed = {
+  308: {
+    description:
+      "The account was renamed. `Location` is the same URL under its new ID. Repeat the request there.",
+    headers: { Location: { description: "The same URL under the account's new ID.", schema: { type: "string" as const } } },
+  },
+};
+
 export function generateDocument() {
   const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",

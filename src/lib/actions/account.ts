@@ -222,3 +222,17 @@ export async function searchAccounts(
   });
   return result.ok ? result.value.items.filter((s) => !s.disabled) : [];
 }
+
+/** Renames an organization; answers its new ID, or why it wasn't renamed. */
+export async function renameAccount(
+  account_id: string,
+  new_account_id: string
+): Promise<{ success: true; account_id: string } | { success: false; error: string }> {
+  const result = await ops.renameAccount(await getPageSession(), account_id, { new_account_id });
+  return result.ok
+    ? { success: true, account_id: result.value.account_id }
+    : {
+        success: false,
+        error: result.fieldErrors?.new_account_id?.[0] ?? result.message,
+      };
+}
