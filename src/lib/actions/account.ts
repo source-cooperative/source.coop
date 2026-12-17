@@ -226,9 +226,13 @@ export async function searchAccounts(
 /** Renames an organization; answers its new ID, or why it wasn't renamed. */
 export async function renameAccount(
   account_id: string,
-  new_account_id: string
+  new_account_id: string,
+  keep_redirect: boolean
 ): Promise<{ success: true; account_id: string } | { success: false; error: string }> {
-  const result = await ops.renameAccount(await getPageSession(), account_id, { new_account_id });
+  const result = await ops.renameAccount(await getPageSession(), account_id, {
+    new_account_id,
+    keep_redirect,
+  });
   return result.ok
     ? { success: true, account_id: result.value.account_id }
     : {

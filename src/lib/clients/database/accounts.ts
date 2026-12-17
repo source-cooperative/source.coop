@@ -364,17 +364,27 @@ export class AccountsTable extends BaseTable {
 
   /**
    * The two writes that start a rename: the account under its new ID, which
-   * must be free, and the old record marked as renamed to it, which keeps the
-   * old ID taken. The old record loses `identity_id`, so a person's sign-in
-   * finds only the new one.
+   * must be free, and the old record marked as renamed to it. The old record
+   * loses `identity_id`, so a person's sign-in finds only the new one. The new
+   * record lists `renamed_from`, the old IDs that redirect to it.
    */
-  renameItems(account: Account, new_account_id: string, by: string): TransactItem[] {
+  renameItems(
+    account: Account,
+    new_account_id: string,
+    by: string,
+    renamed_from: string[]
+  ): TransactItem[] {
     const at = new Date().toISOString();
     return [
       {
         Put: {
           TableName: this.table,
-          Item: { ...account, account_id: new_account_id, updated_at: at },
+          Item: {
+            ...account,
+            account_id: new_account_id,
+            updated_at: at,
+            renamed_from: renamed_from.length ? renamed_from : undefined,
+          },
           ConditionExpression: "attribute_not_exists(account_id)",
         },
       },
@@ -391,6 +401,31 @@ export class AccountsTable extends BaseTable {
         },
       },
     ];
+  }
+
+  /** Points an old ID that redirected to `from` at `to` instead. */
+  redirectItem(account_id: string, from: string, to: string): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { account_id },
+        UpdateExpression: "SET archived.redirect_to = :to",
+        ConditionExpression: "archived.redirect_to = :from",
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
+  }
+
+  /** Deletes a record renamed to `to`, which frees its ID. */
+  deleteRenamedItem(account_id: string, to: string): TransactItem {
+    return {
+      Delete: {
+        TableName: this.table,
+        Key: { account_id },
+        ConditionExpression: "archived.redirect_to = :to",
+        ExpressionAttributeValues: { ":to": to },
+      },
+    };
   }
 
   /** The service accounts owned by `owner_account_id`. */

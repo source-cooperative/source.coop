@@ -5,10 +5,13 @@ import { RenameAccount } from "./RenameAccount";
 /**
  * Gives a person or an organization a new ID, on its Manage settings page.
  * Only admins see it. The account moves with its products, memberships and
- * data connections, and no object in storage moves. A person stays signed in. The old ID stays taken, and its pages and API
+ * data connections, and no object in storage moves. A person stays signed in.
+ * The old ID is freed, unless the admin keeps it as a redirect so its pages,
+ * API URLs and data paths keep working. The old ID stays taken, and its pages and API
  * URLs redirect to the new one.
  *
- * To rename, the admin types the new ID, then the current one to confirm.
+ * To rename, the admin types the new ID, then the current one to confirm, and
+ * chooses whether to keep the old ID as a redirect.
  * `renameAccount` is an `fn()` stub, so renaming does nothing.
  */
 const meta = {
@@ -28,7 +31,10 @@ export const Default: Story = {
   },
 };
 
-/** The confirmation, filled in: the new ID, and the old one typed to confirm. */
+/**
+ * The confirmation, filled in: the new ID, the old one typed to confirm, and
+ * the old ID kept as a redirect, as for an organization whose links are cited.
+ */
 export const Confirming: Story = {
   args: Default.args,
   play: async ({ canvasElement }) => {
@@ -37,6 +43,7 @@ export const Confirming: Story = {
     const [newId, confirm] = await body.findAllByRole("textbox");
     await userEvent.type(newId, "taylor-geospatial");
     await userEvent.type(confirm, "tge-labs");
+    await userEvent.click(body.getByRole("checkbox"));
     await expect(body.getByRole("button", { name: "Rename" })).toBeEnabled();
   },
 };
@@ -53,19 +60,6 @@ export const OwnsServiceAccounts: Story = {
       memberships: 4,
       data_connections: 1,
       blocked: "It owns 2 service accounts, whose IDs name it. Delete them first.",
-    },
-  },
-};
-
-/** The old ID of an account already renamed. Nothing is left under it. */
-export const AlreadyRenamed: Story = {
-  args: {
-    accountId: "tge-labs",
-    plan: {
-      products: 0,
-      memberships: 0,
-      data_connections: 0,
-      blocked: "It was already renamed to taylor-geospatial.",
     },
   },
 };

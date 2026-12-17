@@ -14,7 +14,7 @@ import {
 } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { accountsTable } from "@/lib/clients/database";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LoginRequired } from "@/components/core";
 import {
   PersonIcon,
@@ -75,6 +75,10 @@ export default async function AccountLayout({
   // TODO: need permission for editing account
   if (!isAuthorized(userSession, accountToEdit, Actions.GetAccount)) {
     notFound();
+  }
+  // An old ID kept as a redirect has nothing left to manage.
+  if (accountToEdit.archived?.redirect_to) {
+    redirect(editAccountManageUrl(accountToEdit.archived.redirect_to));
   }
 
   const canReadAccount = isAuthorized(

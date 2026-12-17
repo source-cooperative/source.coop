@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Callout, Code, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
+import { Button, Callout, Checkbox, Code, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
 import { ExclamationTriangleIcon, LockClosedIcon } from "@radix-ui/react-icons";
 import { DangerZone } from "@/components/core/DangerZone";
 import { Count } from "@/components/core/Hint";
@@ -27,6 +27,7 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
   const [open, setOpen] = useState(false);
   const [newId, setNewId] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const [keepRedirect, setKeepRedirect] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -39,6 +40,7 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
     if (!next) {
       setNewId("");
       setConfirmText("");
+      setKeepRedirect(false);
       setError(null);
     }
   };
@@ -46,7 +48,7 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
   const rename = () => {
     setError(null);
     startTransition(async () => {
-      const result = await renameAccount(accountId, newId.trim().toLowerCase());
+      const result = await renameAccount(accountId, newId.trim().toLowerCase(), keepRedirect);
       if (result.success) router.push(editAccountManageUrl(result.account_id));
       else setError(result.error);
     });
@@ -59,8 +61,7 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
         <>
           Moves the account to a new ID with its {plural(plan.products, "product")},{" "}
           {plural(plan.memberships, "membership")} and {plural(plan.data_connections, "data connection")}.
-          No object in storage moves. The old ID stays taken, and its pages and API URLs redirect to
-          the new one.
+          No object in storage moves. The old ID is freed, unless you keep it as a redirect.
         </>
       }
       note={
@@ -83,8 +84,8 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
           <Dialog.Content maxWidth="520px">
             <Dialog.Title>Rename {accountId}</Dialog.Title>
             <Dialog.Description size="2" mb="4">
-              Links to <Code>{accountId}</Code> keep working. Only an admin can take the old ID
-              back.
+              Anything that names <Code>{accountId}</Code> must use the new ID, unless you keep the
+              old one as a redirect.
             </Dialog.Description>
             <Flex direction="column" gap="4">
               <label>
@@ -110,6 +111,25 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
                   autoComplete="off"
                 />
               </label>
+              <Text as="label" size="2">
+                <Flex gap="2" align="start">
+                  <Checkbox
+                    mt="1"
+                    checked={keepRedirect}
+                    onCheckedChange={(checked) => setKeepRedirect(checked === true)}
+                    disabled={isPending}
+                  />
+                  <span>
+                    <Text as="div" weight="medium">
+                      Keep <Code>{accountId}</Code> as a redirect
+                    </Text>
+                    <Text as="div" size="1" color="gray">
+                      Its pages, API URLs and data paths keep working, and nobody can take the ID.
+                      Leave it off to free the ID, for an organization to use, say.
+                    </Text>
+                  </span>
+                </Flex>
+              </Text>
               {error && (
                 <Callout.Root color="red">
                   <Callout.Icon>

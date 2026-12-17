@@ -230,6 +230,10 @@ export const RenameAccountSchema = z
     new_account_id: AccountCreationRequestSchema.shape.account_id.openapi({
       description: "The account's new ID. No account may have it already.",
     }),
+    keep_redirect: z.boolean().default(false).openapi({
+      description:
+        "`true` keeps the old ID taken, and its URLs redirect to the new one. `false`, the default, frees the old ID once the rename finishes.",
+    }),
   })
   .openapi("RenameAccount");
 
@@ -286,9 +290,7 @@ export async function planRename(
     products: scope.products.length,
     memberships: scope.memberships.length + scope.roles.length,
     data_connections: scope.connections.length,
-    blocked: account.archived
-      ? `It was already renamed to ${account.archived.redirect_to}.`
-      : blockedReason(account, scope.serviceAccounts.length),
+    blocked: blockedReason(account, scope.serviceAccounts.length),
   });
 }
 
@@ -296,8 +298,11 @@ export async function planRename(
  * Gives a person or an organization a new ID. The account moves to the new ID
  * with its products, its memberships (its members' and, for a person, its own
  * roles elsewhere) and its data connections. A person stays signed in: a
- * session finds its account by sign-in identity, not by ID. The old record stays, marked as
- * renamed, so the old ID stays taken and its URLs redirect. No object in
+ * session finds its account by sign-in identity, not by ID. With
+ * `keep_redirect` the old record stays, marked as renamed, so the old ID stays
+ * taken and its URLs redirect; without it the old record goes, last, which
+ * frees the ID. Old IDs that already redirected here are pointed at the new
+ * one, so a redirect is always one step. No object in
  * storage moves: each product keeps its mirrors' prefixes, and each connection
  * keeps its ID, which the roles customers set up trust.
  *
@@ -314,7 +319,7 @@ export async function renameAccount(
   if (!isAdmin(session)) return deny(session, "Only an admin may rename an account");
   const parsed = RenameAccountSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
-  const { new_account_id } = parsed.data;
+  const { new_account_id, keep_redirect } = parsed.data;
   const account = await fetchAccount(account_id);
   if (!account) return missing(account_id);
   if (new_account_id === account_id) {
@@ -329,7 +334,16 @@ export async function renameAccount(
   if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
 
   const by = session.account!.account_id;
-  if (!resuming && !(await accountsTable.transact(accountsTable.renameItems(account, new_account_id, by)))) {
+  const renamed_from = [
+    ...(account.renamed_from ?? []),
+    ...(keep_redirect ? [account_id] : []),
+  ];
+  if (
+    !resuming &&
+    !(await accountsTable.transact(
+      accountsTable.renameItems(account, new_account_id, by, renamed_from)
+    ))
+  ) {
     return conflict("That account ID is already taken", {
       new_account_id: ["That account ID is already taken."],
     });
@@ -347,6 +361,13 @@ export async function renameAccount(
     ...scope.connections.map((c) =>
       dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
     ),
+    // Old IDs that redirected here, so none takes two steps. A re-run skips
+    // those it already repointed.
+    ...(await accountsTable.fetchManyByIds(account.renamed_from ?? []))
+      .filter((old) => old.archived?.redirect_to === account_id)
+      .map((old) => accountsTable.redirectItem(old.account_id, account_id, new_account_id)),
+    // Last, so a rename that stops part way can still be found and finished.
+    ...(keep_redirect ? [] : [accountsTable.deleteRenamedItem(account_id, new_account_id)]),
   ];
   for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
     if (!(await accountsTable.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) {
@@ -364,13 +385,18 @@ export async function renameAccount(
       memberships: scope.memberships.length + scope.roles.length,
       data_connections: scope.connections.length,
       resumed: resuming,
+      keep_redirect,
       by,
     },
   });
   revalidatePath(accountUrl(account_id));
   revalidatePath(accountUrl(new_account_id));
-  const { archived: _, ...renamed } = account;
-  return ok({ ...renamed, account_id: new_account_id } as Account);
+  const { archived: _, renamed_from: __, ...renamed } = account;
+  return ok({
+    ...renamed,
+    account_id: new_account_id,
+    ...(renamed_from.length && { renamed_from }),
+  } as Account);
 }
 
 /**

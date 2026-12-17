@@ -146,6 +146,10 @@ export const BaseAccountSchema = z.object({
           "Set on an account that no longer exists under this ID. A renamed account names its new ID in `redirect_to`.",
       })
   ),
+  renamed_from: z.optional(z.array(z.string())).openapi({
+    description:
+      "The old IDs that redirect to this account. Renaming it again points them at the new ID, so a redirect is always one step.",
+  }),
 });
 // Individual account schema
 export const IndividualAccountSchema = BaseAccountSchema.extend({

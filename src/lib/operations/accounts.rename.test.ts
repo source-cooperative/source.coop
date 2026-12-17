@@ -13,8 +13,11 @@ jest.mock("@/lib/clients/database", () => ({
   accountsTable: {
     fetchById: jest.fn(),
     listByOwner: jest.fn(),
+    fetchManyByIds: jest.fn(),
     transact: jest.fn(),
     renameItems: jest.fn(() => ["rename-old", "rename-new"]),
+    redirectItem: jest.fn((id, _from, to) => `redirect ${id} to ${to}`),
+    deleteRenamedItem: jest.fn((id) => `delete ${id}`),
   },
   productsTable: {
     listByAccountAll: jest.fn(),
@@ -57,6 +60,7 @@ function given(
   { products = 1, serviceAccounts = 0, roles = [] as string[] } = {}
 ) {
   (accountsTable.fetchById as jest.Mock).mockResolvedValue(account);
+  (accountsTable.fetchManyByIds as jest.Mock).mockResolvedValue([]);
   (accountsTable.listByOwner as jest.Mock).mockResolvedValue(Array(serviceAccounts).fill({}));
   (productsTable.listByAccountAll as jest.Mock).mockResolvedValue(
     Array.from({ length: products }, (_, i) => ({ product_id: `p${i}` }))
@@ -77,8 +81,8 @@ beforeEach(() => {
   transact.mockResolvedValue(true);
 });
 
-const rename = (to = "taylor-geospatial") =>
-  renameAccount(SESSION, "tge-labs", { new_account_id: to });
+const rename = (to = "taylor-geospatial", keep_redirect = false) =>
+  renameAccount(SESSION, "tge-labs", { new_account_id: to, keep_redirect });
 
 describe("renameAccount", () => {
   it("creates the new account, then moves products, memberships and owned connections", async () => {
@@ -92,8 +96,39 @@ describe("renameAccount", () => {
         "delete p0",
         "membership_account_id m1",
         "connection tge-labs--s3",
+        "delete tge-labs",
       ],
     ]);
+  });
+
+  it("keeps the old ID as a redirect when asked", async () => {
+    given(org());
+    expect(await rename("taylor-geospatial", true)).toMatchObject({
+      ok: true,
+      value: { renamed_from: ["tge-labs"] },
+    });
+    expect(accountsTable.renameItems).toHaveBeenCalledWith(
+      expect.anything(),
+      "taylor-geospatial",
+      "admin",
+      ["tge-labs"]
+    );
+    expect(writes()[1]).not.toContain("delete tge-labs");
+  });
+
+  it("points old IDs that redirected here at the new ID, skipping any already moved", async () => {
+    given(org({ renamed_from: ["tge", "tg-labs", "reclaimed"] }));
+    (accountsTable.fetchManyByIds as jest.Mock).mockResolvedValue([
+      { account_id: "tge", archived: { redirect_to: "tge-labs" } },
+      { account_id: "tg-labs", archived: { redirect_to: "taylor-geospatial" } },
+      { account_id: "reclaimed" },
+    ]);
+    const result = await rename("taylor-geospatial", true);
+    expect(writes()[1]).toContain("redirect tge to taylor-geospatial");
+    expect(writes()[1].filter((w: string) => w.startsWith("redirect"))).toHaveLength(1);
+    expect(result).toMatchObject({
+      value: { renamed_from: ["tge", "tg-labs", "reclaimed", "tge-labs"] },
+    });
   });
 
   it("is only for admins", async () => {
@@ -168,7 +203,7 @@ describe("renameAccount", () => {
     given(org(), { products: 60 });
     await rename();
     const batches = writes().slice(1);
-    expect(batches.map((b) => b.length)).toEqual([100, 22]);
+    expect(batches.map((b) => b.length)).toEqual([100, 23]);
     expect(batches[0].at(-1)).toBe("delete p49");
   });
 
@@ -196,13 +231,6 @@ describe("planRename", () => {
     given(org({ type: AccountType.INDIVIDUAL }), { roles: ["r1"] });
     expect(await planRename(SESSION, "tge-labs")).toMatchObject({
       value: { memberships: 2 },
-    });
-  });
-
-  it("says when the account was already renamed", async () => {
-    given(org({ archived: { reason: "renamed", redirect_to: "taylor-geospatial" } }));
-    expect(await planRename(SESSION, "tge-labs")).toMatchObject({
-      value: { blocked: expect.stringContaining("taylor-geospatial") },
     });
   });
 });
