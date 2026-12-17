@@ -7,8 +7,7 @@ import { RenameAccount } from "./RenameAccount";
  * Only admins see it. The account moves with its products, memberships and
  * data connections, and no object in storage moves. A person stays signed in.
  * The old ID is freed, unless the admin keeps it as a redirect so its pages,
- * API URLs and data paths keep working. The old ID stays taken, and its pages and API
- * URLs redirect to the new one.
+ * API URLs and data paths keep working.
  *
  * To rename, the admin types the new ID, then the current one to confirm, and
  * chooses whether to keep the old ID as a redirect.
