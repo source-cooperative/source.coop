@@ -34,6 +34,8 @@ jobs:
         run: npx cdk deploy --all --require-approval never
         env:
           STAGE: dev
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_WORKER_IDS: ${{ vars.CLOUDFLARE_WORKER_IDS }}
 
   # The staging Worker deploys through Cloudflare Workers Builds on push to
   # main, not from here. See deploy/CLOUDFLARE.md.

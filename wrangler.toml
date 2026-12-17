@@ -7,6 +7,12 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 # `wrangler secret put`); keep_vars stops a deploy from wiping the vars.
 # Bindings and routes aren't inherited by `env.*`, so each environment repeats
 # them. See deploy/CLOUDFLARE.md.
+#
+# AWS: each Worker reaches DynamoDB and the assets bucket through its `AWS`
+# federated credential binding, which assumes the stage's IAM role (CDK,
+# deploy/lib/cloudflare-construct.ts) with the Worker's OIDC token. Previews
+# don't inherit bindings, so the Workers that build previews declare it again
+# under `previews`; the staging-data role is the only one that trusts them.
 keep_vars = true
 
 [assets]
@@ -23,24 +29,40 @@ enabled = true
 [env.cf]
 name = "source-coop-cf"
 keep_vars = true
-preview_urls = true
 routes = [{ pattern = "cf.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-cf" }]
+federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aws:iam::417712557820:role/SourceFrontend-CloudflareRuntime-dev", region = "us-west-2" }]
+
+# Previews start from nothing but this block. A service binding from a Preview
+# reaches the production deployment, so WORKER_SELF_REFERENCE is left out.
+[env.cf.previews]
+images = { binding = "IMAGES" }
+observability = { enabled = true }
+r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-cf-next-cache" }]
+federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aws:iam::417712557820:role/SourceFrontend-CloudflareRuntime-dev", region = "us-west-2" }]
 
 [env.staging]
 name = "source-coop-staging"
 keep_vars = true
-preview_urls = true
 routes = [{ pattern = "staging.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-staging-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-staging" }]
+federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aws:iam::417712557820:role/SourceFrontend-CloudflareRuntime-dev", region = "us-west-2" }]
+
+# Previews start from nothing but this block. A service binding from a Preview
+# reaches the production deployment, so WORKER_SELF_REFERENCE is left out.
+[env.staging.previews]
+images = { binding = "IMAGES" }
+observability = { enabled = true }
+r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-staging-next-cache" }]
+federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aws:iam::417712557820:role/SourceFrontend-CloudflareRuntime-dev", region = "us-west-2" }]
 
 [env.production]
 name = "source-coop-production"
@@ -51,3 +73,4 @@ observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
 r2_buckets = [{ binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "source-coop-production-next-cache" }]
 services = [{ binding = "WORKER_SELF_REFERENCE", service = "source-coop-production" }]
+federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aws:iam::417712557820:role/SourceFrontend-CloudflareRuntime-prod", region = "us-west-2" }]

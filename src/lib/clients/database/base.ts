@@ -1,4 +1,5 @@
 import { CONFIG } from "@/lib/config";
+import { awsClientConfig } from "@/lib/aws";
 import { LOGGER } from "@/lib/logging";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
@@ -48,7 +49,7 @@ export abstract class BaseTable {
     if (client) {
       this.client = client;
     } else {
-      const dbClient = new DynamoDBClient(CONFIG.database);
+      const dbClient = new DynamoDBClient({ ...CONFIG.database, ...awsClientConfig });
       this.client = DynamoDBDocumentClient.from(dbClient, {
         marshallOptions: {
           removeUndefinedValues: true,

@@ -19,9 +19,12 @@ jest.mock("@aws-sdk/client-s3", () => ({
   PutObjectCommand: jest.fn((input) => ({ input })),
   DeleteObjectCommand: jest.fn((input) => ({ input })),
 }));
-jest.mock("@aws-sdk/s3-request-presigner", () => ({ getSignedUrl: jest.fn() }));
 
-import { updateProfileImage, deleteProfileImage } from "./profile-image";
+import {
+  updateProfileImage,
+  deleteProfileImage,
+  uploadProfileImage,
+} from "./profile-image";
 import { getPageSession } from "@/lib/api/utils";
 import { isAuthorized } from "@/lib/api/authz";
 import { accountsTable } from "@/lib";
@@ -102,6 +105,45 @@ describe("deleteProfileImage", () => {
       account("https://assets.example/profile-images/bob/avatar-1.png")
     );
     await deleteProfileImage("alice");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("uploadProfileImage", () => {
+  function form(file: File) {
+    const data = new FormData();
+    data.set("accountId", "alice");
+    data.set("file", file);
+    return data;
+  }
+
+  it("puts the image under the account's folder and returns its key", async () => {
+    const { key } = await uploadProfileImage(
+      form(new File(["png"], "me.png", { type: "image/png" }))
+    );
+
+    expect(key).toMatch(/^profile-images\/alice\/avatar-\d+\.png$/);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend.mock.calls[0][0].input).toMatchObject({
+      Bucket: "assets",
+      Key: key,
+      ContentType: "image/png",
+    });
+  });
+
+  it("refuses an account the caller can't edit", async () => {
+    (isAuthorized as jest.Mock).mockReturnValue(false);
+
+    await expect(
+      uploadProfileImage(form(new File(["png"], "me.png", { type: "image/png" })))
+    ).rejects.toThrow(/Unauthorized/);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file that isn't an allowed image", async () => {
+    await expect(
+      uploadProfileImage(form(new File(["<svg/>"], "me.svg", { type: "image/svg+xml" })))
+    ).rejects.toThrow(/Invalid file type/);
     expect(mockSend).not.toHaveBeenCalled();
   });
 });

@@ -5,12 +5,12 @@ import {
   DeleteObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { revalidatePath } from "next/cache";
 import { getPageSession } from "@/lib/api/utils";
 import { isAuthorized } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { CONFIG, accountsTable, LOGGER } from "@/lib";
+import { awsClientConfig } from "@/lib/aws";
 import { accountUrl, editAccountProfileUrl } from "@/lib/urls";
 
 /**
@@ -24,18 +24,6 @@ const ALLOWED_IMAGE_TYPES = [
 ] as const;
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-
-export interface PresignedUploadUrl {
-  url: string;
-  key: string;
-  expiresIn: number;
-}
-
-export interface GetProfileImageUploadUrlParams {
-  accountId: string;
-  contentType: string;
-  fileSize: number;
-}
 
 /**
  * Validate that the content type is an allowed image type
@@ -61,7 +49,7 @@ function getExtensionFromMimeType(mimeType: string): string {
 
 /**
  * Whether `key` names an avatar object in this account's own folder, in the
- * shape getProfileImageUploadUrl issues. The key arrives from the client, and
+ * shape uploadProfileImage issues. The key arrives from the client, and
  * the URL built from it later decides which object a replace or remove
  * deletes, so a key outside the account's folder must never be stored or
  * deleted.
@@ -75,19 +63,38 @@ function isOwnProfileImageKey(accountId: string, key: string): boolean {
 }
 
 /**
- * Generate a presigned URL for uploading a profile image
+ * The assets bucket's client. The upload goes through the server rather than
+ * a presigned URL because the Worker's federated AWS binding signs each
+ * request itself and can't presign one.
+ */
+function assetsClient(): S3Client {
+  return new S3Client({
+    region: CONFIG.assets.region,
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    ...awsClientConfig,
+  });
+}
+
+/**
+ * Upload a profile image to the assets bucket
  *
- * The image will be stored at: profile-images/{account_id}/avatar.{ext}
+ * The image is stored at profile-images/{account_id}/avatar-{timestamp}.{ext};
+ * pass the returned key to updateProfileImage.
  *
- * @param params - Account identifier and file metadata
- * @returns Presigned URL with 15-minute expiration
+ * @param formData - `accountId` and the image as `file`
+ * @returns The object key
  * @throws Error if user is not authorized or file validation fails
  */
-export async function getProfileImageUploadUrl({
-  accountId,
-  contentType,
-  fileSize,
-}: GetProfileImageUploadUrlParams): Promise<PresignedUploadUrl> {
+export async function uploadProfileImage(
+  formData: FormData
+): Promise<{ key: string }> {
+  const accountId = String(formData.get("accountId"));
+  const file = formData.get("file");
+  if (!(file instanceof File)) {
+    throw new Error("No file uploaded");
+  }
+  const contentType = file.type;
+
   // Authenticate user
   const session = await getPageSession();
   if (!session?.account) {
@@ -116,7 +123,7 @@ export async function getProfileImageUploadUrl({
   }
 
   // Validate file size
-  if (fileSize > MAX_FILE_SIZE) {
+  if (file.size > MAX_FILE_SIZE) {
     throw new Error(
       `File size exceeds maximum allowed size of ${
         MAX_FILE_SIZE / 1024 / 1024
@@ -124,59 +131,39 @@ export async function getProfileImageUploadUrl({
     );
   }
 
-  // Generate object key with timestamp for cache-busting: profile-images/{account_id}/avatar-{timestamp}.{ext}
-  // This ensures each upload gets a unique URL, bypassing CloudFront cache
+  // Timestamped key for cache-busting: each upload gets a unique URL, bypassing CloudFront cache
   const extension = getExtensionFromMimeType(contentType);
-  const timestamp = Date.now();
-  const key = `profile-images/${accountId}/avatar-${timestamp}.${extension}`;
+  const key = `profile-images/${accountId}/avatar-${Date.now()}.${extension}`;
 
   try {
-    // Create S3 client with credentials
-    const s3Client = new S3Client({
-      region: CONFIG.assets.region,
+    await assetsClient().send(
+      new PutObjectCommand({
+        Bucket: CONFIG.assets.bucket,
+        Key: key,
+        Body: new Uint8Array(await file.arrayBuffer()),
+        ContentType: contentType,
+        Metadata: {
+          uploadedBy: session.account.account_id,
+          uploadedAt: new Date().toISOString(),
+        },
+        // Set cache control to allow CDN caching
+        CacheControl: "public, max-age=31536000",
+      })
+    );
+
+    LOGGER.info("Uploaded profile image", {
+      operation: "uploadProfileImage",
+      metadata: { accountId, contentType, fileSize: file.size, key },
     });
 
-    // Create presigned URL for PUT operation
-    const command = new PutObjectCommand({
-      Bucket: CONFIG.assets.bucket,
-      Key: key,
-      ContentType: contentType,
-      ContentLength: fileSize, // Enforce exact file size in the presigned URL
-      // Add metadata for tracking
-      Metadata: {
-        uploadedBy: session.account.account_id,
-        uploadedAt: new Date().toISOString(),
-      },
-      // Set cache control to allow CDN caching
-      CacheControl: "public, max-age=31536000",
-    });
-
-    const expiresIn = 15 * 60; // 15 minutes
-    const url = await getSignedUrl(s3Client, command, { expiresIn });
-
-    LOGGER.info("Generated profile image upload URL", {
-      operation: "getProfileImageUploadUrl",
-      metadata: {
-        accountId,
-        contentType,
-        fileSize,
-        key,
-        expiresIn,
-      },
-    });
-
-    return {
-      url,
-      key,
-      expiresIn,
-    };
+    return { key };
   } catch (error) {
-    LOGGER.error("Failed to generate profile image upload URL", {
-      operation: "getProfileImageUploadUrl",
+    LOGGER.error("Failed to upload profile image", {
+      operation: "uploadProfileImage",
       metadata: { accountId, contentType, error },
     });
     throw new Error(
-      `Failed to generate upload URL: ${
+      `Failed to upload image: ${
         error instanceof Error ? error.message : "Unknown error"
       }`
     );
@@ -231,9 +218,7 @@ export async function updateProfileImage(
           throw new Error(`Old image key ${oldKey} is not this account's`);
         }
 
-        const s3Client = new S3Client({
-          region: CONFIG.assets.region,
-        });
+        const s3Client = assetsClient();
 
         const deleteCommand = new DeleteObjectCommand({
           Bucket: CONFIG.assets.bucket,
@@ -357,9 +342,7 @@ export async function deleteProfileImage(accountId: string): Promise<void> {
 
     if (isOwnProfileImageKey(accountId, key)) {
       // Create S3 client with credentials
-      const s3Client = new S3Client({
-        region: CONFIG.assets.region,
-      });
+      const s3Client = assetsClient();
 
       // Delete the specific image file
       const deleteCommand = new DeleteObjectCommand({

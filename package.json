@@ -28,7 +28,6 @@
     "@aws-sdk/credential-providers": "^3.864.0",
     "@aws-sdk/lib-dynamodb": "^3.767.0",
     "@aws-sdk/lib-storage": "^3.914.0",
-    "@aws-sdk/s3-request-presigner": "^3.914.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/api-logs": "^0.223.2",
     "@opentelemetry/instrumentation": "^0.223.2",
@@ -108,7 +107,7 @@
     "undici": "^7.10.0",
     "vite": "^8.2.2",
     "web-streams-polyfill": "^4.1.0",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.175.0"
   },
   "type": "module",
   "overrides": {

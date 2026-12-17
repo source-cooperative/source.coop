@@ -26,15 +26,37 @@ branch pushes, not releases, and can't wait for CDK.
    paid, 3,000 on free; every PR push runs a full OpenNext build).
 2. **R2 cache bucket** per Worker: `npx wrangler r2 bucket create source-coop-cf-next-cache`
    (`-staging-`, `-production-` for the others).
-3. **AWS identity.** Workers can't present an OIDC token to AWS, so each stage
-   uses an IAM user, `SourceFrontend-CloudflareRuntime-<stage>`, created by CDK
-   with the DynamoDB and assets-bucket grants the Vercel role had. After
-   `cdk deploy`, create its key outside CloudFormation:
-   `aws iam create-access-key --user-name SourceFrontend-CloudflareRuntime-dev`.
-4. **Worker secrets**, once per Worker (they persist across deploys):
+3. **AWS identity.** No AWS secret reaches a Worker. Each Worker's `AWS`
+   [federated credential binding](https://developers.cloudflare.com/workers/configuration/federated-credentials/aws/)
+   (`wrangler.toml`) assumes `SourceFrontend-CloudflareRuntime-<stage>`, a role
+   CDK creates with the DynamoDB and assets-bucket grants the Vercel role had,
+   using an OIDC token Cloudflare signs for that Worker; `src/lib/aws.ts` hands
+   the AWS SDK's requests to it. The role trusts only the `/federated` issuer
+   with `sts:RoleAuthorizedByIdp`, so a token from an `oidc_tokens` binding,
+   which Worker code can read, is refused. Once per AWS account (staging and
+   production share 417712557820), register the issuer:
    ```sh
-   for s in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY ORY_PROJECT_API_KEY \
-            ORY_OAUTH2_CLIENT_SECRET PROXY_CREDS_COOKIE_KEY CF_ANALYTICS_API_TOKEN; do
+   aws iam create-open-id-connect-provider \
+     --url https://oidc.cloudflare.com/accounts/<CLOUDFLARE_ACCOUNT_ID>/federated \
+     --client-id-list sts.amazonaws.com
+   ```
+   The trust policy names each Worker by ID, which Cloudflare assigns on first
+   deploy (`wrangler deploy` prints it), so deploy the Workers once, then set
+   the GitHub environment variables the CDK jobs read: `CLOUDFLARE_ACCOUNT_ID`
+   and `CLOUDFLARE_WORKER_IDS` (comma-separated) on `Staging-Infra` (the `cf`
+   and `staging` Worker IDs) and `Production-Infra` (the `production` one). CDK
+   refuses to deploy without them. Deleting and recreating a Worker changes its
+   ID. The staging-data role also trusts those Workers' Previews
+   (`worker:<id>:preview:*`); the production role trusts its Worker exactly.
+4. **Build key.** Builds have no binding, and Next prerenders the landing page
+   against DynamoDB, so builds read with `SourceFrontend-CloudflareBuild-<stage>`,
+   an IAM user CDK creates with read-only table grants. After `cdk deploy`,
+   create its key outside CloudFormation:
+   `aws iam create-access-key --user-name SourceFrontend-CloudflareBuild-dev`.
+5. **Worker secrets**, once per Worker (they persist across deploys):
+   ```sh
+   for s in ORY_PROJECT_API_KEY ORY_OAUTH2_CLIENT_SECRET \
+            PROXY_CREDS_COOKIE_KEY CF_ANALYTICS_API_TOKEN; do
      npx wrangler secret put $s --env cf
    done
    ```
@@ -42,7 +64,7 @@ branch pushes, not releases, and can't wait for CDK.
    `AWS_REGION`, `NEXT_PUBLIC_S3_ENDPOINT`, `ASSETS_BUCKET`, ...) go in the
    Worker's **Settings → Variables & Secrets**; `keep_vars` stops deploys from
    removing them.
-5. **Ory.** Add the Worker's hostnames (`https://cf.source.coop`, and previews'
+6. **Ory.** Add the Worker's hostnames (`https://cf.source.coop`, and previews'
    `*.workers.dev` hosts you want to log in on) to the project's allowed return
    URLs, CORS origins and the OAuth2 client's redirect URIs
    (`/api/internal/oauth2/callback`), or login won't work there.
@@ -58,13 +80,12 @@ Dashboard → Workers & Pages → create the Worker from the GitHub repo
 | Build command | `npx opennextjs-cloudflare build` | same |
 | Deploy command | `npx opennextjs-cloudflare deploy --env cf` | `... deploy --env staging` |
 | Preview builds | on | off, until cutover |
-| Preview command | `npx opennextjs-cloudflare upload --env cf` | |
+| Preview command | `npx opennextjs-cloudflare populateCache remote --env cf && npx wrangler preview --env cf` | |
 
 Build variables and secrets (build-only, not visible at runtime): the
 `NEXT_PUBLIC_*` values, which Next inlines at build time, `ASSETS_BUCKET`,
-`ASSETS_DOMAIN`, `AWS_REGION`, `STAGE`, and `AWS_ACCESS_KEY_ID` /
-`AWS_SECRET_ACCESS_KEY` (Next prerenders the landing page against DynamoDB
-during the build). Workers Builds reads the Wrangler version from
+`ASSETS_DOMAIN`, `AWS_REGION`, `STAGE`, and the build key's `AWS_ACCESS_KEY_ID`
+/ `AWS_SECRET_ACCESS_KEY` (step 4). Workers Builds reads the Wrangler version from
 `package.json`, and Wrangler needs Node 22.12 or later (`.nvmrc`).
 
 Storybook (`source-coop-ui`): build command `npm run build-storybook`, deploy
@@ -72,7 +93,8 @@ command `npx wrangler deploy -c wrangler.storybook.toml`, preview command
 `npx wrangler versions upload -c wrangler.storybook.toml`.
 
 For production, set the GitHub `Production` environment's secrets
-`CLOUDFLARE_API_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and its
+`CLOUDFLARE_API_TOKEN`, the build key's `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`, and its
 variables `CLOUDFLARE_ACCOUNT_ID`, `AWS_REGION`, `ASSETS_*` and `NEXT_PUBLIC_*`.
 
 ## Previewing
@@ -80,16 +102,19 @@ variables `CLOUDFLARE_ACCOUNT_ID`, `AWS_REGION`, `ASSETS_*` and `NEXT_PUBLIC_*`.
 - **cf.source.coop.** Push to the `cf` Worker's production branch. To try this
   PR, point that branch setting at the PR's branch. Run it against staging data
   (`STAGE=dev`, staging DynamoDB and data proxy) while it is a trial.
-- **Every PR.** With preview builds on, a push to any other branch uploads a
-  preview version and Cloudflare comments the URL on the PR. Preview URLs are
-  opt-in per Worker (`preview_urls = true` in `wrangler.toml`).
+- **Every PR.** With preview builds on, a push to any other branch deploys a
+  Worker Preview of it, on staging data, and Cloudflare comments the URL on
+  the PR.
 - **Locally in workerd.** Copy `.env.example` to `.dev.vars`, then
-  `npm run cf:preview`.
+  `npm run cf:preview` (no AWS there; see Known limits).
 
-Unverified: the preview command runs `opennextjs-cloudflare upload` (a Worker
-version and Version URL, not a Worker Preview). Check that the PR comment shows
-the URL; if it says "No Preview URL", the docs' fix is a `wrangler preview`
-command.
+A Worker with a federated credential binding gets no Version URLs, so
+previews are [Worker Previews](https://developers.cloudflare.com/workers/previews/)
+(`wrangler preview`), configured by each environment's `previews` block in
+`wrangler.toml`; they inherit nothing from the deployed Worker. Unverified:
+that Workers Builds comments a Preview's URL on the PR, and that
+`populateCache remote` before `wrangler preview` gives the Preview a warm R2
+cache.
 
 ## Cutover
 
@@ -100,10 +125,16 @@ release. Delete the Vercel projects afterwards.
 
 ## Known limits
 
-- **Long-lived AWS key.** The IAM user's key is the one standing credential.
-  Upgrade path: the Worker signs a short-lived OIDC JWT, AWS trusts it through
-  an IAM OIDC provider and `AssumeRoleWithWebIdentity` (what Vercel did),
-  reusing the platform's JWT-signing keys (ADR-013).
+- **Build key.** The one standing AWS credential is the build user's key,
+  read-only on the tables. Removing it means the build not reading DynamoDB
+  (a dynamic landing page) or, for production, assuming a role through GitHub
+  OIDC in `prod-deploy.yaml`; Workers Builds has no OIDC of its own.
+- **No AWS in local workerd.** `npm run cf:preview` has no `AWS` binding, so
+  pages that read DynamoDB fail there; `npm run dev` (Node) uses the SDK's
+  default chain as before. Federated credentials are an open beta.
+- **No presigned URLs.** The binding can't presign, so profile images upload
+  through a server action (`uploadProfileImage`, 6 MB body limit in
+  `next.config.js`) instead of straight to S3 from the browser.
 - **No CDK ordering for staging.** Workers Builds doesn't wait for the CDK job,
   so a change that needs new IAM grants or tables can deploy before them.
   Production waits (`needs: deploy-cdk`).

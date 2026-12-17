@@ -27,8 +27,8 @@ export const CONFIG = {
       process.env.DYNAMODB_ENDPOINT ||
       `https://dynamodb.${region}.amazonaws.com`,
     region,
-    // Credentials come from the SDK's default chain: AWS_ACCESS_KEY_ID and
-    // AWS_SECRET_ACCESS_KEY as Worker secrets in deployment.
+    // No credentials here: deployed Workers sign through their AWS binding
+    // (src/lib/aws.ts); elsewhere the SDK's default chain finds them.
   },
 
   // Encryption key (base64, decoding to 32 bytes) for the per-user

@@ -39,8 +39,19 @@ export class ApiStack extends cdk.Stack {
           },
     );
 
+    // Set per stage in the deploy workflows' GitHub environments.
+    const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const workerIds = process.env.CLOUDFLARE_WORKER_IDS?.split(",").filter(Boolean);
+    if (!cloudflareAccountId || !workerIds?.length) {
+      throw new Error(
+        "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_WORKER_IDS (comma-separated) to deploy",
+      );
+    }
     const cloudflare = new CloudflareConstruct(this, "cloudflare", {
       stage: props.stage,
+      cloudflareAccountId,
+      workerIds,
+      trustPreviews: !isProduction,
     });
 
     // Grant the Worker access to DynamoDB tables
@@ -53,12 +64,13 @@ export class ApiStack extends cdk.Stack {
       database.serviceAccountKeysTable,
       database.tagsTable,
     ]) {
-      table.grantReadWriteData(cloudflare.user);
+      table.grantReadWriteData(cloudflare.role);
+      table.grantReadData(cloudflare.buildUser);
     }
 
     // Grant the Worker write access to assets bucket (for profile image uploads)
-    assets.bucket.grantPut(cloudflare.user);
-    assets.bucket.grantDelete(cloudflare.user);
+    assets.bucket.grantPut(cloudflare.role);
+    assets.bucket.grantDelete(cloudflare.role);
 
     // Regions of the platform-hosted opendata buckets the data proxy
     // reads/writes for connections backed by Source's own storage. Each region
