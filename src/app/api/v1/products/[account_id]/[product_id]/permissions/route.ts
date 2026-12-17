@@ -1,5 +1,5 @@
 import { RepositoryPermissionsResponseSchema } from "@/types";
-import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession } from "@/lib/api/handler";
 import {
   errors,
   internal,
@@ -29,10 +29,6 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) => {
-  const result = await getProductPermissions(session, params.account_id, params.product_id);
-  return (
-    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
-    toResponse(result)
-  );
-});
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await getProductPermissions(session, params.account_id, params.product_id))
+);

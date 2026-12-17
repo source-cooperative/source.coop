@@ -1,7 +1,7 @@
 import { ProductResponseSchema } from "@/types";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession, toResponse } from "@/lib/api/handler";
 import { bearer, errors, json, optionalBearer, registry, renamed } from "@/lib/api/openapi";
 import {
   CreateProductSchema,
@@ -33,17 +33,15 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) => {
-  const result = await listProducts(
-    session,
-    Object.fromEntries(request.nextUrl.searchParams),
-    params.account_id
-  );
-  return (
-    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
-    toResponse(result, StatusCodes.OK, "query")
-  );
-});
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(
+    request,
+    params.account_id,
+    await listProducts(session, Object.fromEntries(request.nextUrl.searchParams), params.account_id),
+    StatusCodes.OK,
+    "query"
+  )
+);
 
 registry.registerPath({
   method: "post",

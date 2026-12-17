@@ -35,7 +35,7 @@ import {
   productsTable,
   serviceAccountKeysTable,
 } from "@/lib/clients/database";
-import { MAX_TRANSACTION_ITEMS } from "@/lib/clients/database/base";
+import { transactAll } from "@/lib/clients/database/base";
 import { managedServiceAccount } from "@/lib/accounts/service-accounts";
 import {
   accountUrl,
@@ -392,12 +392,10 @@ export async function renameAccount(
     // Last, so a rename that stops part way can still be found and finished.
     ...(keep_redirect ? [] : [accountsTable.deleteRenamedItem(account_id, new_account_id)]),
   ];
-  for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
-    if (!(await accountsTable.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) {
-      return conflict(
-        `Something changed while ${account_id} was being renamed, so it stopped part way. Rename it to ${new_account_id} again to finish.`
-      );
-    }
+  if ((await transactAll(accountsTable, items)) !== undefined) {
+    return conflict(
+      `Something changed while ${account_id} was being renamed, so it stopped part way. Rename it to ${new_account_id} again to finish.`
+    );
   }
   LOGGER.info("Renamed account", {
     operation: "renameAccount",
@@ -414,11 +412,11 @@ export async function renameAccount(
   });
   revalidatePath(accountUrl(account_id));
   revalidatePath(accountUrl(new_account_id));
-  const { archived: _, renamed_from: __, ...renamed } = account;
   return ok({
-    ...renamed,
+    ...account,
     account_id: new_account_id,
-    ...(renamed_from.length && { renamed_from }),
+    archived: undefined,
+    renamed_from: renamed_from.length ? renamed_from : undefined,
   } as Account);
 }
 

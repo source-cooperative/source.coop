@@ -1,5 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession, toResponse } from "@/lib/api/handler";
 import {
   bearer,
   errors,
@@ -37,13 +37,9 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) => {
-  const result = await listMirrors(session, params.account_id, params.product_id);
-  return (
-    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
-    toResponse(result)
-  );
-});
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await listMirrors(session, params.account_id, params.product_id))
+);
 
 registry.registerPath({
   method: "post",

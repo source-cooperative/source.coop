@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
-import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession, toResponse } from "@/lib/api/handler";
 import { accountParams, bearer, errors, json, optionalBearer, registry, renamed } from "@/lib/api/openapi";
 import {
   accountExists,
@@ -35,13 +35,9 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) => {
-  const result = await getAccount(session, params.account_id);
-  return (
-    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
-    toResponse(result)
-  );
-});
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await getAccount(session, params.account_id))
+);
 
 registry.registerPath({
   method: "head",

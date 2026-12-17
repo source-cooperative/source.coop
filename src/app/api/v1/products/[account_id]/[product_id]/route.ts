@@ -1,6 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { ProductResponseSchema } from "@/types";
-import { foundNothing, renamedRedirect, withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession, toResponse } from "@/lib/api/handler";
 import { bearer, errors, json, optionalBearer, productParams, registry, renamed } from "@/lib/api/openapi";
 import {
   deleteProduct,
@@ -30,13 +30,9 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ request, session, params }) => {
-  const result = await getProduct(session, params.account_id, params.product_id);
-  return (
-    (foundNothing(result) && (await renamedRedirect(request, params.account_id))) ||
-    toResponse(result)
-  );
-});
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await getProduct(session, params.account_id, params.product_id))
+);
 
 registry.registerPath({
   method: "head",
