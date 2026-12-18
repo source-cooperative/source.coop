@@ -119,6 +119,14 @@ describe("inviteMember", () => {
     expect(memberships.create).not.toHaveBeenCalled();
   });
 
+  it("refuses an organization that was renamed away", async () => {
+    accounts.fetchById.mockImplementation(async (id) =>
+      id === "an-org" ? ({ ...org, archived: { reason: "renamed", redirect_to: "elsewhere" } } as never) : person
+    );
+    expect(await invite({ account_id: "a-person" })).toMatchObject({ error: "not_found" });
+    expect(memberships.create).not.toHaveBeenCalled();
+  });
+
   it("refuses an organization as the member", async () => {
     expect(await invite({ account_id: "other-org" })).toMatchObject({
       error: "invalid",

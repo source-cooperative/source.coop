@@ -272,6 +272,9 @@ export async function createDataConnection(
     data_connection_id: owner ? `${owner}--${slug}` : slug,
   });
   if (!full.success) return fromZodError(full.error);
+  if (owner && (await accountsTable.fetchById(owner))?.archived) {
+    return notFound(`Account ${owner} not found`);
+  }
   if (!(await canManageDataConnection(session, full.data))) {
     return forbidden("You may not create this data connection");
   }

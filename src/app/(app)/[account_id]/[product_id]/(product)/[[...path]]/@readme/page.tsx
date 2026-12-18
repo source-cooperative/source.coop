@@ -22,7 +22,7 @@ export default async function ProductPathPage({ params }: PageProps) {
 
   // Enforce read authorization and resolve visibility through the same gate the
   // main page slot uses (notFound() for unauthorized viewers).
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, path);
   const creds = await readProxyCredentials();
 
   // Mirror the main slot's gate decision: for a restricted product with no fresh

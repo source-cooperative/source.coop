@@ -18,6 +18,7 @@ import {
   MembershipState,
   MIN_NAME_LENGTH,
   OrganizationalAccount,
+  Product,
   ServiceAccount,
   PublicAccount,
   UserSession,
@@ -30,9 +31,12 @@ import { publicView } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import {
   accountsTable,
+  dataConnectionsTable,
   membershipsTable,
+  productsTable,
   serviceAccountKeysTable,
 } from "@/lib/clients/database";
+import { transactAll } from "@/lib/clients/database/base";
 import { managedServiceAccount } from "@/lib/accounts/service-accounts";
 import {
   accountUrl,
@@ -201,6 +205,8 @@ export async function getAccount(
 ): Promise<OperationResult<Account | PublicAccount>> {
   const account = await fetchAccount(account_id);
   if (!account) return missing(account_id);
+  // An old ID answers not found, which the API turns into a redirect.
+  if (account.archived && !isAdmin(session)) return missing(account_id);
   if (isAuthorized(session, account, Actions.GetAccount)) return ok(account);
   if (isAuthorized(session, account, Actions.GetAccountProfile)) return ok(publicView(account));
   return account.disabled || isServiceAccount(account)
@@ -215,6 +221,227 @@ export async function accountExists(account_id: string): Promise<boolean> {
 
 export { publicView };
 
+/** The ID an account was renamed to, for redirecting what is asked of its old one. */
+export async function renamedTo(account_id: string): Promise<string | undefined> {
+  const archived = (await fetchAccount(account_id))?.archived;
+  // Only a rename redirects; an account archived for another reason is gone.
+  return archived?.reason === "renamed" ? archived.redirect_to : undefined;
+}
+
+export const RenameAccountSchema = z
+  .object({
+    new_account_id: AccountCreationRequestSchema.shape.account_id.openapi({
+      description: "The account's new ID. No account may have it already.",
+    }),
+    keep_redirect: z.boolean().default(false).openapi({
+      description:
+        "`true` keeps the old ID taken, and its URLs redirect to the new one. `false`, the default, frees the old ID once the rename finishes. It must be `true` when a product keeps its objects under the old ID's prefix, because whoever took the ID could reach them.",
+    }),
+  })
+  .openapi("RenameAccount");
+
+/** What a rename moves, for the confirmation to show before it starts. */
+export interface RenamePlan {
+  products: number;
+  memberships: number;
+  data_connections: number;
+  /** Why the account can't be renamed, if it can't. */
+  blocked?: string;
+  /**
+   * Whether the old ID has to stay as a redirect: some product keeps its
+   * objects under it, and whoever took the ID could reach them.
+   */
+  keep_required: boolean;
+}
+
+/**
+ * Whether a product keeps objects under the account's ID. A mirror's prefix
+ * doesn't change when its product moves, so a product made under a freed ID
+ * with the same name would resolve to the same objects.
+ */
+const storedUnder = (account_id: string, products: Product[]) =>
+  products.some((p) =>
+    Object.values(p.metadata?.mirrors ?? {}).some((m) => m.prefix?.startsWith(`${account_id}/`))
+  );
+
+async function renameScope(account_id: string) {
+  // ponytail: data connections have no owner index, so this scans them all,
+  // on an admin-only page. Fine while there are hundreds; add an `owner` GSI
+  // if there come to be many thousands.
+  const [products, memberships, roles, connections, serviceAccounts] = await Promise.all([
+    productsTable.listByAccountAll(account_id),
+    membershipsTable.listByAccount(account_id, undefined, true, true),
+    // A person's own roles, in organizations and products.
+    membershipsTable.listByUser(account_id),
+    dataConnectionsTable.listAll(),
+    accountsTable.listByOwner(account_id),
+  ]);
+  return {
+    products,
+    memberships,
+    roles,
+    connections: connections.filter((c) => c.owner === account_id),
+    serviceAccounts,
+  };
+}
+
+function blockedReason(account: Account, serviceAccounts: number): string | undefined {
+  if (isServiceAccount(account)) return "A service account is renamed by its owner, not given a new ID.";
+  // ponytail: a service account's ID, keys, trusts and the RoleArns callers
+  // send all name its owner. Moving them waits on #697's open question.
+  if (serviceAccounts) {
+    return `It owns ${serviceAccounts} service account${serviceAccounts === 1 ? "" : "s"}, whose IDs name it. Delete them first.`;
+  }
+}
+
+/** Counts what renaming would move, and whether it may be renamed at all. */
+export async function planRename(
+  session: UserSession | null,
+  account_id: string
+): Promise<OperationResult<RenamePlan>> {
+  if (!session) return unauthenticated();
+  if (!isAdmin(session)) return deny(session, "Only an admin may rename an account");
+  const account = await fetchAccount(account_id);
+  if (!account) return missing(account_id);
+  const scope = await renameScope(account_id);
+  return ok({
+    products: scope.products.length,
+    memberships: scope.memberships.length + scope.roles.length,
+    data_connections: scope.connections.length,
+    blocked: blockedReason(account, scope.serviceAccounts.length),
+    keep_required: storedUnder(account_id, scope.products),
+  });
+}
+
+/**
+ * Gives a person or an organization a new ID. The account moves to the new ID
+ * with its products, its memberships (its members' and, for a person, its own
+ * roles elsewhere) and its data connections. A person stays signed in: a
+ * session finds its account by sign-in identity, not by ID. With
+ * `keep_redirect` the old record stays, marked as renamed, so the old ID stays
+ * taken and its URLs redirect; without it the old record goes, last, which
+ * frees the ID. Old IDs that already redirected here are pointed at the new
+ * one, so a redirect is always one step, and the new ID may be one of them:
+ * the account takes it back. No object in storage moves: each product keeps its mirrors' prefixes, and each connection
+ * keeps its ID, which the roles customers set up trust.
+ *
+ * More than one transaction's worth isn't atomic, so a rename that stops part
+ * way is finished by running it again with the same new ID: whatever already
+ * moved is no longer listed under the old one.
+ */
+export async function renameAccount(
+  session: UserSession | null,
+  account_id: string,
+  input: unknown
+): Promise<OperationResult<Account>> {
+  if (!session) return unauthenticated();
+  if (!isAdmin(session)) return deny(session, "Only an admin may rename an account");
+  const parsed = RenameAccountSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { new_account_id, keep_redirect } = parsed.data;
+  const account = await fetchAccount(account_id);
+  if (!account) return missing(account_id);
+  if (new_account_id === account_id) {
+    return invalid("That is already the account's ID", "new_account_id");
+  }
+  const resuming = account.archived?.redirect_to === new_account_id;
+  if (account.archived && !resuming) {
+    return conflict(`${account_id} was already renamed to ${account.archived.redirect_to}`);
+  }
+  // The new record's `renamed_from` already says whether the first run kept
+  // the redirect, and a later rename trusts it to find every old ID.
+  if (resuming) {
+    const kept = !!(await fetchAccount(new_account_id))?.renamed_from?.includes(account_id);
+    if (kept !== keep_redirect) {
+      return conflict(
+        `${account_id} is part way through a rename to ${new_account_id} with keep_redirect ${kept}. Send it again with the same keep_redirect to finish.`
+      );
+    }
+  }
+  const scope = await renameScope(account_id);
+  const blocked = blockedReason(account, scope.serviceAccounts.length);
+  if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
+  if (!keep_redirect && storedUnder(account_id, scope.products)) {
+    const message = `Products keep their objects under ${account_id}/, so ${account_id} has to stay as a redirect.`;
+    return conflict(message, { keep_redirect: [message] });
+  }
+
+  const by = session.account!.account_id;
+  // An old ID taken back is the account again, not a redirect.
+  const earlier = (account.renamed_from ?? []).filter((id) => id !== new_account_id);
+  const renamed_from = [...earlier, ...(keep_redirect ? [account_id] : [])];
+  if (
+    !resuming &&
+    !(await accountsTable.transact(
+      accountsTable.renameItems(account, new_account_id, by, renamed_from)
+    ))
+  ) {
+    return conflict("That account ID is already taken", {
+      new_account_id: ["That account ID is already taken."],
+    });
+  }
+  // A person who is a member of their own product is on both sides of one
+  // membership, which moves in one write.
+  const roleIds = new Set(scope.roles.map((m) => m.membership_id));
+  const memberIds = new Set(scope.memberships.map((m) => m.membership_id));
+  // Products first: each is a put and a delete, which an even batch size
+  // never splits.
+  const items = [
+    ...scope.products.flatMap((p) => productsTable.moveItems(p, new_account_id)),
+    ...scope.memberships.map((m) =>
+      membershipsTable.moveItem(
+        m.membership_id,
+        account_id,
+        new_account_id,
+        roleIds.has(m.membership_id)
+          ? ["membership_account_id", "account_id"]
+          : ["membership_account_id"]
+      )
+    ),
+    ...scope.roles
+      .filter((m) => !memberIds.has(m.membership_id))
+      .map((m) =>
+        membershipsTable.moveItem(m.membership_id, account_id, new_account_id, ["account_id"])
+      ),
+    ...scope.connections.map((c) =>
+      dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
+    ),
+    // Old IDs that redirected here, so none takes two steps. A re-run skips
+    // those it already repointed.
+    ...(await accountsTable.fetchManyByIds(earlier))
+      .filter((old) => old.archived?.redirect_to === account_id)
+      .map((old) => accountsTable.redirectItem(old.account_id, account_id, new_account_id)),
+    // Last, so a rename that stops part way can still be found and finished.
+    ...(keep_redirect ? [] : [accountsTable.deleteRenamedItem(account_id, new_account_id)]),
+  ];
+  if ((await transactAll(accountsTable, items)) !== undefined) {
+    return conflict(
+      `Something changed while ${account_id} was being renamed, so it stopped part way. Rename it to ${new_account_id} again to finish.`
+    );
+  }
+  LOGGER.info("Renamed account", {
+    operation: "renameAccount",
+    metadata: {
+      account_id,
+      new_account_id,
+      products: scope.products.length,
+      memberships: scope.memberships.length + scope.roles.length,
+      data_connections: scope.connections.length,
+      resumed: resuming,
+      keep_redirect,
+      by,
+    },
+  });
+  revalidatePath(accountUrl(account_id));
+  revalidatePath(accountUrl(new_account_id));
+  return ok({
+    ...account,
+    account_id: new_account_id,
+    archived: undefined,
+    renamed_from: renamed_from.length ? renamed_from : undefined,
+  } as Account);
+}
+
 /**
  * Changes the fields given and leaves the rest. Editing takes PutAccountProfile,
  * `disabled` takes DisableAccount and `flags` takes PutAccountFlags, so a
@@ -227,7 +454,8 @@ export async function updateAccount(
 ): Promise<OperationResult<Account>> {
   if (!session) return unauthenticated();
   const account = await fetchAccount(account_id);
-  if (!account) return missing(account_id);
+  // A renamed-away ID is a redirect, not an account to edit.
+  if (!account || account.archived) return missing(account_id);
   const mayEdit = isAuthorized(session, account, Actions.PutAccountProfile);
   const mayDisable = isAuthorized(session, account, Actions.DisableAccount);
   const mayFlag = isAuthorized(session, account, Actions.PutAccountFlags);
@@ -420,7 +648,7 @@ export async function createOrganization(
       return deny(session, "Only an admin may create an organization for someone else");
     }
     const owner = await fetchAccount(owner_account_id);
-    if (owner?.type !== AccountType.INDIVIDUAL || owner.disabled) {
+    if (owner?.type !== AccountType.INDIVIDUAL || owner.disabled || owner.archived) {
       return invalid(`${owner_account_id} is not an active person's account`, "owner_account_id");
     }
   }

@@ -15,12 +15,15 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
+jest.mock("@/lib/accounts/renamed", () => ({ redirectIfRenamed: jest.fn() }));
+
 jest.mock("@/lib/actions/memberships", () => ({
   getPendingInvitation: jest.fn(),
 }));
 
 import { getPendingInvitation } from "@/lib/actions/memberships";
 import { getAuthorizedProduct } from "./data";
+import { redirectIfRenamed } from "@/lib/accounts/renamed";
 import { getPageSession, productsTable } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { Actions } from "@/types/shared";
@@ -57,6 +60,16 @@ describe("getAuthorizedProduct", () => {
     await expect(getAuthorizedProduct("a", "missing")).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
+  });
+
+  it("asks whether a missing product's account was renamed, with the rest of the URL", async () => {
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(null);
+    (redirectIfRenamed as jest.Mock).mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(getAuthorizedProduct("old", "p", ["dir", "a%20b.txt"])).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(redirectIfRenamed).toHaveBeenCalledWith("old", ["p", "dir", "a%20b.txt"]);
   });
 
   it("calls notFound when an anonymous viewer requests a restricted product", async () => {

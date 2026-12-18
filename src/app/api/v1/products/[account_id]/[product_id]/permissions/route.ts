@@ -1,5 +1,5 @@
 import { RepositoryPermissionsResponseSchema } from "@/types";
-import { withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession } from "@/lib/api/handler";
 import {
   errors,
   internal,
@@ -7,6 +7,7 @@ import {
   optionalBearer,
   productParams,
   registry,
+  renamed,
 } from "@/lib/api/openapi";
 import { getProductPermissions } from "@/lib/operations/products";
 
@@ -24,11 +25,10 @@ registry.registerPath({
   responses: {
     200: json("The permissions.", RepositoryPermissionsResponseSchema),
     ...errors(401, 403, 404),
+    ...renamed,
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
-  toResponse(
-    await getProductPermissions(session, params.account_id, params.product_id)
-  )
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await getProductPermissions(session, params.account_id, params.product_id))
 );

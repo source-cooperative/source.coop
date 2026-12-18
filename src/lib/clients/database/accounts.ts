@@ -18,7 +18,7 @@ import {
   type ServiceAccount,
 } from "@/types";
 
-import { BaseTable } from "./base";
+import { BaseTable, type TransactItem } from "./base";
 import { AccountTrustsTable, accountTrustsTable, identityKey } from "./account-trusts";
 import { membershipsTable, toItem } from "./memberships";
 import { LOGGER } from "@/lib/logging";
@@ -208,7 +208,7 @@ export class AccountsTable extends BaseTable {
         new ScanCommand({
           TableName: this.table,
           ProjectionExpression:
-            "account_id, #name, #type, disabled, owner_account_id, metadata_public.profile_image",
+            "account_id, #name, #type, disabled, archived, owner_account_id, metadata_public.profile_image",
           ExpressionAttributeNames: { "#name": "name", "#type": "type" },
           ExclusiveStartKey: lastEvaluatedKey,
         })
@@ -220,7 +220,8 @@ export class AccountsTable extends BaseTable {
           (isServiceAccount(item) &&
             memberOf !== undefined &&
             item.owner_account_id === memberOf);
-        if (!eligible) continue;
+        // A renamed account's old ID is no one to invite.
+        if (!eligible || item.archived) continue;
         if (item.disabled && !includeDisabled) continue;
         const name = item.name ?? "";
         if (!item.account_id.includes(q) && !name.toLowerCase().includes(q))
@@ -360,6 +361,75 @@ export class AccountsTable extends BaseTable {
     );
 
     return result.Attributes as Account;
+  }
+
+  /**
+   * The two writes that start a rename: the account under its new ID, which
+   * must be free, and the old record marked as renamed to it. The old record
+   * loses `identity_id`, so a person's sign-in finds only the new one. The new
+   * record lists `renamed_from`, the old IDs that redirect to it.
+   */
+  renameItems(
+    account: Account,
+    new_account_id: string,
+    by: string,
+    renamed_from: string[]
+  ): TransactItem[] {
+    const at = new Date().toISOString();
+    return [
+      {
+        Put: {
+          TableName: this.table,
+          Item: {
+            ...account,
+            account_id: new_account_id,
+            updated_at: at,
+            renamed_from: renamed_from.length ? renamed_from : undefined,
+          },
+          // A record that only redirects here is an old ID of this account,
+          // which it may take back.
+          ConditionExpression: "attribute_not_exists(account_id) OR archived.redirect_to = :from",
+          ExpressionAttributeValues: { ":from": account.account_id },
+        },
+      },
+      {
+        Update: {
+          TableName: this.table,
+          Key: { account_id: account.account_id },
+          UpdateExpression: "SET archived = :archived, updated_at = :at REMOVE identity_id",
+          ConditionExpression: "attribute_exists(account_id) AND attribute_not_exists(archived)",
+          ExpressionAttributeValues: {
+            ":archived": { at, by, reason: "renamed", redirect_to: new_account_id },
+            ":at": at,
+          },
+        },
+      },
+    ];
+  }
+
+  /** Points an old ID that redirected to `from` at `to` instead. */
+  redirectItem(account_id: string, from: string, to: string): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { account_id },
+        UpdateExpression: "SET archived.redirect_to = :to",
+        ConditionExpression: "archived.redirect_to = :from",
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
+  }
+
+  /** Deletes a record renamed to `to`, which frees its ID. */
+  deleteRenamedItem(account_id: string, to: string): TransactItem {
+    return {
+      Delete: {
+        TableName: this.table,
+        Key: { account_id },
+        ConditionExpression: "archived.redirect_to = :to",
+        ExpressionAttributeValues: { ":to": to },
+      },
+    };
   }
 
   /** The service accounts owned by `owner_account_id`. */

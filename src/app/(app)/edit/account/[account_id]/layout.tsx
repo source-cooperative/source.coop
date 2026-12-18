@@ -7,13 +7,14 @@ import {
 } from "@/components/features/settings";
 import { getPageSession } from "@/lib/api/utils";
 import {
+  isAdmin,
   isAuthorized,
   canManageAccountDataConnections,
   canManageAccountServiceAccounts,
 } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { accountsTable } from "@/lib/clients/database";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LoginRequired } from "@/components/core";
 import {
   PersonIcon,
@@ -23,11 +24,13 @@ import {
   Link1Icon,
   ExternalLinkIcon,
   CubeIcon,
+  GearIcon,
 } from "@radix-ui/react-icons";
 import {
   editAccountProfileUrl,
   editAccountProfilePictureUrl,
   editAccountPermissionsUrl,
+  editAccountManageUrl,
   editAccountMembershipsUrl,
   editAccountServiceAccountsUrl,
   accountDataConnectionsUrl,
@@ -72,6 +75,10 @@ export default async function AccountLayout({
   // TODO: need permission for editing account
   if (!isAuthorized(userSession, accountToEdit, Actions.GetAccount)) {
     notFound();
+  }
+  // An old ID kept as a redirect has nothing left to manage.
+  if (accountToEdit.archived?.redirect_to) {
+    redirect(editAccountManageUrl(accountToEdit.archived.redirect_to));
   }
 
   const canReadAccount = isAuthorized(
@@ -166,6 +173,13 @@ export default async function AccountLayout({
               "Admins can't edit another user's authentication details.",
           },
         ]),
+    {
+      id: "manage",
+      label: "Manage",
+      href: editAccountManageUrl(account_id),
+      icon: <GearIcon width="16" height="16" />,
+      condition: isAdmin(userSession),
+    },
   ];
 
   return (
