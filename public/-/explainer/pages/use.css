@@ -1,0 +1,738 @@
+/* Use data. Three scenes: preview → access data → use cases. */
+
+/* Shared rhythm for the page's three scenes (style.css gives it to #maps/#viewers/.compact). */
+@media (min-width: 801px) {
+  body[data-page="use"] .scene {
+    gap: clamp(16px, 3svh, 32px);
+    padding-top: clamp(20px, 3.8svh, 48px);
+  }
+  body[data-page="use"] .scene .stage {
+    gap: clamp(18px, 3.4svh, 36px);
+    justify-content: center;
+  }
+}
+@media (min-width: 961px) and (max-height: 690px) {
+  body[data-page="use"] .scene {
+    padding-block: 16px;
+    gap: 14px;
+  }
+  body[data-page="use"] .scene .stage {
+    gap: 16px;
+  }
+}
+
+/* Choices: a quiet column of plain names. The chosen one carries an ink rule. */
+.formats {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.formats button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0 0 0 16px;
+  border-left: 1px solid var(--line);
+  color: var(--soft);
+  font-size: var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.formats button:hover,
+.formats button:focus-visible {
+  color: var(--ink);
+}
+.formats [aria-pressed="true"] {
+  color: var(--ink);
+  border-left: 2px solid var(--ink);
+  padding-left: 15px;
+}
+
+/* 1. One viewer at a time, in a dark window like Source's object page. */
+.viewer {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(170px, 15rem) minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 56px);
+  align-items: stretch;
+}
+.formats {
+  justify-content: space-between;
+}
+.formats button {
+  flex: 1;
+  max-height: 40px;
+  min-height: 22px;
+}
+@media (min-width: 801px) {
+  .formats button[aria-pressed="true"] {
+    background: linear-gradient(var(--ink), var(--ink)) left bottom / var(--progress, 0%) 1px no-repeat;
+  }
+}
+.window {
+  min-width: 0;
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pane .titlebar {
+  padding: 14px 20px;
+}
+.pane .titlebar span {
+  color: var(--mute-on-dark);
+}
+.pane .titlebar b {
+  color: var(--bone);
+}
+.screen {
+  height: clamp(220px, calc(100svh - 420px), 560px);
+  background: var(--ink);
+  border-bottom: 1px solid var(--light);
+  display: grid;
+  overflow: hidden;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 20px;
+  min-height: 52px;
+  font-size: var(--small);
+}
+.meta .code-link {
+  padding: 0;
+  gap: 7px;
+  color: var(--mute-on-dark);
+  font-size: var(--small);
+  white-space: nowrap;
+}
+.meta .code-link:hover {
+  color: var(--bone);
+}
+.meta .code-link .icon {
+  width: 0.8em;
+  height: 0.8em;
+}
+.meta > span,
+.meta output {
+  margin-left: auto;
+  color: var(--mute-on-dark);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.meta input {
+  flex: 1;
+  min-width: 60px;
+  max-width: 320px;
+  margin: 0 0 0 auto;
+  accent-color: var(--bone);
+  cursor: ew-resize;
+}
+.meta input + output {
+  margin-left: 0;
+  min-width: 9ch;
+  text-align: right;
+  color: var(--bone);
+}
+.meta .scroll-hint {
+  flex: none;
+}
+@media (max-width: 1140px), (pointer: coarse) {
+  .scroll-hint {
+    display: none;
+  }
+}
+
+/* 3. Use Case Examples: the three case studies. */
+body[data-page="use"] .gallery .out {
+  font-size: inherit;
+  gap: 0.45em;
+  padding: 0;
+  justify-content: start;
+}
+body[data-page="use"] .gallery .out .icon {
+  width: 0.85em;
+  height: 0.85em;
+}
+body[data-page="use"] .caption .out:last-child {
+  font-size: var(--small);
+}
+body[data-page="use"] .gallery h3 {
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+body[data-page="use"] .gallery h3 a {
+  line-height: 1.35;
+}
+@media (min-width: 801px) {
+  #built .stage {
+    max-width: min(100%, 157svh);
+  }
+  body[data-page="use"] .gallery :is(.compare, .forecast) {
+    aspect-ratio: 1.04;
+    max-height: 49svh;
+  }
+  body[data-page="use"] .gallery .forecast img {
+    height: 76%;
+  }
+}
+@media (min-width: 801px) and (max-height: 890px) {
+  #built .caption {
+    padding: 9px 0;
+  }
+  #built .gallery h3 {
+    margin-top: 12px;
+  }
+}
+
+/* Narrow screens: the names become one row above what they choose. */
+@media (max-width: 800px) {
+  body[data-page="use"] .heading {
+    max-width: 460px;
+  }
+  .viewer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .formats {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .formats::-webkit-scrollbar {
+    display: none;
+  }
+  .formats button,
+  .formats [aria-pressed="true"] {
+    flex: none;
+    width: auto;
+    max-height: none;
+    padding: 8px 0;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .formats [aria-pressed="true"] {
+    border-bottom-color: var(--ink);
+  }
+  .screen {
+    height: clamp(245px, 44svh, 440px);
+  }
+  .meta {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 8px 14px;
+  }
+  .meta input {
+    max-width: none;
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .meta input + output {
+    margin-left: auto;
+  }
+  .pane .titlebar {
+    padding: 13px 16px;
+  }
+}
+
+/* Each local file keeps its place and its controls when hidden. */
+.screen {
+  position: relative;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  font: var(--small) / 1.5 var(--mono);
+  background: var(--ink-2);
+}
+.screen:has(.table-tools) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.screen :is(canvas, .photo, .backup) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  min-height: 0;
+}
+[data-sample="mesh"] canvas,
+.pane:has(.zoom-tools) .screen {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+[data-sample="mesh"] canvas:active,
+.pane:has(.zoom-tools) .screen:active {
+  cursor: grabbing;
+}
+.pane:has(.zoom-tools) .screen > * {
+  pointer-events: none;
+}
+[data-sample="paris"] .backup {
+  object-fit: cover;
+}
+.meta:has(.zoom-tools) {
+  padding-block: 6px;
+  column-gap: 14px;
+  flex-wrap: nowrap;
+}
+.meta:has(.zoom-tools) > span:first-of-type {
+  margin-left: 0;
+  color: var(--bone);
+  border-left: 1px solid var(--light);
+  padding-left: 14px;
+}
+.zoom-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.zoom-tools button {
+  height: 38px;
+  min-width: 38px;
+  border-radius: 3px;
+  font-size: 20px;
+  line-height: 1;
+}
+.zoom-tools button:nth-child(2) {
+  min-width: 6ch;
+  font-size: var(--small);
+}
+.zoom-tools button:enabled:hover {
+  background: var(--light);
+}
+@media (max-width: 1070px), (pointer: coarse) {
+  .zoom-hint {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .meta:has(.zoom-tools) .code-link {
+    display: none;
+  }
+  .meta:has(.zoom-tools) > span:first-of-type {
+    padding-left: 0;
+    border: 0;
+  }
+  .zoom-tools button {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+.screen canvas {
+  background: var(--ink-2);
+}
+[data-sample="weather"] canvas {
+  cursor: crosshair;
+}
+.reading {
+  position: absolute;
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 4px 8px;
+  pointer-events: none;
+}
+.heat {
+  pointer-events: none;
+}
+.heat {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: var(--ink);
+  padding: 5px 9px;
+  border-radius: 3px;
+}
+.heat i {
+  display: inline-block;
+  width: 90px;
+  height: 7px;
+  background: linear-gradient(90deg, #3a619d, #6bbec3, #f5e6ae, #ee8f4e, #a33138);
+}
+.scrollable {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #667575 var(--ink-2);
+  scrollbar-width: thin;
+}
+.table-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  gap: 12px;
+  color: #c3cdca;
+}
+.filter {
+  width: min(55%, 220px);
+  background: var(--ink);
+  color: var(--bone);
+  padding: 6px 10px;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+}
+.filter::placeholder {
+  color: #b4bfbb;
+}
+.screen table {
+  width: 100%;
+  table-layout: auto;
+  font: inherit;
+  color: inherit;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.screen :is(th, td) {
+  font: inherit;
+  text-align: right;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 1px solid var(--light);
+  padding: 9px 18px;
+  width: auto;
+}
+.screen th {
+  position: sticky;
+  top: 0;
+  background: var(--ink-3);
+  color: #ccd6d2;
+}
+.screen th button::after {
+  content: " ↕";
+  opacity: 0.6;
+}
+.screen th[aria-sort="ascending"] button::after {
+  content: " ↑";
+  opacity: 1;
+}
+.screen th[aria-sort="descending"] button::after {
+  content: " ↓";
+  opacity: 1;
+}
+.screen tr:hover {
+  background: #334141;
+}
+.screen tbody:has(.active) tr:hover {
+  background: transparent;
+}
+.screen tbody tr.active td {
+  background: #3c5151;
+  color: white;
+}
+.screen tbody tr.active td:first-child {
+  box-shadow: inset 2px 0 var(--bone);
+}
+.screen :is(th, td):first-child {
+  text-align: left;
+}
+.records :is(summary, .out) {
+  display: flex;
+  cursor: pointer;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 18px;
+  border-top: 1px solid var(--light);
+  font: inherit;
+}
+.records summary::after {
+  content: "+";
+}
+.records [open] summary::after {
+  content: "−";
+}
+.records [open] summary {
+  background: var(--ink-3);
+}
+.records pre,
+.document {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 18px 22px;
+  line-height: 1.7;
+}
+.document.md {
+  font: 16px/1.6 var(--sans);
+  max-width: 76ch;
+  margin: auto;
+  max-height: 100%;
+}
+.document h3 {
+  margin: 0;
+  font: 700 1.35em/1.25 var(--mono);
+}
+.paper img {
+  display: block;
+  width: min(100%, 680px);
+  margin: auto;
+}
+.meta input, #built .forecast input {
+  appearance: none;
+  height: 24px;
+  background: linear-gradient(to right, var(--bone) var(--position), #55605f var(--position)) center / 100% 2px no-repeat;
+}
+:is(.meta, #built .forecast) input::-webkit-slider-thumb {
+  appearance: none;
+  width: 3px;
+  height: 14px;
+  background: var(--bone);
+}
+:is(.meta, #built .forecast) input::-moz-range-thumb {
+  width: 3px;
+  height: 14px;
+  border: none;
+  border-radius: 0;
+  background: var(--bone);
+}
+.meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  .meta {
+    min-height: 60px;
+  }
+  .meta:has(input) {
+    padding-bottom: 18px;
+    row-gap: 14px;
+  }
+  .meta:has(input) .code-link {
+    display: none;
+  }
+  .meta:has(input) > span {
+    margin: 0;
+  }
+  .meta:has(input) > span {
+    max-width: calc(100% - 11ch);
+  }
+  .meta:has(input) > output {
+    margin-left: auto;
+  }
+  .pane[data-sample="weather"] .meta > span {
+    white-space: normal;
+  }
+  .meta:has(input) {
+    min-height: 90px;
+  }
+  .screen :is(th, td) {
+    padding: 8px 10px;
+  }
+  .screen :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    background: var(--ink-2);
+  }
+  .screen th:first-child {
+    background: var(--ink-3);
+    z-index: 2;
+  }
+  .screen th:not(:first-child) {
+    z-index: 1;
+  }
+}
+/* 2. Two fixed access routes. Only the Source example switches tools. */
+.ways {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3.5svh, 36px);
+}
+.access-example, .access-clouds, .access-clouds button, .access-matrix h3, #ways .tile {
+  display: flex;
+  align-items: center;
+}
+.access-example {
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+.access-clouds {
+  flex: none;
+  gap: clamp(15px, 2vw, 32px);
+}
+.access-clouds button {
+  gap: 8px;
+  padding: 14px 0;
+  color: var(--soft);
+  font-size: var(--ui);
+}
+.access-clouds img {
+  width: 26px;
+  height: 23px;
+  object-fit: contain;
+}
+.access-clouds button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: var(--ink);
+}
+.access-clouds button[aria-pressed=true] {
+  box-shadow: inset 0 -2px;
+}
+.access-file, .tile span {
+  min-width: 0;
+}
+#ways .tile {
+  gap: 12px;
+  padding: 0;
+  font-size: var(--ui);
+}
+.tile :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile b { font-weight: 700; }
+.tile small {
+  margin-top: 4px;
+  font-size: var(--small);
+  color: var(--soft);
+}
+.tile > .icon:first-child { width: 25px; height: 25px; }
+.access-matrix tr {
+  --inset: 18px;
+  display: grid;
+  grid-template-columns: 21% 13% 14% minmax(0, 1fr);
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.access-matrix tr > * {
+  width: auto;
+  padding: 0;
+  border: 0;
+}
+.access-matrix thead th {
+  padding-block: 12px;
+  font-size: var(--small);
+  color: #485150;
+}
+.access-matrix thead th:last-child { text-align: left; }
+.access-matrix tr > :last-child {
+  min-width: 0;
+  padding-left: var(--inset);
+}
+.access-matrix .access-route { padding-block: clamp(16px, 3.5svh, 36px); }
+.access-matrix .access-route:last-child { padding-bottom: 0; }
+.access-matrix h3 {
+  gap: 10px;
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+.access-matrix h3 img {
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.access-matrix td > .icon { width: 23px; height: 23px; }
+.access-matrix .copyline code { text-align: left; }
+.source-tools, .access-route > .copyline {
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 4px;
+}
+.methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding-inline: var(--inset);
+  border-bottom: 1px solid var(--light);
+}
+.methods button {
+  color: #b7bfbd;
+  font-size: var(--small);
+  line-height: 1.3;
+  padding: 11px 0;
+  white-space: nowrap;
+}
+.methods button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--bone);
+}
+.methods button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px;
+}
+/* Keep the picker still when providers and commands wrap at different lengths. */
+.commands, .commands [data-pane], .access-matrix [data-lane="cloud"] td:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.commands [data-pane], .access-matrix td:last-child [data-example] {
+  grid-area: 1/1;
+}
+.commands > [hidden], .access-matrix td:last-child [data-example][hidden] {
+  display: grid !important;
+  visibility: hidden;
+}
+.access-matrix td:last-child [data-example] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.access-route .copyline {
+  width: 100%;
+  margin: 0;
+  padding: var(--inset);
+  align-items: center;
+  gap: 16px;
+  font-size: var(--ui);
+}
+.access-route .copyline code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.6;
+}
+#ways .address-link {
+  display: inline;
+  font-size: inherit;
+  padding: 0;
+}
+.address-link .icon {
+  margin-left: .4em;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.1em;
+}
+.access-matrix :is(.methods button, .copyline) {
+  font-size: clamp(12px, .93vw, 14px);
+}
+@media (max-width: 1080px) {
+  .access-matrix tr { grid-template-columns: 43% 26% 31%; }
+  .access-matrix thead th:last-child { display: none; }
+  .access-matrix .access-route > td:last-child {
+    grid-column: 1/-1;
+    padding: 14px 0 0;
+  }
+  .access-matrix .access-route { padding-block: 20px; }
+}
+@media (max-width: 800px) {
+  .ways { gap: 20px; }
+  .access-example {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .access-file { max-width: 100%; }
+  .access-clouds button { padding-block: 10px; }
+  .access-matrix h3 { gap: 7px; }
+  .access-matrix .access-route { --inset: 14px; }
+  .access-route .copyline { gap: 8px; }
+}
+@media (max-width: 500px) {
+  .access-clouds { width: 100%; justify-content: space-between; gap: 6px; }
+  .access-clouds button { gap: 6px; }
+  .access-clouds img { width: 21px; }
+  .access-matrix tr { grid-template-columns: 41% 30% 29%; }
+  .access-matrix h3, .access-matrix td { font-size: 14px; }
+  .access-matrix thead th { font-size: 11px; }
+  .methods {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 6px;
+  }
+  .methods button { justify-self: start; }
+}

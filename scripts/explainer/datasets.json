@@ -1,0 +1,14 @@
+[
+  {
+    "product": "planet/rapidai4eo",
+    "path": "imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif"
+  },
+  {
+    "product": "tyler/rle-files",
+    "path": "ecosystems/ECOSISTEMAS_MEC_122024_100m.tif"
+  },
+  {
+    "product": "fika/waternet",
+    "path": "raster/18_33.tif"
+  }
+]
