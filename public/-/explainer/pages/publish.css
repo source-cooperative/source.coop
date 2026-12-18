@@ -1,0 +1,1159 @@
+/* Publish data. Four scenes: where, connection, share, measure. Shared classes come from style.css
+   (.product, .titlebar, .inside, .by, .status, .file, .panel, .panel-title, .stats, .stat, .kv). */
+@media (min-width: 801px) {
+  #where,
+  #connection,
+  #measure {
+    gap: clamp(16px, 3svh, 32px);
+    padding-top: clamp(20px, 3.8svh, 48px);
+  }
+  :is(#where, #connection, #measure) .stage {
+    gap: clamp(16px, 3svh, 32px);
+  }
+}
+/* Keep text links visible before hover, including those inside the example product pages. */
+main a:not(.solid) {
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+  text-decoration-thickness: 1px;
+}
+main a:not(.solid):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* 1. Connect your files. */
+.publish-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 37% minmax(0, 53%);
+  justify-content: space-between;
+  align-items: center;
+}
+@media (min-width: 801px) {
+  #where .stage {
+    justify-content: center;
+    gap: clamp(24px, 6svh, 64px);
+  }
+  #where .publish-layout {
+    grid-template-columns: minmax(0, 44%) minmax(0, 50%);
+    row-gap: clamp(10px, 2svh, 24px);
+    grid-template-rows: 1fr auto 1fr;
+  }
+  #where .path-picker {
+    align-self: end;
+  }
+  .publish-access {
+    align-self: start;
+  }
+  .role-picker {
+    display: flex;
+    flex-direction: column;
+    border-block: 1px solid var(--line);
+  }
+  .role-picker button {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    font-size: clamp(16px, 1.52vw, 24px);
+    padding: 1em 0;
+    letter-spacing: -0.03em;
+    text-align: left;
+  }
+  .role-picker button + button {
+    border-top: 1px solid var(--line);
+  }
+  .role-picker button[aria-pressed="true"]::after {
+    content: "→";
+    margin-left: auto;
+  }
+}
+#where .path-picker {
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+  border-bottom: 1px solid var(--line);
+}
+#where .path-picker button {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(12px, 1.26vw, 18px);
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+  padding: 1em 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  min-height: 44px;
+}
+#where .path-picker button[aria-pressed="true"] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.publish-choice,
+.publish-route {
+  display: grid;
+  min-width: 0;
+  container-type: inline-size;
+}
+.publish-layout [data-for] {
+  grid-area: 1 / 1;
+}
+.publish-layout [data-for][aria-hidden="true"] {
+  visibility: hidden;
+}
+.publish-route {
+  grid-area: 1 / 2 / 4;
+}
+.publish-choice > div,
+.publish-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.6em;
+}
+.publish-choice > div {
+  font-size: clamp(14px, 4.2cqw, 18px);
+}
+.publish-choice .short-guide {
+  display: none;
+}
+@container (max-width: 424px) {
+  .publish-choice .long-guide {
+    display: none;
+  }
+  .publish-choice .short-guide {
+    display: inline;
+  }
+  .publish-choice > div {
+    font-size: clamp(13px, 4.4cqw, 16px);
+  }
+  .publish-choice a.out {
+    font-size: 12px;
+  }
+}
+.publish-access {
+  font-size: clamp(14px, 1.12vw, 17px);
+  border-top: 1px solid var(--line);
+  padding-top: 1em;
+}
+#where a.out {
+  gap: 0.35em;
+}
+#where a.out .icon {
+  width: 1.05em;
+  height: 1.05em;
+}
+.publish-demo {
+  background: var(--ink);
+  color: var(--bone);
+  font: clamp(12px, 3cqw, 17px)/1.4 var(--mono);
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  --pad: 1.5em;
+  min-height: 20em;
+  min-width: 0;
+  overflow: hidden;
+}
+.demo-bar {
+  padding: 1.25em var(--pad);
+  border-bottom: 1px solid var(--light);
+}
+.demo-bar b {
+  font-weight: 700;
+  font-size: 1.2em;
+}
+.demo-form {
+  padding: var(--pad);
+  display: grid;
+  align-content: center;
+  flex: 1;
+  gap: 0.6em;
+}
+.demo-form > span {
+  color: var(--mute-on-dark);
+  font-size: 0.93em;
+}
+.field-value {
+  padding: 0.72em 1em;
+  border: 1px solid var(--light);
+  background: var(--ink-2);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.field-name {
+  margin-top: 0.9em;
+}
+.provider-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+}
+.provider-cards button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.85em 0.65em;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+  font-size: 0.88em;
+  color: var(--mute-on-dark);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.provider-cards button[aria-pressed="true"] {
+  border-color: var(--bone);
+  color: var(--bone);
+  background: var(--ink-3);
+}
+.provider-cards button[aria-pressed="false"] .provider {
+  opacity: 0.55;
+}
+@container (max-width: 550px) {
+  .publish-demo {
+    min-height: 19em;
+    --pad: 1.2em;
+  }
+  .provider-cards button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4em;
+    padding: 0.6em;
+  }
+}
+@container (max-width: 360px) {
+  .publish-demo {
+    --pad: 0.85em;
+    min-height: 17em;
+  }
+  .demo-bar {
+    padding-block: 0.85em;
+  }
+  .provider-cards button {
+    padding: 0.45em;
+  }
+  .field-name {
+    margin-top: 0.2em;
+  }
+}
+
+/* Finder icon view, reading the three dated Planet frames used in the overview. */
+.publish-demo[data-for="local"] {
+  background: #232323;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  border-radius: 0.9em;
+  box-shadow: 0 0.5em 1.5em #121a1b1a;
+}
+.finder-bar,
+.finder-path {
+  display: flex;
+  align-items: center;
+  background: #303030;
+  gap: 1em;
+  padding: 1.1em 1.25em;
+  border-bottom: 1px solid #141414;
+}
+.finder-lights {
+  margin-inline: 1.4em 2em;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 100%;
+  background: #febc2e;
+  box-shadow:
+    -1.35em 0 #ff5f57,
+    1.35em 0 #28c840;
+}
+.finder-bar strong {
+  margin-right: auto;
+  font-weight: 600;
+}
+.finder-bar svg {
+  height: 1em;
+  fill: none;
+  stroke: #bfbfbf;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.finder-files {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  text-align: center;
+  font-size: clamp(10px, 2.85cqw, 15px);
+  padding: 2em 0.5em;
+}
+.finder-files img {
+  display: block;
+  width: 16cqw;
+  height: 16cqw;
+  margin: 0 auto 0.7em;
+  object-fit: cover;
+  border: 0.22em solid #fafafa;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px #0007;
+}
+.finder-path {
+  font-size: 0.86em;
+  color: #cecece;
+  gap: 0.6em;
+  padding: 0.6em 1.25em;
+  border: 0;
+  border-top: 1px solid #141414;
+}
+.finder-path span {
+  font-size: 1.25em;
+  color: #919191;
+}
+.finder-path i {
+  width: 1.25em;
+  height: 1em;
+  background: linear-gradient(#a1e2ff, #4cb5f2);
+  border-radius: 2px;
+  clip-path: polygon(0 0, 40% 0, 55% 18%, 100% 18%, 100% 100%, 0 100%);
+}
+
+/* 2. A single pinned view, in three scroll positions. */
+#connection.scene {
+  display: block;
+  padding: 0;
+  --run: clamp(780px, 125svh, 1500px);
+}
+#connection::after {
+  content: "";
+  display: block;
+  height: var(--run);
+}
+.slides #connection.scene {
+  --run: 0px;
+}
+.conn-hold {
+  position: sticky;
+  top: var(--head);
+  min-height: calc(100svh - var(--head));
+  display: grid;
+  /* Keep the controls with the diagram. Spare height goes above and below the pair. */
+  grid-template-rows: 1fr auto auto minmax(auto, 0.8fr);
+  align-items: center;
+  gap: clamp(12px, 3.8svh, 42px);
+  padding: clamp(26px, 7svh, 88px) var(--gutter) clamp(24px, 4svh, 60px);
+}
+.conn-heading {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.conn-more {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--ui);
+}
+.conn-more span {
+  font-size: 1.55em;
+}
+.conn-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.conn-diagram {
+  width: min(100%, 1120px);
+  justify-self: center;
+  display: grid;
+  grid-template-columns: 44% 15% 41%;
+  align-items: center;
+  min-width: 0;
+  --mark-height: clamp(46px, 8svh, 78px);
+}
+/* Keep all three steps in the same grid, including the parts still to be revealed. */
+.conn-store {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+}
+.conn-picker {
+  position: relative;
+  display: grid;
+  width: 100%;
+}
+.conn-picker button {
+  height: var(--mark-height);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.conn-picker img {
+  width: var(--size);
+  max-width: 76%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease);
+}
+.conn-picker [data-cloud="azure"] {
+  --size: calc(var(--mark-height) * 0.93);
+}
+.conn-picker [data-cloud="gcs"] {
+  --size: calc(var(--mark-height) * 1.03);
+}
+.conn-picker [data-cloud="s3"] {
+  --size: calc(var(--mark-height) * 1.12);
+}
+.conn-picker button[aria-pressed="false"] img {
+  opacity: 0.58;
+}
+.conn-picker button:is(:hover, :focus-visible) img {
+  opacity: 1;
+}
+.conn-branches {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--branch);
+  stroke: var(--ink);
+  fill: none;
+  pointer-events: none;
+  overflow: visible;
+}
+.conn-branches path {
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+.conn-branches .live {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    opacity 0.16s,
+    stroke-dashoffset 0.28s ease-in;
+}
+.conn-branches .live.active {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    opacity 0.15s,
+    stroke-dashoffset 0.52s var(--ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #connection:not(.clouds-in) .conn-store {
+    opacity: 0;
+  }
+  #connection.clouds-in .conn-picker button {
+    animation: cloud-appear 0.35s var(--ease) backwards;
+    animation-delay: calc(var(--order) * 0.1s);
+  }
+  #connection.clouds-in .conn-folder {
+    animation: cloud-appear 0.25s 0.72s var(--ease) backwards;
+  }
+  @keyframes cloud-appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.conn-folder {
+  position: relative;
+  font-size: var(--ui);
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 28px;
+}
+.conn-folder svg:not(.icon) {
+  width: 0.8em;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+.conn-folder:has(select[hidden]) svg:not(.icon) {
+  display: none;
+}
+.conn-folder:has(select:not([hidden])) code {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 4px;
+}
+.conn-folder select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.conn-folder:focus-within {
+  outline: 2px dashed;
+  outline-offset: 3px;
+}
+@media (min-width: 960px) {
+  .conn-picker {
+    --stack: clamp(204px, 33svh, 330px);
+    --logos: clamp(80px, 8vw, 110px);
+    container-type: inline-size;
+    height: var(--stack);
+    grid-template-columns: var(--logos);
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+  }
+  .conn-branches {
+    /* Swap the axes of the same paths, keeping Azure first and AWS last. */
+    top: 0;
+    left: var(--logos);
+    width: var(--stack);
+    height: calc(100cqw - var(--logos));
+    transform-origin: top left;
+    transform: rotate(-90deg) scaleX(-1);
+  }
+  .conn-folder {
+    font-size: clamp(12px, 1vw, 14px);
+    gap: 0.4em;
+    white-space: nowrap;
+  }
+  .conn-wire {
+    margin-left: 12%;
+  }
+  /* Reserve the same space above the card as the visibility row needs below it. */
+  .conn-result {
+    grid-template-rows: 1fr auto 1fr;
+  }
+  .conn-result .product {
+    grid-row: 2;
+  }
+  .conn-visibility {
+    grid-row: 3;
+  }
+}
+.conn-wire {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12%;
+  font-size: clamp(20px, 2.1vw, 30px);
+  clip-path: inset(0);
+  transition: clip-path 0.45s var(--ease);
+}
+.conn-wire::before,
+.conn-wire::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dotted currentColor;
+}
+.conn-wire .icon {
+  transform: rotate(45deg);
+  stroke-width: 1.4;
+}
+.conn-result {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+  transition: opacity 0.28s 0.34s;
+}
+.conn-result .titlebar {
+  font-size: clamp(12px, 1vw, 14px);
+}
+.conn-product {
+  display: flex;
+  align-items: center;
+  padding: 7% 6%;
+  gap: 6%;
+  line-height: 1.35;
+}
+.conn-product .mark {
+  width: clamp(32px, 3vw, 46px);
+  height: auto;
+}
+/* A longer example title should not move the diagram when switching providers. */
+.conn-product > div {
+  --publisher-size: var(--body);
+  display: grid;
+  align-content: center;
+  font-size: clamp(16px, 1.65vw, 24px);
+  min-height: calc(2lh + 0.28em + 1.35 * var(--publisher-size));
+  gap: 0.28em;
+}
+.conn-product h3 {
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0;
+}
+.conn-product span {
+  color: var(--mute-on-dark);
+  font-size: var(--publisher-size);
+}
+.conn-visibility {
+  margin-top: 1.4em;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  font: var(--ui)/1.3 var(--mono);
+  transition: opacity 0.3s;
+}
+.conn-visibility > span {
+  display: flex;
+  align-items: center;
+  gap: 0.32em;
+  font-weight: 700;
+}
+.conn-visibility .unavailable {
+  color: var(--soft);
+  text-decoration: line-through;
+  font-weight: 400;
+}
+#connection[data-step="0"] .conn-result,
+#connection:not([data-step="2"]) .conn-visibility {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+#connection[data-step="0"] .conn-wire {
+  clip-path: inset(0 100% 0 0);
+}
+.conn-narrative {
+  justify-self: center;
+}
+.conn-steps {
+  display: flex;
+  gap: clamp(14px, 2vw, 32px);
+}
+.conn-steps button {
+  min-height: 44px;
+  font-size: var(--ui);
+  color: var(--soft);
+  border-bottom: 2px solid transparent;
+}
+.conn-steps button:hover {
+  color: var(--ink);
+}
+.conn-steps button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--ink);
+  border-color: currentColor;
+}
+.conn-hold > .advance {
+  align-self: start;
+  margin-top: clamp(0px, 3svh - 16px, 18px);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.conn-detail h2 {
+  font-size: clamp(20px, 3vw, 26px);
+  margin: 0 40px 0.4em 0;
+}
+.conn-detail code {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.conn-detail .kv {
+  margin: 1.4em 0;
+  border-block: 1px solid var(--line);
+  padding: 1.2em 0;
+  font: clamp(12px, 1vw, 15px)/1.45 var(--mono);
+}
+.conn-detail .kv dt {
+  color: var(--ink);
+}
+.conn-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+.conn-detail h3 {
+  font-size: 17px;
+  margin-bottom: 0.5em;
+}
+.conn-detail .out {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.conn-detail .conn-mapping {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.conn-detail .conn-mapping code {
+  color: var(--soft);
+}
+.conn-detail p {
+  margin: 1em 0 0;
+}
+.conn-detail p .out {
+  display: inline-flex;
+}
+@media (width < 960px) {
+  .conn-hold {
+    gap: clamp(10px, 2.3svh, 24px);
+    padding-block: clamp(18px, 4svh, 42px) 24px;
+    justify-items: center;
+  }
+  .conn-heading {
+    width: min(100%, 540px);
+  }
+  .conn-heading h2 {
+    font-size: clamp(20px, 6.2vw, 32px);
+  }
+  .conn-more {
+    font-size: 12px;
+    gap: 0.35em;
+  }
+  .conn-diagram {
+    width: min(100%, 400px);
+    grid-template-columns: 100%;
+    grid-template-rows: auto var(--wire) 1fr;
+    --wire: clamp(56px, 8svh, 85px);
+  }
+  .conn-store {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    --mark-height: clamp(50px, 7svh, 70px);
+    --branch: clamp(42px, 6.5svh, 68px);
+  }
+  .conn-picker {
+    grid-template-columns: repeat(3, 1fr);
+    padding-bottom: var(--branch);
+    width: min(94%, 338px);
+  }
+  .conn-wire {
+    flex-direction: column;
+    height: calc(100% - 14px);
+    margin: 0;
+    gap: 4px;
+    font-size: 18px;
+  }
+  .conn-wire::before,
+  .conn-wire::after {
+    border: 0;
+    border-left: 2px dotted;
+  }
+  #connection[data-step="0"] .conn-wire {
+    clip-path: inset(0 0 100% 0);
+  }
+  .conn-result .titlebar {
+    padding: 10px 5%;
+    font-size: 12px;
+  }
+  .conn-product {
+    padding: 4.5% 5%;
+  }
+  .conn-product > div {
+    font-size: clamp(15px, 4vw, 20px);
+    --publisher-size: 14px;
+  }
+  .conn-visibility {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 690px) {
+  .conn-hold {
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .conn-narrative {
+    margin-top: 8px;
+  }
+}
+@media (width < 960px) and (max-height: 690px) {
+  .conn-diagram {
+    --wire: 36px;
+  }
+  .conn-store {
+    --branch: 34px;
+    --mark-height: 44px;
+  }
+  .conn-visibility {
+    margin-top: 7px;
+  }
+  .conn-folder {
+    min-height: 21px;
+  }
+  .conn-hold > .advance {
+    padding-block: 3px;
+  }
+  .conn-steps button {
+    min-height: 38px;
+  }
+  .conn-wire {
+    font-size: 14px;
+    gap: 2px;
+    height: 85%;
+  }
+  .conn-product {
+    padding: 9px 5%;
+  }
+  .conn-product > div {
+    font-size: 14px;
+    --publisher-size: 12px;
+  }
+  .conn-result .titlebar {
+    padding-block: 6px;
+  }
+}
+@media (max-height: 559px) {
+  #connection.scene {
+    --run: 0px;
+  }
+  .conn-hold {
+    position: static;
+  }
+}
+
+/* 3. Share the product page. */
+#share .stage {
+  justify-content: center;
+  gap: clamp(24px, 6svh, 70px);
+}
+#share .heading {
+  max-width: none;
+  animation: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+#share .heading a {
+  margin: 0;
+}
+#share table {
+  text-align: left;
+}
+#share :is(th, td) {
+  padding: clamp(14px, 2.6svh, 32px) 6px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+#share th:first-child {
+  width: 30%;
+  padding-left: 0;
+}
+#share th:nth-child(2) {
+  width: 29%;
+}
+#share tbody th {
+  font: 700 clamp(16px, 1.45vw, 22px) / 1.35 var(--mono);
+}
+#share .note {
+  margin-top: 1em;
+  font-size: var(--ui);
+  color: var(--soft);
+}
+@media (max-width: 800px) {
+  #share .stage {
+    gap: clamp(24px, 4svh, 42px);
+  }
+  #share thead th {
+    font-size: 12px;
+    overflow-wrap: normal;
+  }
+}
+@media (max-width: 600px) {
+  #share :is(th, td) {
+    padding-inline: 3px;
+  }
+  #share th:first-child {
+    width: 32%;
+    padding-left: 0;
+  }
+  #share thead th:nth-child(2) {
+    padding-right: 1.3em;
+  }
+  #share tbody th {
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+  #share td {
+    font-size: 14px;
+  }
+}
+@media (max-height: 650px) {
+  #share :is(th, td) {
+    padding-block: 10px;
+  }
+  #share .stage {
+    gap: 18px;
+  }
+}
+
+/* 4. Analytics: the card on the product page, and the full page for Maintainers and Owners. */
+.measure-side {
+  align-self: center;
+}
+.role-picker button[aria-pressed="true"] {
+  font-weight: 700;
+}
+.role-picker {
+  margin-bottom: clamp(14px, 3svh, 32px);
+}
+.measure-note {
+  font-size: var(--body);
+  max-width: 34ch;
+}
+.measure-win {
+  font: clamp(12px, 0.98vw, 15px) / 1.4 var(--mono);
+}
+.measure-win .titlebar span {
+  white-space: nowrap;
+}
+.measure-views {
+  display: grid;
+}
+.measure-views > .inside {
+  grid-area: 1 / 1;
+  padding: 1.3em;
+  container-type: inline-size;
+}
+.measure-views > .off {
+  opacity: 0;
+  visibility: hidden;
+}
+.usage .panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.usage .panel-title > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.usage-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--light);
+}
+.usage-stats .stat b {
+  font-size: 1.45em;
+  white-space: nowrap;
+}
+.usage-chart {
+  position: relative;
+  padding: 0.88em;
+}
+.usage-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--mute-on-dark);
+  font-size: 0.86em;
+  margin-bottom: 0.6em;
+}
+.usage-caption i {
+  width: 8px;
+  height: 8px;
+  background: var(--bone);
+  display: none;
+}
+.hovering .usage-caption i {
+  display: block;
+}
+.bars {
+  height: clamp(54px, 9svh, 84px);
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.bars i {
+  flex: 1;
+  height: var(--h);
+  background: var(--bone);
+  opacity: 0.6;
+  border-radius: 1px 1px 0 0;
+  transition: opacity 0.12s;
+}
+.hovering .bars i {
+  opacity: 0.28;
+}
+.hovering .bars i.on {
+  opacity: 1;
+}
+.bars-input {
+  position: absolute;
+  left: 0.88em;
+  right: 0.88em;
+  top: 0;
+  bottom: 0;
+  width: calc(100% - 1.76em);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.usage-chart:has(.bars-input:focus-visible) {
+  outline: 2px dashed var(--bone);
+  outline-offset: -4px;
+}
+.usage-range {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mute-on-dark);
+  font-size: 0.82em;
+  margin-top: 0.5em;
+}
+.windows {
+  display: flex;
+  gap: 0.3em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.windows button {
+  padding: 0.38em 0.74em;
+  color: var(--bone);
+  border-radius: 3px;
+  font-size: 1.12em;
+}
+.windows [aria-pressed="true"] {
+  background: var(--bone);
+  color: var(--ink);
+}
+.full-body {
+  padding: 1.35em;
+  display: grid;
+  gap: 1.6em 2em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.slots {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--light);
+  padding-bottom: 1.3em;
+  gap: 0.8em;
+}
+.slot {
+  display: grid;
+  align-content: start;
+  gap: 0.28em;
+}
+.slot b {
+  font-size: 1.65em;
+}
+.slot span {
+  color: #b7bfbe;
+  font: 1.05em/1.2 var(--sans);
+}
+.ranking strong {
+  display: block;
+  font: 600 1.15em var(--sans);
+  margin-bottom: 0.85em;
+}
+.ranking > div {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  margin-top: 0.6em;
+}
+.ranking i {
+  flex: 1;
+  background: var(--light);
+  height: 4px;
+}
+.ranking i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--share);
+  background: var(--bone);
+}
+.ranking b {
+  font-weight: 400;
+  color: #b7bfbe;
+}
+@container (max-width: 555px) {
+  .slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: 0.8em;
+  }
+  .slot b {
+    font-size: 1.35em;
+  }
+  .full-body {
+    gap: 1em;
+    padding: 1em;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ranking strong {
+    margin-bottom: 0.4em;
+  }
+  .ranking > div {
+    margin-top: 0.25em;
+  }
+}
+.measure-read {
+  grid-column: 2;
+  justify-self: end;
+  margin-top: 10px;
+  font: var(--small) var(--mono);
+  color: var(--soft);
+}
+
+/* Narrow screens: one column, choices side by side. */
+@media (max-width: 800px) {
+  .publish-layout {
+    max-width: 540px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(18px, 4svh, 36px);
+  }
+  .role-picker {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    gap: 1.5em;
+  }
+  .role-picker button {
+    display: flex;
+    align-items: center;
+    font-size: clamp(12px, 3.45vw, 16px);
+    gap: 0.45em;
+    padding: 0.9em 0;
+    border-bottom: 2px solid transparent;
+  }
+  .role-picker button[aria-pressed="true"] {
+    border-bottom-color: currentColor;
+  }
+  #where .publish-layout {
+    row-gap: clamp(10px, 1.8svh, 22px);
+  }
+  #where .path-picker {
+    gap: clamp(16px, 5vw, 32px);
+  }
+  #where .path-picker button {
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  .publish-route {
+    grid-area: auto;
+  }
+  .measure-read {
+    grid-column: 1;
+    margin-top: -10px;
+  }
+  .measure-side {
+    display: contents;
+  }
+  .role-picker {
+    order: -1;
+    margin-bottom: 0;
+  }
+  .measure-note {
+    order: 3;
+  }
+  .usage-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 800px) and (max-height: 740px) {
+  #where {
+    gap: 8px;
+    padding-top: 14px;
+  }
+  #where .stage {
+    gap: 12px;
+  }
+  #where .publish-layout {
+    row-gap: 8px;
+  }
+}

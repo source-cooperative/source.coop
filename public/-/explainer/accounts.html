@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Accounts &amp; access · Source Cooperative</title>
+    <link rel="icon" href="assets/logos/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="pages/accounts.css" />
+    <script defer src="cloud.js"></script>
+    <script defer src="presets.js"></script>
+    <script defer src="snapshot.js"></script>
+    <script defer src="context.js"></script>
+    <script defer src="content/accounts.js"></script>
+    <script defer src="views.js"></script>
+    <script defer src="pages/accounts.js"></script>
+    <script defer src="apply-data.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="accounts">
+    <a class="skip" href="#main">Skip to content</a>
+    <header></header>
+    <main tabindex="-1" id="main"></main>
+    <footer></footer>
+    <dialog id="picker" aria-labelledby="pick-title">
+      <button class="close" aria-label="Close">×</button>
+      <h2 id="pick-title">Use your data</h2>
+      <p id="identity">Choose an example or look up a public data product.</p>
+      <form autocomplete="off">
+        <label for="query">Source product URL or account name</label>
+        <div>
+          <input
+            id="query"
+            autofocus
+            required
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="source.coop/ftw/global-data-2e"
+          /><button class="solid">Explore →</button>
+        </div>
+      </form>
+      <p id="notice" role="status"></p>
+      <div id="results"></div>
+      <div class="picks"></div>
+    </dialog>
+    <noscript><a href="https://docs.source.coop/">Read about Source Cooperative</a></noscript>
+  </body>
+</html>
