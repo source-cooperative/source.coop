@@ -209,9 +209,9 @@ export class MembershipsTable extends BaseTable {
     membership_id: string,
     from: string,
     to: string,
-    sides: MembershipSide | MembershipSide[] = "membership_account_id"
+    sides: MembershipSide[]
   ): TransactItem {
-    const names = [sides].flat().map((side, i) => [`#side${i}`, side] as const);
+    const names = sides.map((side, i) => [`#side${i}`, side] as const);
     return {
       Update: {
         TableName: this.table,

@@ -275,6 +275,16 @@ describe("createProduct", () => {
     ...overrides,
   });
 
+  test("refuses an account that was renamed away", async () => {
+    (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(connection());
+    (accountsTable.fetchById as jest.Mock).mockResolvedValue({
+      account_id: "alice",
+      archived: { reason: "renamed", redirect_to: "elsewhere" },
+    });
+    expect(await createProduct(SESSION, input())).toMatchObject({ error: "not_found" });
+    expect(productsTable.create).not.toHaveBeenCalled();
+  });
+
   test("stores an empty description when the request omits one", async () => {
     (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(connection());
 

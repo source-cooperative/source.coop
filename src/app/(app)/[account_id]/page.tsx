@@ -38,6 +38,9 @@ export async function generateMetadata({
     accountsTable.fetchById(account_id),
     getPageSession(),
   ]);
+  // Metadata is resolved before the page streams for crawlers, so they get a
+  // real 308 here; everyone else is redirected by the page below.
+  if (account?.archived) await redirectIfRenamed(account_id);
   if (!account || !isAuthorized(session, account, Actions.GetAccountProfile)) {
     return generateNotFoundMetadata();
   }

@@ -194,7 +194,7 @@ export async function createServiceAccount(
   // The owner is settled before any of its products are read, so the product
   // checks below cannot be used to probe another account's products.
   const owner = owner_account_id && (await accountsTable.fetchById(owner_account_id));
-  if (!owner) return notFound(`Account ${owner_account_id} not found`);
+  if (!owner || owner.archived) return notFound(`Account ${owner_account_id} not found`);
   if (!canManageAccountServiceAccounts(session, owner)) {
     return deny(session, "You do not manage service accounts for that account");
   }

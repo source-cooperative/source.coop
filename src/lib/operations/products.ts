@@ -336,7 +336,8 @@ export async function createProduct(
     productsTable.fetchById(account_id, product_id),
     dataConnectionsTable.fetchById(data_connection_id),
   ]);
-  if (!account) return notFound(`Account ${account_id} not found`);
+  // A renamed-away ID takes nothing new, or it would be left behind under it.
+  if (!account || account.archived) return notFound(`Account ${account_id} not found`);
   if (account.disabled) return forbidden("This account is disabled and takes no new products");
   // ponytail: check-then-put, so two simultaneous creates can still race;
   // a conditional put in productsTable.create closes it if that ever matters.

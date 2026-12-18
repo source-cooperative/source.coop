@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     accountId: "tge-labs",
-    plan: { products: 12, memberships: 4, data_connections: 1 },
+    plan: { products: 12, memberships: 4, data_connections: 1, keep_required: false },
   },
 };
 
@@ -59,6 +59,24 @@ export const OwnsServiceAccounts: Story = {
       memberships: 4,
       data_connections: 1,
       blocked: "It owns 2 service accounts, whose IDs name it. Delete them first.",
+      keep_required: false,
     },
+  },
+};
+
+/**
+ * Products keep their objects under the old ID's prefix, as on a shared data
+ * connection, so the old ID can't be freed: whoever took it could make a
+ * product of the same name and reach those objects. The redirect is kept,
+ * and its checkbox can't be cleared.
+ */
+export const KeepRequired: Story = {
+  args: { ...Default.args, plan: { ...Default.args!.plan!, keep_required: true } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Rename account" }));
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    const keep = dialog.getByRole("checkbox");
+    await expect(keep).toBeChecked();
+    await expect(keep).toBeDisabled();
   },
 };

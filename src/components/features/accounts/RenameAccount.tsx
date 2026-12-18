@@ -51,7 +51,7 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
               Rename account
             </Button>
           </Dialog.Trigger>
-          <RenameForm accountId={accountId} />
+          <RenameForm accountId={accountId} keepRequired={plan.keep_required} />
         </Dialog.Root>
       }
     />
@@ -62,10 +62,10 @@ export function RenameAccount({ accountId, plan }: RenameAccountProps) {
  * The dialog's contents. Radix unmounts them on close, so each opening starts
  * empty; while a rename runs, the dialog won't close.
  */
-function RenameForm({ accountId }: { accountId: string }) {
+function RenameForm({ accountId, keepRequired }: { accountId: string; keepRequired: boolean }) {
   const [newId, setNewId] = useState("");
   const [confirmText, setConfirmText] = useState("");
-  const [keepRedirect, setKeepRedirect] = useState(false);
+  const [keepRedirect, setKeepRedirect] = useState(keepRequired);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -122,7 +122,7 @@ function RenameForm({ accountId }: { accountId: string }) {
               mt="1"
               checked={keepRedirect}
               onCheckedChange={(checked) => setKeepRedirect(checked === true)}
-              disabled={isPending}
+              disabled={isPending || keepRequired}
             />
             <span>
               <Text as="div" weight="medium">
@@ -130,7 +130,14 @@ function RenameForm({ accountId }: { accountId: string }) {
               </Text>
               <Text as="div" size="1" color="gray">
                 Its pages, API URLs and data paths keep working, and nobody else can take the ID.
-                Leave it off to free the ID, for an organization to use, say.
+                {keepRequired ? (
+                  <>
+                    {" "}It has to stay: products keep their objects under <Code>{accountId}/</Code>,
+                    and whoever took the ID could reach them.
+                  </>
+                ) : (
+                  " Leave it off to free the ID, for an organization to use, say."
+                )}
               </Text>
             </span>
           </Flex>

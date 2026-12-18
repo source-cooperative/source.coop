@@ -213,6 +213,15 @@ test("createDataConnection namespaces an owned id and returns no secret", async 
   expect(result.ok && result.value.authentication).toBeUndefined();
 });
 
+test("createDataConnection refuses an owner that was renamed away", async () => {
+  const { data_connection_id: _, ...input } = acme;
+  (accountsTable.fetchById as jest.Mock).mockResolvedValue({ account_id: "acme", archived: { reason: "renamed", redirect_to: "elsewhere" } });
+  expect(await createDataConnection(session, { ...input, name: "My Bucket" })).toMatchObject({
+    error: "not_found",
+  });
+  expect(dataConnectionsTable.create).not.toHaveBeenCalled();
+});
+
 describe("updateDataConnection", () => {
   beforeEach(() => {
     (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(acme);

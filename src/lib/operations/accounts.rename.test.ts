@@ -7,7 +7,7 @@ import {
   productsTable,
 } from "@/lib/clients/database";
 import { isAdmin } from "@/lib/api/authz";
-import { getAccount, planRename, renameAccount } from "./accounts";
+import { getAccount, planRename, renameAccount, renamedTo, updateAccount } from "./accounts";
 
 jest.mock("@/lib/clients/database", () => ({
   accountsTable: {
@@ -84,7 +84,33 @@ beforeEach(() => {
 const rename = (to = "taylor-geospatial", keep_redirect = false) =>
   renameAccount(SESSION, "tge-labs", { new_account_id: to, keep_redirect });
 
+/** A product whose objects are under `tge-labs/`, as on a shared connection. */
+const underOldId = {
+  product_id: "climate",
+  metadata: { mirrors: { shared: { prefix: "tge-labs/climate/" } } },
+};
+
 describe("renameAccount", () => {
+  it("refuses to free an old ID that a product keeps objects under", async () => {
+    given(org());
+    (productsTable.listByAccountAll as jest.Mock).mockResolvedValue([underOldId]);
+    expect(await rename()).toMatchObject({
+      ok: false,
+      error: "conflict",
+      fieldErrors: { keep_redirect: expect.any(Array) },
+    });
+    expect(transact).not.toHaveBeenCalled();
+    expect(await rename("taylor-geospatial", true)).toMatchObject({ ok: true });
+  });
+
+  it("frees an old ID whose products keep objects elsewhere", async () => {
+    given(org());
+    (productsTable.listByAccountAll as jest.Mock).mockResolvedValue([
+      { product_id: "p0", metadata: { mirrors: { own: { prefix: "climate/" } } } },
+    ]);
+    expect(await rename()).toMatchObject({ ok: true });
+  });
+
   it("creates the new account, then moves products, memberships and owned connections", async () => {
     given(org());
     const result = await rename();
@@ -265,7 +291,21 @@ describe("planRename", () => {
     given(org(), { products: 3 });
     expect(await planRename(SESSION, "tge-labs")).toEqual({
       ok: true,
-      value: { products: 3, memberships: 1, data_connections: 1, blocked: undefined },
+      value: {
+        products: 3,
+        memberships: 1,
+        data_connections: 1,
+        blocked: undefined,
+        keep_required: false,
+      },
+    });
+  });
+
+  it("requires the redirect when a product keeps objects under the old ID", async () => {
+    given(org());
+    (productsTable.listByAccountAll as jest.Mock).mockResolvedValue([underOldId]);
+    expect(await planRename(SESSION, "tge-labs")).toMatchObject({
+      value: { keep_required: true },
     });
   });
 
@@ -273,6 +313,24 @@ describe("planRename", () => {
     given(org({ type: AccountType.INDIVIDUAL }), { roles: ["r1"] });
     expect(await planRename(SESSION, "tge-labs")).toMatchObject({
       value: { memberships: 2 },
+    });
+  });
+});
+
+describe("renamedTo", () => {
+  it("names the new ID of a renamed account only", async () => {
+    given(org({ archived: { reason: "renamed", redirect_to: "taylor-geospatial" } }));
+    expect(await renamedTo("tge-labs")).toBe("taylor-geospatial");
+    given(org({ archived: { reason: "suspended", redirect_to: "taylor-geospatial" } }));
+    expect(await renamedTo("tge-labs")).toBeUndefined();
+  });
+});
+
+describe("updateAccount of a renamed account's old ID", () => {
+  it("is not found", async () => {
+    given(org({ archived: { reason: "renamed", redirect_to: "taylor-geospatial" } }));
+    expect(await updateAccount(SESSION, "tge-labs", { name: "X" })).toMatchObject({
+      error: "not_found",
     });
   });
 });

@@ -18,6 +18,7 @@ import {
   MembershipState,
   MIN_NAME_LENGTH,
   OrganizationalAccount,
+  Product,
   ServiceAccount,
   PublicAccount,
   UserSession,
@@ -222,7 +223,9 @@ export { publicView };
 
 /** The ID an account was renamed to, for redirecting what is asked of its old one. */
 export async function renamedTo(account_id: string): Promise<string | undefined> {
-  return (await fetchAccount(account_id))?.archived?.redirect_to;
+  const archived = (await fetchAccount(account_id))?.archived;
+  // Only a rename redirects; an account archived for another reason is gone.
+  return archived?.reason === "renamed" ? archived.redirect_to : undefined;
 }
 
 export const RenameAccountSchema = z
@@ -232,7 +235,7 @@ export const RenameAccountSchema = z
     }),
     keep_redirect: z.boolean().default(false).openapi({
       description:
-        "`true` keeps the old ID taken, and its URLs redirect to the new one. `false`, the default, frees the old ID once the rename finishes.",
+        "`true` keeps the old ID taken, and its URLs redirect to the new one. `false`, the default, frees the old ID once the rename finishes. It must be `true` when a product keeps its objects under the old ID's prefix, because whoever took the ID could reach them.",
     }),
   })
   .openapi("RenameAccount");
@@ -244,7 +247,22 @@ export interface RenamePlan {
   data_connections: number;
   /** Why the account can't be renamed, if it can't. */
   blocked?: string;
+  /**
+   * Whether the old ID has to stay as a redirect: some product keeps its
+   * objects under it, and whoever took the ID could reach them.
+   */
+  keep_required: boolean;
 }
+
+/**
+ * Whether a product keeps objects under the account's ID. A mirror's prefix
+ * doesn't change when its product moves, so a product made under a freed ID
+ * with the same name would resolve to the same objects.
+ */
+const storedUnder = (account_id: string, products: Product[]) =>
+  products.some((p) =>
+    Object.values(p.metadata?.mirrors ?? {}).some((m) => m.prefix?.startsWith(`${account_id}/`))
+  );
 
 async function renameScope(account_id: string) {
   // ponytail: data connections have no owner index, so this scans them all,
@@ -291,6 +309,7 @@ export async function planRename(
     memberships: scope.memberships.length + scope.roles.length,
     data_connections: scope.connections.length,
     blocked: blockedReason(account, scope.serviceAccounts.length),
+    keep_required: storedUnder(account_id, scope.products),
   });
 }
 
@@ -342,6 +361,10 @@ export async function renameAccount(
   const scope = await renameScope(account_id);
   const blocked = blockedReason(account, scope.serviceAccounts.length);
   if (blocked) return conflict(`${account_id} can't be renamed. ${blocked}`);
+  if (!keep_redirect && storedUnder(account_id, scope.products)) {
+    const message = `Products keep their objects under ${account_id}/, so ${account_id} has to stay as a redirect.`;
+    return conflict(message, { keep_redirect: [message] });
+  }
 
   const by = session.account!.account_id;
   // An old ID taken back is the account again, not a redirect.
@@ -372,13 +395,13 @@ export async function renameAccount(
         new_account_id,
         roleIds.has(m.membership_id)
           ? ["membership_account_id", "account_id"]
-          : "membership_account_id"
+          : ["membership_account_id"]
       )
     ),
     ...scope.roles
       .filter((m) => !memberIds.has(m.membership_id))
       .map((m) =>
-        membershipsTable.moveItem(m.membership_id, account_id, new_account_id, "account_id")
+        membershipsTable.moveItem(m.membership_id, account_id, new_account_id, ["account_id"])
       ),
     ...scope.connections.map((c) =>
       dataConnectionsTable.ownerItem(c.data_connection_id, account_id, new_account_id)
@@ -431,7 +454,8 @@ export async function updateAccount(
 ): Promise<OperationResult<Account>> {
   if (!session) return unauthenticated();
   const account = await fetchAccount(account_id);
-  if (!account) return missing(account_id);
+  // A renamed-away ID is a redirect, not an account to edit.
+  if (!account || account.archived) return missing(account_id);
   const mayEdit = isAuthorized(session, account, Actions.PutAccountProfile);
   const mayDisable = isAuthorized(session, account, Actions.DisableAccount);
   const mayFlag = isAuthorized(session, account, Actions.PutAccountFlags);
