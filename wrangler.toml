@@ -8,11 +8,6 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 # Bindings and routes aren't inherited by `env.*`, so each environment repeats
 # them. See deploy/CLOUDFLARE.md.
 #
-# Routes: source.coop's DNS stays in Route 53. Each hostname is a Cloudflare
-# for SaaS custom hostname on the coolnewgeo.com zone, CNAMEd to it from
-# Route 53, with a route on that zone, as the data proxy's data.source.coop
-# is. A custom domain would need the source.coop zone in Cloudflare.
-#
 # AWS: each Worker reaches DynamoDB and the assets bucket through its `AWS`
 # federated credential binding, which assumes the stage's IAM role (CDK,
 # deploy/lib/cloudflare-construct.ts) with the Worker's OIDC token. Previews
@@ -34,7 +29,7 @@ enabled = true
 [env.cf]
 name = "source-coop-cf"
 keep_vars = true
-routes = [{ pattern = "cf.source.coop/*", zone_name = "coolnewgeo.com" }]
+routes = [{ pattern = "cf.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
@@ -53,7 +48,7 @@ federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aw
 [env.staging]
 name = "source-coop-staging"
 keep_vars = true
-routes = [{ pattern = "staging.source.coop/*", zone_name = "coolnewgeo.com" }]
+routes = [{ pattern = "staging.source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }
@@ -72,7 +67,7 @@ federated_credentials = [{ binding = "AWS", provider = "aws", role_arn = "arn:aw
 [env.production]
 name = "source-coop-production"
 keep_vars = true
-routes = [{ pattern = "source.coop/*", zone_name = "coolnewgeo.com" }]
+routes = [{ pattern = "source.coop", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }

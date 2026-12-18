@@ -20,17 +20,8 @@ branch pushes, not releases, and can't wait for CDK.
 
 ## One-time setup
 
-1. **Cloudflare.** `source.coop`'s DNS stays in Route 53. Each Worker hostname
-   is served the way the data proxy's `data.source.coop` is: a
-   [Cloudflare for SaaS](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/)
-   custom hostname on the `coolnewgeo.com` zone (Business plan, fallback origin
-   `fallback.coolnewgeo.com`), a Worker route on that zone (`wrangler.toml`),
-   and in Route 53 a CNAME to `coolnewgeo.com` plus the TXT records Cloudflare
-   asks for to validate the hostname and its certificate. Add the custom
-   hostname (dashboard: coolnewgeo.com → SSL/TLS → Custom Hostnames) before
-   the CNAME, so the cutover is the CNAME alone. The apex, `source.coop`, can't
-   be a CNAME in Route 53; it needs apex proxying (Cloudflare for SaaS on
-   Enterprise) or another answer before production moves. Workers need a paid plan for the bundle size and for build
+1. **Cloudflare.** The `source.coop` zone must be in the account (custom
+   domains need it). Workers need a paid plan for the bundle size and for build
    concurrency (6 builds on paid, 1 on free; 6,000 build minutes a month on
    paid, 3,000 on free; every PR push runs a full OpenNext build).
 2. **R2 cache bucket** per Worker: `npx wrangler r2 bucket create source-coop-cf-next-cache`
@@ -127,12 +118,10 @@ cache.
 
 ## Cutover
 
-A hostname moves when its Route 53 record points at `coolnewgeo.com`; until
-then the Worker route on it serves nothing. So: prove `cf.source.coop` first,
-then connect staging, add `staging.source.coop` as a custom hostname and switch
-its record (and turn preview builds on there and off on `cf`), then settle the
-apex and release. Each step is undone by restoring the record. Delete the
-Vercel projects afterwards.
+Connecting the staging Worker and merging takes over staging.source.coop's DNS,
+and the next release takes over source.coop. So: prove `cf.source.coop` first,
+then connect staging and turn preview builds on there (and off on `cf`), then
+release. Delete the Vercel projects afterwards.
 
 ## Known limits
 
