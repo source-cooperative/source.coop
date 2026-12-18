@@ -27,6 +27,10 @@ export const updateProduct: typeof Real.updateProduct = fn(async () =>
   idle()
 ).mockName("updateProduct");
 
+export const setProductFeatured: typeof Real.setProductFeatured = fn(async () => ({
+  success: true as const,
+})).mockName("setProductFeatured");
+
 export const deleteProduct: typeof Real.deleteProduct = fn(async () =>
   idle()
 ).mockName("deleteProduct");
