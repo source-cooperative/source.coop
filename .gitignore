@@ -50,9 +50,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -267,3 +264,8 @@ storybook-static
 # Playwright
 /test-results/
 /playwright-report/
+
+# Cloudflare (OpenNext / wrangler)
+/.open-next
+/.wrangler
+.dev.vars

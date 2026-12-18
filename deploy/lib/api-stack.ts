@@ -1,7 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { DatabaseConstruct } from "./database-construct";
-import { VercelConstruct } from "./vercel-construct";
+import { CloudflareConstruct } from "./cloudflare-construct";
 import { AssetsConstruct } from "./assets-construct";
 import { DataProxyConstruct } from "./data-proxy-construct";
 
@@ -39,16 +39,22 @@ export class ApiStack extends cdk.Stack {
           },
     );
 
-    // Create Vercel role with OIDC trust relationship
-    const vercel = new VercelConstruct(this, "vercel", {
-      projectName: "radiantearth",
+    // Set per stage in the deploy workflows' GitHub environments.
+    const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const workerIds = process.env.CLOUDFLARE_WORKER_IDS?.split(",").filter(Boolean);
+    if (!cloudflareAccountId || !workerIds?.length) {
+      throw new Error(
+        "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_WORKER_IDS (comma-separated) to deploy",
+      );
+    }
+    const cloudflare = new CloudflareConstruct(this, "cloudflare", {
       stage: props.stage,
-      vercelEnvironment: isProduction
-        ? ["production"]
-        : ["preview", "development", "staging"],
+      cloudflareAccountId,
+      workerIds,
+      trustPreviews: !isProduction,
     });
 
-    // Grant Vercel role access to DynamoDB tables
+    // Grant the Worker access to DynamoDB tables
     for (const table of [
       database.accountsTable,
       database.productsTable,
@@ -58,12 +64,13 @@ export class ApiStack extends cdk.Stack {
       database.serviceAccountKeysTable,
       database.tagsTable,
     ]) {
-      table.grantReadWriteData(vercel.vercelRole);
+      table.grantReadWriteData(cloudflare.role);
+      table.grantReadData(cloudflare.buildUser);
     }
 
-    // Grant Vercel role write access to assets bucket (for profile image uploads)
-    assets.bucket.grantPut(vercel.vercelRole);
-    assets.bucket.grantDelete(vercel.vercelRole);
+    // Grant the Worker write access to assets bucket (for profile image uploads)
+    assets.bucket.grantPut(cloudflare.role);
+    assets.bucket.grantDelete(cloudflare.role);
 
     // Regions of the platform-hosted opendata buckets the data proxy
     // reads/writes for connections backed by Source's own storage. Each region
