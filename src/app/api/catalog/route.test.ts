@@ -17,7 +17,7 @@ it("serves the stats-only catalog with an hour of edge caching", async () => {
   global.fetch = jest.fn().mockResolvedValue(
     new Response(`${JSON.stringify(record)}\n{bad json\n`),
   );
-  const response = await GET();
+  const response = await GET(new Request("http://localhost/api/catalog"));
   expect(global.fetch).toHaveBeenCalledWith(CATALOG_URL, { cache: "no-store" });
   expect(response.headers.get("Cache-Control")).toBe(
     "public, s-maxage=3600, stale-while-revalidate=86400",
@@ -29,7 +29,7 @@ it("serves the stats-only catalog with an hour of edge caching", async () => {
 
 it("does not cache an upstream failure", async () => {
   global.fetch = jest.fn().mockResolvedValue(new Response("", { status: 503 }));
-  const response = await GET();
+  const response = await GET(new Request("http://localhost/api/catalog"));
   expect(response.status).toBe(502);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
 });

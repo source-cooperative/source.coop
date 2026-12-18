@@ -69,8 +69,9 @@ const productRequests = new Map<string, Promise<CatalogEntry | null>>();
 
 /**
  * One product's catalog entry, or null when it has none or the request fails.
- * The promise is cached per product so `use()` gets the same one on every
- * render; a failure is forgotten so the next visit retries.
+ * The promise is cached per product so ProductCatalogSummary's `read()` gets
+ * the same one on every render, as suspending requires; a failure is
+ * forgotten so the next visit retries.
  */
 export function loadProductCatalogEntry(
   accountId: string,

@@ -155,7 +155,15 @@ export const restoreOryCookies = (cookie: string | null): string | null => {
 // edits them (it drops content-encoding and re-appends Set-Cookie), so on
 // Cloudflare it fails with an empty error some of the time. Copying the
 // response gives it headers that can be changed.
-const oryUrl = CONFIG.auth.api.backendUrl;
+const originOf = (url: string | undefined) => {
+  try {
+    return new URL(url ?? "").origin;
+  } catch {
+    return undefined;
+  }
+};
+// Compare origins: a prefix match would also accept a lookalike host or port.
+const oryOrigin = originOf(CONFIG.auth.api.backendUrl);
 const nativeFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const response = await nativeFetch(input, init);
@@ -165,7 +173,7 @@ globalThis.fetch = async (input, init) => {
       : input instanceof URL
         ? input.href
         : input.url;
-  return oryUrl && url.startsWith(oryUrl)
+  return oryOrigin && originOf(url) === oryOrigin
     ? new Response(response.body, response)
     : response;
 };

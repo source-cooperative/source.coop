@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import { CATALOG_URL, parseCatalogLine } from "@/lib/catalog";
+import { edgeCached } from "@/lib/edge-cache";
 
 // One product's stats-only catalog entry, for the product page's object-types
 // card. The page needs a single record, so this reads the upstream file as a
@@ -11,10 +12,14 @@ export const dynamic = "force-dynamic";
 const CACHE = "public, s-maxage=3600, stale-while-revalidate=86400";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ account_id: string; product_id: string }> },
 ) {
   const { account_id, product_id } = await params;
+  return edgeCached(request, () => findEntry(account_id, product_id));
+}
+
+async function findEntry(account_id: string, product_id: string) {
   const response = await fetch(CATALOG_URL, { cache: "no-store" });
   if (!response.ok || !response.body) {
     return NextResponse.json(
