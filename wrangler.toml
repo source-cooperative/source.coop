@@ -25,11 +25,12 @@ binding = "IMAGES"
 [observability]
 enabled = true
 
-# Trial deployment at cf.source.coop, beside the live site.
+# Trial deployment at cf.coolnewgeo.com, beside the live site. A custom domain
+# needs its zone in this Cloudflare account; source.coop's DNS is in Route 53.
 [env.cf]
 name = "source-coop-cf"
 keep_vars = true
-routes = [{ pattern = "cf.source.coop", custom_domain = true }]
+routes = [{ pattern = "cf.coolnewgeo.com", custom_domain = true }]
 images = { binding = "IMAGES" }
 observability = { enabled = true }
 assets = { directory = ".open-next/assets", binding = "ASSETS" }

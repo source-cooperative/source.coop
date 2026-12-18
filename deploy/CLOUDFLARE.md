@@ -10,7 +10,7 @@ builds and deploys everything except production:
 
 | Worker | wrangler env | Built by | Hostname |
 | --- | --- | --- | --- |
-| `source-coop-cf` | `cf` | Workers Builds | cf.source.coop (trial, beside the live site) |
+| `source-coop-cf` | `cf` | Workers Builds | cf.coolnewgeo.com (trial, beside the live site) |
 | `source-coop-staging` | `staging` | Workers Builds, on push to `main` | staging.source.coop |
 | `source-coop-production` | `production` | GitHub Actions, on release (`prod-deploy.yaml`, after CDK) | source.coop |
 | `source-coop-ui` | none (`wrangler.storybook.toml`) | Workers Builds, on push to `main` | ui.source.coop |
@@ -64,7 +64,7 @@ branch pushes, not releases, and can't wait for CDK.
    `AWS_REGION`, `NEXT_PUBLIC_S3_ENDPOINT`, `ASSETS_BUCKET`, ...) go in the
    Worker's **Settings → Variables & Secrets**; `keep_vars` stops deploys from
    removing them.
-6. **Ory.** Add the Worker's hostnames (`https://cf.source.coop`, and previews'
+6. **Ory.** Add the Worker's hostnames (`https://cf.coolnewgeo.com`, and previews'
    `*.workers.dev` hosts you want to log in on) to the project's allowed return
    URLs, CORS origins and the OAuth2 client's redirect URIs
    (`/api/internal/oauth2/callback`), or login won't work there.
@@ -99,7 +99,7 @@ variables `CLOUDFLARE_ACCOUNT_ID`, `AWS_REGION`, `ASSETS_*` and `NEXT_PUBLIC_*`.
 
 ## Previewing
 
-- **cf.source.coop.** Push to the `cf` Worker's production branch. To try this
+- **cf.coolnewgeo.com.** Push to the `cf` Worker's production branch. To try this
   PR, point that branch setting at the PR's branch. Run it against staging data
   (`STAGE=dev`, staging DynamoDB and data proxy) while it is a trial.
 - **Every PR.** With preview builds on, a push to any other branch deploys a
@@ -119,7 +119,7 @@ cache.
 ## Cutover
 
 Connecting the staging Worker and merging takes over staging.source.coop's DNS,
-and the next release takes over source.coop. So: prove `cf.source.coop` first,
+and the next release takes over source.coop. So: prove `cf.coolnewgeo.com` first,
 then connect staging and turn preview builds on there (and off on `cf`), then
 release. Delete the Vercel projects afterwards.
 
@@ -147,7 +147,7 @@ release. Delete the Vercel projects afterwards.
   traffic), each with its own binding in `wrangler.toml` per environment, and a
   D1 database for the tag cache. Follow-up.
 - **Regional cache needs a route.** The Cache API does nothing on `*.workers.dev`,
-  so it only speeds up cf.source.coop and the real hostnames, not preview URLs.
+  so it only speeds up cf.coolnewgeo.com and the real hostnames, not preview URLs.
 - **Bundle size.** The Worker must fit Cloudflare's size limit (10 MiB
   compressed on the paid plan). Check the `cf:build` output when dependencies
   grow.
