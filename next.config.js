@@ -23,7 +23,10 @@ const nextConfig = {
     },
   },
   transpilePackages: ["jose"],
-  serverExternalPackages: ["@duckdb/node-api"],
+  experimental: {
+    // Profile images (5 MB maximum) upload through a server action.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   async headers() {
     // Not content-hashed, and Vercel's default re-validates them on every render.
     const cacheControl = {

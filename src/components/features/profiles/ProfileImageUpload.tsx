@@ -8,7 +8,7 @@ import { ImageIcon, UploadIcon, TrashIcon } from "@radix-ui/react-icons";
 import { Account } from "@/types";
 import { ProfileAvatar } from "./ProfileAvatar";
 import {
-  getProfileImageUploadUrl,
+  uploadProfileImage,
   updateProfileImage,
   deleteProfileImage,
 } from "@/lib/actions/profile-image";
@@ -60,25 +60,10 @@ export function ProfileImageUpload({
     try {
       setUploading(true);
 
-      // Get presigned URL
-      const { url, key } = await getProfileImageUploadUrl({
-        accountId: account.account_id,
-        contentType: file.type,
-        fileSize: file.size,
-      });
-
-      // Upload file to S3
-      const uploadResponse = await fetch(url, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type,
-        },
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error(`Upload failed: ${uploadResponse.statusText}`);
-      }
+      const formData = new FormData();
+      formData.set("accountId", account.account_id);
+      formData.set("file", file);
+      const { key } = await uploadProfileImage(formData);
 
       // Update account with new profile image
       // This also calls revalidatePath to refresh the cache

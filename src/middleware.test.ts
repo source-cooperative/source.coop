@@ -136,3 +136,22 @@ describe("Ory path handoff", () => {
     expect(await handedToOry("/uiuc/data")).toBe(false);
   });
 });
+
+describe("Ory fetch patch", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("copies responses from Ory's origin only, not a lookalike", async () => {
+    const response = new Response("x");
+    globalThis.fetch = jest.fn().mockResolvedValue(response);
+    jest.isolateModules(() => require("./middleware"));
+
+    // jest.setup.ts sets Ory's backend URL to http://localhost:4000.
+    expect(await fetch("http://localhost:4000/sessions/whoami")).not.toBe(
+      response,
+    );
+    expect(await fetch("http://localhost:40001/sessions/whoami")).toBe(response);
+  });
+});
