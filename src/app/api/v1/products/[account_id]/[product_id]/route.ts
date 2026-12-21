@@ -1,6 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { ProductResponseSchema } from "@/types";
-import { withApiSession, toResponse } from "@/lib/api/handler";
+import { cacheForAnonymous, withApiSession, toResponse } from "@/lib/api/handler";
 import { bearer, errors, json, optionalBearer, productParams, registry } from "@/lib/api/openapi";
 import {
   deleteProduct,
@@ -20,7 +20,7 @@ registry.registerPath({
   tags: ["Products"],
   summary: "Get a product",
   description:
-    "Anyone may read a public or unlisted product; a restricted one needs a member's credentials. A deactivated product is not found, except by its owners and maintainers.",
+    "Anyone may read a public or unlisted product; a restricted one needs a member's credentials. A deactivated product is not found, except by its owners and maintainers. Answers to callers without credentials may be up to 60 seconds old.",
   security: optionalBearer,
   request: { params },
   responses: {
@@ -29,8 +29,12 @@ registry.registerPath({
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
-  toResponse(await getProduct(session, params.account_id, params.product_id))
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  cacheForAnonymous(
+    request,
+    toResponse(await getProduct(session, params.account_id, params.product_id)),
+    session
+  )
 );
 
 registry.registerPath({
