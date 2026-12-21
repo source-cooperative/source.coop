@@ -45,7 +45,7 @@ registry.registerPath({
   tags: ["Mirrors"],
   summary: "Add a mirror",
   description:
-    "Mirrors a product to another data connection, at the prefix the connection's template gives it. The data connection must allow the product's visibility. A product's first mirror becomes its primary. You must be an owner or maintainer of the owning account.",
+    "Stores a product's objects on a data connection, at the prefix the connection's template gives it. The data connection must allow the product's visibility. A product can have only one mirror: remove the current one first to use a different connection. You must be an owner or maintainer of the owning account.",
   security: bearer,
   request: {
     params,
