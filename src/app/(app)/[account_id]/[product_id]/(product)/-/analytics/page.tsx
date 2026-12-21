@@ -42,7 +42,7 @@ export async function generateMetadata({
   // Same full gate as the page body — generateMetadata streams
   // independently, and unauthorized must look exactly like nonexistent
   // (no "— Analytics" title on the 404).
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, ["-", "analytics"]);
   const session = await getPageSession();
   if (!isAuthorized(session, product, Actions.PutRepository)) {
     notFound();
@@ -62,7 +62,7 @@ export default async function ProductAnalyticsPage({
   searchParams,
 }: PageProps) {
   const { account_id, product_id } = await params;
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, ["-", "analytics"]);
 
   // Analytics are for the people who run the product (same gate as the Edit
   // button); everyone else gets the same 404 an unknown path would.

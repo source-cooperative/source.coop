@@ -12,7 +12,7 @@ import {
   DeleteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { marshall } from "@aws-sdk/util-dynamodb";
-import { BaseTable } from "./base";
+import { BaseTable, type TransactItem } from "./base";
 
 /**
  * Class for managing data connection operations in DynamoDB
@@ -174,6 +174,23 @@ export class DataConnectionsTable extends BaseTable {
       });
       throw error;
     }
+  }
+
+  /**
+   * Hands a connection to the account `to`, if `from` still owns it. Only the
+   * owner changes: the ID is in the subject customers' roles trust.
+   */
+  ownerItem(data_connection_id: string, from: string, to: string): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { data_connection_id },
+        UpdateExpression: "SET #owner = :to",
+        ConditionExpression: "#owner = :from",
+        ExpressionAttributeNames: { "#owner": "owner" },
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
   }
 
   async delete(dataConnectionId: string): Promise<void> {

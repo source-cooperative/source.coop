@@ -15,7 +15,8 @@ import { readFileSync } from "node:fs";
 // which types into the page itself and would race this test for the keyboard.
 // A story whose field is inside a dialog gets that opened first, and while a
 // dialog is open the field is looked for inside it, since the page behind a
-// modal can't be clicked.
+// modal can't be clicked. A disabled trigger opens nothing, so its story is
+// skipped like one with no field.
 const TEXT_FIELD =
   "input:not([type]), input[type=text], input[type=email], input[type=url]," +
   "input[type=search], input[type=password], input[type=tel], textarea";
@@ -54,7 +55,7 @@ for (const id of ids) {
     const fieldIn = (scope: Page | Locator) =>
       scope.locator(TEXT_FIELD).and(editable).first();
 
-    const trigger = page.locator("button[aria-haspopup=dialog]").first();
+    const trigger = page.locator("button[aria-haspopup=dialog]:enabled").first();
     if (!(await dialog.count()) && !(await fieldIn(page).count()) && (await trigger.count())) {
       await trigger.click();
       // The story is only skipped if the dialog never opens.

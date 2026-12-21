@@ -10,7 +10,7 @@ import {
   type Tag,
   type TagChange,
 } from "@/lib/clients/database";
-import { MAX_TRANSACTION_ITEMS, type TransactItem } from "@/lib/clients/database/base";
+import { transactAll } from "@/lib/clients/database/base";
 import { adminTagsUrl } from "@/lib/urls";
 import { canonTag } from "@/lib/tags/canon";
 import { TAG_CATEGORY_IDS } from "@/lib/tags/categories";
@@ -305,21 +305,6 @@ export async function updateTag(
   });
 }
 
-/**
- * Applies writes in order, in as few transactions as DynamoDB allows, each
- * all or nothing. Answers how many had been written when one was refused, a
- * condition having failed or another write having raced it, or undefined
- * when every one was. Callers order the writes so that whatever repairs the
- * products is recorded before any product changes.
- */
-async function commit(items: TransactItem[]): Promise<number | undefined> {
-  // ponytail: past one transaction the whole isn't atomic, only each batch;
-  // a tag on 100+ products is rare, and a refused batch is reported.
-  for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
-    if (!(await tagsTable.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) return i;
-  }
-}
-
 const RACED = "changed while this was being saved, so nothing was changed. Reload and try again.";
 
 /**
@@ -360,7 +345,7 @@ async function undoDecision(
   });
   // The tag's record goes last, so until every product is restored the
   // decision stands and undoing again finishes the job.
-  const written = await commit([
+  const written = await transactAll(tagsTable, [
     ...writes,
     tagsTable.reopenItem(tag.tag_id, tag.reviewed_at, tag.previous),
   ]);
@@ -471,7 +456,7 @@ export async function deleteTag(
   // The decision goes first, holding what each product gains: it applies only
   // while the tag is in the state read, so two admins can't both act on it,
   // and once any product changes, undoing can repair it.
-  const written = await commit([
+  const written = await transactAll(tagsTable, [
     tagsTable.decideItem(tag_id, decision),
     ...created.map((t) => tagsTable.createItem(t, reviewed_by, tag.category)),
     ...carrying.map((p) =>

@@ -8,6 +8,7 @@ import "../v1/accounts/route";
 import "../v1/accounts/[account_id]/route";
 import "../v1/accounts/[account_id]/keys/route";
 import "../v1/accounts/[account_id]/keys/[key_id]/route";
+import "../v1/accounts/[account_id]/rename/route";
 import "../v1/accounts/[account_id]/service-accounts/route";
 import "../v1/accounts/[account_id]/trusts/route";
 import "../v1/accounts/[account_id]/trusts/exchanges/route";

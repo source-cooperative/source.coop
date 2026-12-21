@@ -5,7 +5,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, QueryCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { marshall } from "@aws-sdk/util-dynamodb";
-import { BaseTable } from "./base";
+import { BaseTable, type TransactItem } from "./base";
 
 /**
  * A stored membership names its product `repository_id`, as the table's
@@ -19,6 +19,9 @@ export const toItem = ({ product_id, ...rest }: Membership) => ({
   // DynamoDB doesn't allow an empty string as an index key.
   ...(product_id ? { repository_id: product_id } : {}),
 });
+
+/** A side of a membership that names an account. */
+type MembershipSide = "membership_account_id" | "account_id";
 
 /**
  * Class for managing membership operations in DynamoDB
@@ -194,6 +197,31 @@ export class MembershipsTable extends BaseTable {
       });
       throw error;
     }
+  }
+
+  /**
+   * Moves sides of a membership from account `from` to `to`: the account it
+   * is of (`membership_account_id`), the member (`account_id`), or both, for
+   * a person who is a member of their own product. Both go in one write,
+   * because a transaction may not touch an item twice.
+   */
+  moveItem(
+    membership_id: string,
+    from: string,
+    to: string,
+    sides: MembershipSide[]
+  ): TransactItem {
+    const names = sides.map((side, i) => [`#side${i}`, side] as const);
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { membership_id },
+        UpdateExpression: `SET ${names.map(([n]) => `${n} = :to`).join(", ")}`,
+        ConditionExpression: names.map(([n]) => `${n} = :from`).join(" AND "),
+        ExpressionAttributeNames: Object.fromEntries(names),
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
   }
 
   async delete(membershipId: string): Promise<void> {

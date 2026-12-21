@@ -96,6 +96,14 @@ describe("createServiceAccount", () => {
     expect(trusts.create).toHaveBeenCalledTimes(1);
   });
 
+  it("refuses an owner that was renamed away", async () => {
+    accounts.fetchById.mockResolvedValue({ ...org, archived: { reason: "renamed", redirect_to: "elsewhere" } } as never);
+    expect(
+      await createServiceAccount(session, "acme", { local_id: "sync", name: "Sync" })
+    ).toMatchObject({ error: "not_found" });
+    expect(accounts.create).not.toHaveBeenCalled();
+  });
+
   it("issues a key asked for with the account, and returns it once", async () => {
     const created = await createServiceAccount(session, "acme", {
       local_id: "sync",

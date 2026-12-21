@@ -4,6 +4,7 @@ import { UserSession } from "@/types";
 import { LOGGER } from "@/lib/logging";
 import { getApiSession } from "./utils";
 import { OperationResult } from "@/lib/operations/result";
+import { renamedTo } from "@/lib/operations/accounts";
 import {
   InputSource,
   isProblemResponse,
@@ -31,6 +32,30 @@ export function toResponse<T>(
     return problemResponse(problem(result.error, result.message, { errors }));
   }
   return NextResponse.json(result.value, { status });
+}
+
+/**
+ * `toResponse`, except that a result which found nothing (not found, or an
+ * empty page) under a renamed account's old ID answers 308 to the same URL
+ * under its new ID. Asking only then costs a request that finds something
+ * nothing. The data proxy follows the redirect, so its old paths keep working.
+ */
+export async function toResponseOrRenamed<T>(
+  request: NextRequest,
+  account_id: string,
+  ...[result, ...rest]: Parameters<typeof toResponse<T>>
+): Promise<Response> {
+  const nothing = result.ok
+    ? (result.value as { items?: unknown[] }).items?.length === 0
+    : result.error === "not_found";
+  const to = nothing && (await renamedTo(account_id));
+  if (!to) return toResponse(result, ...rest);
+  const url = request.nextUrl.clone();
+  // Every route that asks has the account at /api/v1/{collection}/{account_id}.
+  const segments = url.pathname.split("/");
+  segments[4] = to;
+  url.pathname = segments.join("/");
+  return NextResponse.redirect(url, StatusCodes.PERMANENT_REDIRECT);
 }
 
 /**

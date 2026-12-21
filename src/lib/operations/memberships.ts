@@ -139,14 +139,14 @@ export async function inviteMember(
     }
   } else {
     const parent = await accountsTable.fetchById(membership_account_id);
-    if (!parent) return notFound(`Account ${membership_account_id} not found`);
+    if (!parent || parent.archived) return notFound(`Account ${membership_account_id} not found`);
     if (isServiceAccount(parent)) {
       return invalid("Service accounts cannot have members");
     }
   }
 
   const member = await accountsTable.fetchById(account_id);
-  if (!member) return invalid(`Account ${account_id} not found`, "account_id");
+  if (!member || member.archived) return invalid(`Account ${account_id} not found`, "account_id");
   if (member.type === AccountType.ORGANIZATION) {
     return invalid("Organizations cannot be members", "account_id");
   }

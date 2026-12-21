@@ -2,7 +2,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getApiSession } from "./utils";
-import { toResponse, withApiSession } from "./handler";
+import { toResponse, toResponseOrRenamed, withApiSession } from "./handler";
+import { renamedTo } from "@/lib/operations/accounts";
 import { PROBLEM_CONTENT_TYPE } from "./problems";
 import {
   conflict,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/operations/result";
 
 jest.mock("./utils", () => ({ getApiSession: jest.fn() }));
+jest.mock("@/lib/operations/accounts", () => ({ renamedTo: jest.fn() }));
 
 const session = { identity_id: "id" };
 
@@ -152,5 +154,50 @@ describe("withApiSession", () => {
       code: "internal",
       instance: "http://localhost/api/v1/x",
     });
+  });
+});
+
+describe("toResponseOrRenamed", () => {
+  const at = (url: string) => new NextRequest(url);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (renamedTo as jest.Mock).mockResolvedValue("new-id");
+  });
+
+  it("sends what found nothing to the same URL under the new ID, replacing only the account", async () => {
+    const res = await toResponseOrRenamed(
+      at("https://source.coop/api/v1/products/old-id/old-id?limit=5"),
+      "old-id",
+      notFound("Gone")
+    );
+    expect(res.status).toBe(308);
+    expect(res.headers.get("Location")).toBe(
+      "https://source.coop/api/v1/products/new-id/old-id?limit=5"
+    );
+  });
+
+  it("replaces the account even when it shares a name with a fixed segment", async () => {
+    const res = await toResponseOrRenamed(
+      at("https://source.coop/api/v1/accounts/api"),
+      "api",
+      ok({ items: [], next_cursor: null })
+    );
+    expect(res.headers.get("Location")).toBe("https://source.coop/api/v1/accounts/new-id");
+  });
+
+  it.each([
+    [forbidden("No"), 403],
+    [ok({ items: [1], next_cursor: null }), 200],
+    [ok({ account_id: "acme" }), 200],
+  ])("answers %j as it is, without asking about a rename", async (result, status) => {
+    const res = await toResponseOrRenamed(at("https://source.coop/api/v1/accounts/acme"), "acme", result);
+    expect(res.status).toBe(status);
+    expect(renamedTo).not.toHaveBeenCalled();
+  });
+
+  it("answers not found when the account wasn't renamed", async () => {
+    (renamedTo as jest.Mock).mockResolvedValue(undefined);
+    const res = await toResponseOrRenamed(at("https://source.coop/api/v1/accounts/acme"), "acme", notFound("Gone"));
+    expect(res.status).toBe(404);
   });
 });

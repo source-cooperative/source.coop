@@ -6,6 +6,7 @@ import { getPageSession, productsTable } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { getPendingInvitation } from "@/lib/actions/memberships";
 import { Actions } from "@/types/shared";
+import { redirectIfRenamed } from "@/lib/accounts/renamed";
 
 /**
  * Fetch a product and enforce read authorization in one place. Calls
@@ -21,12 +22,15 @@ import { Actions } from "@/types/shared";
 export async function getAuthorizedProduct(
   account_id: string,
   product_id: string,
+  /** The rest of the URL, so a renamed account's old one redirects in full. */
+  rest: string[] = [],
 ) {
   const [session, product] = await Promise.all([
     getPageSession(),
     productsTable.fetchById(account_id, product_id),
   ]);
   if (!product) {
+    await redirectIfRenamed(account_id, [product_id, ...rest]);
     notFound();
   }
   // An invitee isn't a member until they accept, so a restricted product would

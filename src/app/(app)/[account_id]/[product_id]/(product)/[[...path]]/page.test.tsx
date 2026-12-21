@@ -23,6 +23,7 @@ jest.mock("@/components/features/products/object-browser/ObjectPreview", () => {
     ObjectPreviewLoading: jest.fn(),
   };
 });
+jest.mock("@/lib/accounts/renamed", () => ({ redirectIfRenamed: jest.fn() }));
 jest.mock("@/lib", () => ({
   productsTable: {
     fetchById: jest.fn(),

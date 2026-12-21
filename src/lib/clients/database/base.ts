@@ -32,6 +32,24 @@ export type TransactItem = NonNullable<TransactWriteCommandInput["TransactItems"
 /** The most writes DynamoDB takes in one transaction. */
 export const MAX_TRANSACTION_ITEMS = 100;
 
+/**
+ * Applies writes in order, in as few transactions as DynamoDB allows, each
+ * all or nothing. Answers how many had been written when one was refused, a
+ * condition having failed or another write having raced it, or undefined
+ * when every one was.
+ *
+ * ponytail: past one transaction the whole isn't atomic, only each batch;
+ * callers order their writes so that a refused batch can be retried.
+ */
+export async function transactAll(
+  table: Pick<BaseTable, "transact">,
+  items: TransactItem[]
+): Promise<number | undefined> {
+  for (let i = 0; i < items.length; i += MAX_TRANSACTION_ITEMS) {
+    if (!(await table.transact(items.slice(i, i + MAX_TRANSACTION_ITEMS)))) return i;
+  }
+}
+
 // Base class for database operations
 export abstract class BaseTable {
   abstract model: string;

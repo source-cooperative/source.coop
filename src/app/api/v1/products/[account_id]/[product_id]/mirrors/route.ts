@@ -1,5 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import { withApiSession, toResponse } from "@/lib/api/handler";
+import { toResponseOrRenamed, withApiSession, toResponse } from "@/lib/api/handler";
 import {
   bearer,
   errors,
@@ -7,6 +7,7 @@ import {
   optionalBearer,
   productParams,
   registry,
+  renamed,
 } from "@/lib/api/openapi";
 import { pageSchema } from "@/lib/operations/result";
 import {
@@ -32,11 +33,12 @@ registry.registerPath({
   responses: {
     200: json("The mirrors.", pageSchema("MirrorPage", MirrorSchema)),
     ...errors(401, 403, 404),
+    ...renamed,
   },
 });
 
-export const GET = withApiSession<Params>(async ({ session, params }) =>
-  toResponse(await listMirrors(session, params.account_id, params.product_id))
+export const GET = withApiSession<Params>(async ({ request, session, params }) =>
+  toResponseOrRenamed(request, params.account_id, await listMirrors(session, params.account_id, params.product_id))
 );
 
 registry.registerPath({

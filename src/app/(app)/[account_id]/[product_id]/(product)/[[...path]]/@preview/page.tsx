@@ -73,7 +73,7 @@ export default async function ObjectPreviewSlot({ params }: PageProps) {
   // may not read the product), and for a restricted/disabled product with no
   // fresh proxy credentials render nothing while the main slot shows the
   // credentials gate.
-  const product = await getAuthorizedProduct(account_id, product_id);
+  const product = await getAuthorizedProduct(account_id, product_id, path);
   const creds = await readProxyCredentials();
   if (!creds && (product.visibility === "restricted" || product.disabled)) {
     return null;
