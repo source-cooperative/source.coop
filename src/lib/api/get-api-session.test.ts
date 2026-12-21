@@ -11,7 +11,10 @@ jest.mock("@/lib/config", () => ({
     auth: {
       accessToken: "",
       api: { backendUrl: "https://auth.test.source.coop" },
-      oauth2: { issuer: "https://auth.test.source.coop" },
+      oauth2: {
+        issuer: "https://auth.test.source.coop",
+        platformIssuers: ["https://token.actions.githubusercontent.com"],
+      },
     },
   },
 }));
@@ -26,6 +29,11 @@ jest.mock("@/lib/clients/database", () => ({
   isIndividualAccount: jest.fn(),
 }));
 jest.mock("./oidc", () => ({ authenticateWithOidcToken: jest.fn() }));
+jest.mock("./service-credentials", () => ({
+  ...jest.requireActual("./service-credentials"),
+  authenticateWithApiKey: jest.fn(),
+  authenticateWithPlatformToken: jest.fn(),
+}));
 jest.mock("./ory-access-token", () => ({
   ...jest.requireActual("./ory-access-token"),
   authenticateWithOryAccessToken: jest.fn(),
@@ -35,16 +43,29 @@ import { getServerSession } from "@ory/nextjs/app";
 import { getApiSession } from "./utils";
 import { authenticateWithOidcToken } from "./oidc";
 import { authenticateWithOryAccessToken } from "./ory-access-token";
+import {
+  authenticateWithApiKey,
+  authenticateWithPlatformToken,
+} from "./service-credentials";
+import { apiKeyChecksum } from "@/types";
 
 /** An unsigned JWT naming `iss`; routing reads the claim, the verifiers check it. */
 const jwt = (iss: string) =>
   ["e30", Buffer.from(JSON.stringify({ iss })).toString("base64url"), "sig"].join(".");
 
-const request = (authorization?: string, method = "GET") =>
+const request = (authorization?: string, method = "GET", sourceAccount?: string) =>
   new NextRequest("https://test.source.coop/api/v1/products", {
     method,
-    headers: authorization ? { Authorization: authorization } : {},
+    headers: {
+      ...(authorization && { Authorization: authorization }),
+      ...(sourceAccount && { "Source-Account": sourceAccount }),
+    },
   });
+
+/** A key whose checksum holds, as only the API-key verifier should see. */
+const KEY_BODY = "0123456789abcdefghijABCDEFGHIJ";
+const apiKey = `sck_${KEY_BODY}${apiKeyChecksum(KEY_BODY)}`;
+const bot = { account: { account_id: "acme--catalog" } };
 
 const alice = { account: { account_id: "alice" } };
 
@@ -117,4 +138,60 @@ test("an Ory access token still writes", async () => {
   const token = jwt("https://auth.test.source.coop");
 
   expect(await getApiSession(request(`Bearer ${token}`, "POST"))).toBe(alice);
+});
+
+test.each(["GET", "POST", "PATCH", "DELETE"])(
+  "an API key goes to the key verifier, and may write, on %s",
+  async (method) => {
+    (authenticateWithApiKey as jest.Mock).mockResolvedValue(bot);
+    expect(await getApiSession(request(`Bearer ${apiKey}`, method, "acme--catalog"))).toBe(bot);
+    expect(authenticateWithApiKey).toHaveBeenCalledWith(apiKey, "acme--catalog");
+    expect(authenticateWithOidcToken).not.toHaveBeenCalled();
+    expect(authenticateWithOryAccessToken).not.toHaveBeenCalled();
+  },
+);
+
+test("a key-shaped token whose checksum fails is no key, and gets no write", async () => {
+  const mangled = apiKey.slice(0, -1) + (apiKey.endsWith("A") ? "B" : "A");
+  expect(await getApiSession(request(`Bearer ${mangled}`, "POST"))).toBeNull();
+  expect(authenticateWithApiKey).not.toHaveBeenCalled();
+});
+
+test.each(["GET", "POST"])(
+  "a platform token goes to the platform verifier with Source-Account, on %s",
+  async (method) => {
+    (authenticateWithPlatformToken as jest.Mock).mockResolvedValue(bot);
+    const token = jwt("https://token.actions.githubusercontent.com");
+    expect(await getApiSession(request(`Bearer ${token}`, method, "acme--catalog"))).toBe(bot);
+    expect(authenticateWithPlatformToken).toHaveBeenCalledWith(
+      token,
+      "acme--catalog",
+      "https://test.source.coop",
+    );
+    expect(authenticateWithOidcToken).not.toHaveBeenCalled();
+  },
+);
+
+test("a refused service credential falls back to nothing, not the proxy or the cookie", async () => {
+  (authenticateWithPlatformToken as jest.Mock).mockResolvedValue(null);
+  const token = jwt("https://token.actions.githubusercontent.com");
+  expect(await getApiSession(request(`Bearer ${token}`))).toBeNull();
+  expect(authenticateWithOidcToken).not.toHaveBeenCalled();
+  expect(getServerSession).not.toHaveBeenCalled();
+});
+
+test("Source-Account beside a person's token is refused, not ignored", async () => {
+  const token = jwt("https://auth.test.source.coop");
+  await expect(getApiSession(request(`Bearer ${token}`, "GET", "acme--catalog"))).rejects.toThrow(
+    "Source-Account",
+  );
+  expect(authenticateWithOryAccessToken).not.toHaveBeenCalled();
+});
+
+test("Source-Account beside a proxy assertion is refused, not ignored", async () => {
+  const token = jwt("https://data.test.source.coop");
+  await expect(getApiSession(request(`Bearer ${token}`, "GET", "acme--catalog"))).rejects.toThrow(
+    "Source-Account",
+  );
+  expect(authenticateWithOidcToken).not.toHaveBeenCalled();
 });

@@ -8,7 +8,13 @@ import {
 import { CONFIG } from "@/lib/config";
 import { accountsTable, membershipsTable } from "@/lib/clients/database";
 import { isAuthorized } from "@/lib/api/authz";
-import { Account, Actions, isServiceAccount, UserSession } from "@/types";
+import {
+  Account,
+  Actions,
+  isServiceAccount,
+  SessionCredential,
+  UserSession,
+} from "@/types";
 import { LOGGER } from "../logging";
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
@@ -211,7 +217,10 @@ export async function authenticateWithOidcToken(
     });
     return null;
   }
-  return sessionForAccount(account, oryId, "authenticateWithOidcToken");
+  return sessionForAccount(account, oryId, "authenticateWithOidcToken", {
+    kind: "proxy",
+    subject: oryId,
+  });
 }
 
 /**
@@ -223,6 +232,7 @@ export async function sessionForAccount(
   account: Account,
   sub: string,
   operation: string,
+  credential: SessionCredential,
 ): Promise<UserSession | null> {
   if (account.disabled) {
     LOGGER.warn("Token subject resolves to a disabled account", {
@@ -252,5 +262,6 @@ export async function sessionForAccount(
     identity_id,
     account,
     memberships: filteredMemberships,
+    credential,
   };
 }

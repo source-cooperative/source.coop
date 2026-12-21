@@ -28,7 +28,7 @@ registry.registerPath({
   request: { params, query: PageQuerySchema },
   responses: {
     200: json("A page of products.", ProductPageSchema),
-    ...errors(400, 404),
+    ...errors(400, 401, 404),
   },
 });
 

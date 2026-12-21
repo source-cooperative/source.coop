@@ -19,9 +19,8 @@ export const registry = new OpenAPIRegistry();
 const bearerAuth = registry.registerComponent("securitySchemes", "bearerAuth", {
   type: "http",
   scheme: "bearer",
-  bearerFormat: "JWT",
   description:
-    "An access token from `source-coop login` (`source-coop auth token` prints one), or a token the data proxy signs for a service account. Requests that change something must carry one; reads also accept the source.coop session cookie.",
+    "An access token from `source-coop login` (`source-coop auth token` prints one), or a service account's own credential: one of its API keys (`sck_…`), or a token from a platform identity provider it trusts, such as a GitHub Actions OIDC token whose audience is this API's origin, sent with a `Source-Account` header naming the service account. A service account acts with its memberships, whichever it sends. Requests that change something must carry one; reads also accept the source.coop session cookie.",
 });
 
 /** Marks a route as one that takes a bearer token. */
@@ -107,6 +106,7 @@ const ERRORS: Record<number, string> = {
   [StatusCodes.FORBIDDEN]: "The caller may not do this.",
   [StatusCodes.NOT_FOUND]: "Something the request names doesn't exist.",
   [StatusCodes.CONFLICT]: "The resource isn't in a state that allows this.",
+  [StatusCodes.SERVICE_UNAVAILABLE]: "The issuer of the bearer token could not be reached. Retry after `Retry-After` seconds.",
 };
 
 export const accountParams = z.object({
@@ -139,14 +139,23 @@ const challenge = {
   schema: { type: "string" as const },
 };
 
-/** The error responses a route can return, each an RFC 9457 `Problem`; a 401 also states its challenge. */
+const retryAfter = {
+  description: "Seconds to wait before sending the request again.",
+  schema: { type: "integer" as const },
+};
+
+/**
+ * The error responses a route can return, each an RFC 9457 `Problem`; a 401 also states its challenge.
+ * A route that can answer 401 takes a bearer token, so it can also answer 503 when the token's issuer is unreachable.
+ */
 export const errors = (...statuses: (keyof typeof ERRORS)[]) =>
   Object.fromEntries(
-    statuses.map((s) => [
+    (statuses.includes(401) ? [...statuses, 503] : statuses).map((s) => [
       s,
       {
         ...problemJson(ERRORS[s], ProblemSchema),
         ...(s === 401 && { headers: { "WWW-Authenticate": challenge } }),
+        ...(s === 503 && { headers: { "Retry-After": retryAfter } }),
       },
     ])
   );

@@ -57,6 +57,17 @@ export const CONFIG = {
       // CLI login works on every preview. That grants previews nothing: they
       // already run with staging's credentials.
       audience: process.env.API_AUDIENCE || "",
+      // Platform identity providers whose tokens the API takes for a service
+      // account that trusts their subject (ADR-017), comma-separated. Each is
+      // an OIDC issuer: its keys come from its discovery document, so adding a
+      // provider that signs with RS256 is an entry here, not code. Ory's and
+      // the data proxy's issuers are ignored if listed. Unset, GitHub Actions.
+      platformIssuers: (
+        process.env.API_PLATFORM_ISSUERS ?? "https://token.actions.githubusercontent.com"
+      )
+        .split(",")
+        .map((issuer) => issuer.trim())
+        .filter(Boolean),
       clientId: process.env.ORY_OAUTH2_CLIENT_ID || "",
       clientSecret: process.env.ORY_OAUTH2_CLIENT_SECRET || "",
       // Virtual redirect_uri for the headless OAuth2 flow. Hydra validates it

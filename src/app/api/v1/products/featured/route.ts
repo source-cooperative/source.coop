@@ -16,7 +16,7 @@ registry.registerPath({
   security: optionalBearer,
   responses: {
     200: json("The featured products.", z.object({ products: z.array(ProductResponseSchema) })),
-    ...errors(400),
+    ...errors(400, 401),
   },
 });
 
