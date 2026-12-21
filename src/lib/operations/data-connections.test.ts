@@ -82,6 +82,12 @@ beforeEach(() => {
   (productsTable.listProductsByConnectionId as jest.Mock).mockResolvedValue([]);
 });
 
+/** Every connection's row is `row`, but there is no access logs connection. */
+const stored = (row: DataConnection | null) =>
+  (dataConnectionsTable.fetchById as jest.Mock).mockImplementation(async (id) =>
+    id === "access-logs" ? null : row
+  );
+
 /** A Scan of `table`: Limit counts what's read, before the owner filter. */
 const scan =
   (table: DataConnection[]) =>
@@ -194,7 +200,7 @@ describe("listAllDataConnections", () => {
 
 describe("getDataConnection", () => {
   test("strips secrets", async () => {
-    (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(shared);
+    stored(shared);
     const result = await getDataConnection(session, "shared");
     expect(result).toMatchObject({ ok: true, value: { data_connection_id: "shared" } });
     expect(result.ok && result.value.authentication).toBeUndefined();
@@ -215,7 +221,7 @@ test("createDataConnection namespaces an owned id and returns no secret", async 
 
 describe("updateDataConnection", () => {
   beforeEach(() => {
-    (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(acme);
+    stored(acme);
   });
   const written = () =>
     (dataConnectionsTable.update as jest.Mock).mock.calls[0][0] as DataConnection;
@@ -295,7 +301,7 @@ describe("updateDataConnection", () => {
   });
 
   test("is refused to someone who doesn't manage the owner account", async () => {
-    (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(other);
+    stored(other);
     expect(await updateDataConnection(session, "other--own", {})).toMatchObject({
       error: "forbidden",
     });
@@ -305,7 +311,7 @@ describe("updateDataConnection", () => {
 
 describe("deleteDataConnection", () => {
   beforeEach(() => {
-    (dataConnectionsTable.fetchById as jest.Mock).mockResolvedValue(acme);
+    stored(acme);
   });
 
   test("deletes, and returns what it deleted without its secret", async () => {
@@ -322,4 +328,22 @@ describe("deleteDataConnection", () => {
     });
     expect(dataConnectionsTable.delete).not.toHaveBeenCalled();
   });
+});
+
+test("no account's connection may name the access logs bucket", async () => {
+  const logs = connection({ data_connection_id: "access-logs" });
+  (dataConnectionsTable.fetchById as jest.Mock).mockImplementation(async (id) =>
+    id === "access-logs" ? logs : { ...acme, details: { ...acme.details, bucket: "mine" } }
+  );
+  const refused = { ok: false, error: "invalid" };
+  const { data_connection_id: _, ...input } = acme;
+  expect(await createDataConnection(session, input)).toMatchObject(refused);
+  expect(
+    await updateDataConnection(session, "acme--own", {
+      details: acme.details,
+      authentication: acme.authentication,
+    })
+  ).toMatchObject(refused);
+  expect(dataConnectionsTable.create).not.toHaveBeenCalled();
+  expect(dataConnectionsTable.update).not.toHaveBeenCalled();
 });

@@ -37,6 +37,7 @@ import {
   AccountFlags,
   AccountType,
   Actions,
+  ANALYTICS_PRODUCT_ID,
   DataConnection,
   isServiceAccount,
   Membership,
@@ -266,6 +267,11 @@ export function isAuthorized(
     return false;
   }
 
+  const ruled = analyticsProductRule(principal, resource, action);
+  if (ruled !== null) {
+    return ruled;
+  }
+
   // Match on action only, using type assertion with proper type narrowing context
   // This avoids the generic parameter overhead while maintaining exhaustiveness checking
   return (
@@ -363,6 +369,73 @@ export function isAuthorized(
       // exhaustive ensures all Actions enum values are covered
       .exhaustive()
   );
+}
+
+/**
+ * The rule for an analytics product (ADR-024) and its memberships, or null
+ * where the ordinary one applies: to anything else, and to admins. Its access
+ * logs hold readers' personal data, so a role on the account that reads all its
+ * other products (`read_data`, `write_data`) doesn't read this one, whatever
+ * its visibility says, and no member changes it. An action not named here is
+ * refused.
+ */
+function analyticsProductRule(
+  principal: UserSession | null,
+  resource: ResourceForAction<Actions>,
+  action: Actions
+): boolean | null {
+  if (
+    typeof resource === "string" ||
+    !("product_id" in resource) ||
+    resource.product_id !== ANALYTICS_PRODUCT_ID ||
+    isAdmin(principal)
+  ) {
+    return null;
+  }
+  if (principal?.account?.disabled) {
+    return false;
+  }
+  // No product_id, so that only a role on the account itself counts: a
+  // maintainer of the analytics product alone reads it and no more.
+  const managers = [MembershipRole.Owners, MembershipRole.Maintainers];
+  const holds = (roles: MembershipRole[], account_id: string) =>
+    hasRole(principal, roles, account_id);
+
+  switch (action) {
+    case Actions.GetRepository:
+    case Actions.ListRepository:
+    case Actions.ReadRepositoryData: {
+      const product = resource as ProductWithAccount;
+      return (
+        holds(managers, product.account_id) ||
+        (!isProductDisabled(product) &&
+          !!principal?.memberships?.some(
+            (m) =>
+              m.state === MembershipState.Member &&
+              m.membership_account_id === product.account_id &&
+              m.product_id === ANALYTICS_PRODUCT_ID
+          ))
+      );
+    }
+    case Actions.ListRepositoryMemberships:
+      return holds(managers, (resource as Product).account_id);
+    case Actions.InviteMembership:
+    case Actions.UpdateMembershipRole:
+    case Actions.RevokeMembership: {
+      const membership = resource as Membership;
+      return (
+        (action === Actions.RevokeMembership &&
+          principal?.account?.account_id === membership.account_id) ||
+        holds(grantors(membership.role), membership.membership_account_id)
+      );
+    }
+    case Actions.GetMembership:
+    case Actions.AcceptMembership:
+    case Actions.RejectMembership:
+      return null;
+    default:
+      return false;
+  }
 }
 
 function getDataConnection(

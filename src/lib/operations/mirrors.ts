@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import {
+  ANALYTICS_PRODUCT_ID,
   Product,
   ProductMirror,
   ProductMirrorSchema,
   resolveMirrorPrefix,
   UserSession,
 } from "@/types";
-import { canManageAccount } from "@/lib/api/authz";
+import { canManageAccount, isAdmin } from "@/lib/api/authz";
 import { isConditionalCheckFailed } from "@/lib/clients/database/errors";
 import {
   canManageDataConnection,
@@ -121,6 +122,9 @@ async function managedProduct(
   const account = account_id && (await accountsTable.fetchById(account_id));
   if (!account || !canManageAccount(session, account)) {
     return deny(session, NOT_ACCOUNT_MANAGER);
+  }
+  if (product_id === ANALYTICS_PRODUCT_ID && !isAdmin(session)) {
+    return forbidden("The storage of an account's access logs can't be changed");
   }
   const product =
     product_id && (await productsTable.fetchById(account_id, product_id));
