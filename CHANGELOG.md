@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/source-cooperative/source.coop/compare/v1.8.4...v1.9.0) (2026-12-21)
+
+
+### Features
+
+* limit a product to one data connection ([#834](https://github.com/source-cooperative/source.coop/issues/834)) ([27b41b0](https://github.com/source-cooperative/source.coop/commit/27b41b09cc4607dba82e304c5698f485354059ed))
+
+
+### Bug Fixes
+
+* **ui:** show the hamburger-sized skeleton for the menu on mobile ([#809](https://github.com/source-cooperative/source.coop/issues/809)) ([e922f61](https://github.com/source-cooperative/source.coop/commit/e922f61f9d4d838cf0081e59e34b951ed1c4a6fb))
+
 ## [1.8.4](https://github.com/source-cooperative/source.coop/compare/v1.8.3...v1.8.4) (2026-12-15)
 
 
