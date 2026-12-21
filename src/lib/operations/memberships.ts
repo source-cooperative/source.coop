@@ -127,25 +127,28 @@ export async function inviteMember(
     );
   }
 
+  // Three independent reads, started together; the checks below still run in
+  // their original order, so the first failure is the one reported.
+  const [product, parent, member, existing] = await Promise.all([
+    product_id ? productsTable.fetchById(membership_account_id, product_id) : null,
+    product_id ? null : accountsTable.fetchById(membership_account_id),
+    accountsTable.fetchById(account_id),
+    membershipsTable.listByAccount(membership_account_id, product_id),
+  ]);
+
   if (product_id) {
-    const product = await productsTable.fetchById(
-      membership_account_id,
-      product_id
-    );
     if (!product) {
       return notFound(
         `Product ${membership_account_id}/${product_id} not found`
       );
     }
   } else {
-    const parent = await accountsTable.fetchById(membership_account_id);
     if (!parent) return notFound(`Account ${membership_account_id} not found`);
     if (isServiceAccount(parent)) {
       return invalid("Service accounts cannot have members");
     }
   }
 
-  const member = await accountsTable.fetchById(account_id);
   if (!member) return invalid(`Account ${account_id} not found`, "account_id");
   if (member.type === AccountType.ORGANIZATION) {
     return invalid("Organizations cannot be members", "account_id");
@@ -169,10 +172,6 @@ export async function inviteMember(
     state_changed: new Date().toISOString(),
   };
 
-  const existing = await membershipsTable.listByAccount(
-    membership_account_id,
-    product_id
-  );
   if (existing.some((m) => m.account_id === account_id && m.state !== MembershipState.Revoked)) {
     return conflict(
       `${account_id} is already a member or has a pending invitation`
