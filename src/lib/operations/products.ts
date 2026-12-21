@@ -99,6 +99,10 @@ export const UpdateProductSchema = ProductSchema.pick({
 })
   .extend({
     title: ProductSchema.shape.title.trim().min(1, "A title is required"),
+    featured: ProductSchema.shape.featured.int().min(0).openapi({
+      description:
+        "0 for a product that is not featured. A featured product has a higher number, and the highest is listed first. Only an admin may change it.",
+    }),
     tags: TagsSchema.openapi({
       description:
         "Replaces the product's tags. Each tag must be on Source's list of tags. Tags are lowercase with hyphens between words, and `New Zealand` is read as `new-zealand`. A tag the product already has is kept even if the list has dropped it. Omit the field to leave the tags as they are.",
@@ -405,6 +409,10 @@ export async function updateProduct(
   }
   const parsed = UpdateProductSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
+  const { featured } = parsed.data;
+  if (featured !== undefined && featured !== product.featured && !isAdmin(session)) {
+    return deny(session, "Only an admin may feature a product");
+  }
 
   const { tags: requestedTags, suggest_tags: toSuggest = [], ...fields } = parsed.data;
   // Zod keeps a key given as undefined, which would blank the stored value.

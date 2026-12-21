@@ -1,6 +1,6 @@
 import { publicView } from "@/types";
 import { ReactNode } from "react";
-import { Pencil1Icon, PersonIcon, Link1Icon } from "@radix-ui/react-icons";
+import { Pencil1Icon, PersonIcon, Link1Icon, GearIcon } from "@radix-ui/react-icons";
 import {
   SettingsLayout,
   ProductSettingsHeader,
@@ -16,6 +16,7 @@ import {
   editProductDetailsUrl,
   editProductMembershipsUrl,
   editProductDataConnectionsUrl,
+  editProductManageUrl,
 } from "@/lib/urls";
 import { getManageableAccounts } from "@/lib/clients/lookups";
 
@@ -101,6 +102,13 @@ export default async function ProductLayout({
       href: editProductDataConnectionsUrl(account_id, product_id),
       icon: <Link1Icon width="16" height="16" />,
       condition: canEditProduct || isAdmin(session),
+    },
+    {
+      id: "manage",
+      label: "Manage",
+      href: editProductManageUrl(account_id, product_id),
+      icon: <GearIcon width="16" height="16" />,
+      condition: isAdmin(session),
     },
   ];
 

@@ -58,6 +58,7 @@ const product = (overrides: Record<string, unknown> = {}) =>
     description: "A description",
     visibility: "public",
     disabled: false,
+    featured: 0,
     account: { account_id: "alice", disabled: false },
     metadata: {
       primary_mirror: "conn-x",
@@ -481,6 +482,28 @@ describe("updateProduct", () => {
       visibility: "restricted",
     });
     expect(result.ok && result.value.visibility).toBe("restricted");
+  });
+
+  test("lets only an admin feature a product", async () => {
+    (isAdmin as jest.Mock).mockReturnValue(false);
+    expect(await updateProduct(SESSION, "alice", "my-product", { featured: 1 })).toMatchObject({
+      ok: false,
+      error: "forbidden",
+    });
+    expect(productsTable.update).not.toHaveBeenCalled();
+
+    (isAdmin as jest.Mock).mockReturnValue(true);
+    const result = await updateProduct(SESSION, "alice", "my-product", { featured: 1 });
+    expect(result.ok && result.value.featured).toBe(1);
+  });
+
+  test("lets a non-admin send back the product's own featured value", async () => {
+    (isAdmin as jest.Mock).mockReturnValue(false);
+    const result = await updateProduct(SESSION, "alice", "my-product", {
+      featured: product().featured,
+      title: "New",
+    });
+    expect(result.ok).toBe(true);
   });
 
   test("replaces the tags, keeping the rest of the metadata", async () => {

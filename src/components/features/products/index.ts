@@ -1,4 +1,5 @@
 export * from "./DeleteProductModal";
+export * from "./FeatureProduct";
 export * from "./ProductListItem";
 export * from "./ProductSummaryCard";
 export * from "./ProductMetaContent";
