@@ -18,7 +18,7 @@ jest.mock("@/lib/clients/database", () => ({
   productsTable: { fetchById: jest.fn(), update: jest.fn() },
   dataConnectionsTable: { fetchById: jest.fn() },
 }));
-jest.mock("@/lib/api/authz", () => ({ canManageAccount: jest.fn() }));
+jest.mock("@/lib/api/authz", () => ({ canManageAccount: jest.fn(), isAdmin: jest.fn() }));
 jest.mock("@/lib/data-connections", () => ({
   canManageDataConnection: jest.fn(),
   denyDataConnectionFor: jest.fn(),
@@ -360,4 +360,14 @@ describe("removeMirror", () => {
       error: "not_found",
     });
   });
+});
+
+test("an account's owner can't change where its access logs are read from", async () => {
+  (canManageAccount as jest.Mock).mockReturnValue(true);
+  const refused = { ok: false, error: "forbidden" };
+  const id = "access--logs";
+  expect(await addMirror(SESSION, "acct", id, { connection_id: "a" })).toMatchObject(refused);
+  expect(await updateMirror(SESSION, "acct", id, "a", { prefix: "account=other/" })).toMatchObject(refused);
+  expect(await removeMirror(SESSION, "acct", id, "a")).toMatchObject(refused);
+  expect(productsTable.update).not.toHaveBeenCalled();
 });

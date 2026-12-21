@@ -24,6 +24,13 @@ export const MIN_NAME_LENGTH = 3;
 export const MAX_NAME_LENGTH = 100;
 const ID_PART = "[a-z0-9](?:(?!--)[a-z0-9-])*[a-z0-9]";
 export const ID_REGEX = new RegExp(`^${ID_PART}$`);
+/**
+ * The product an account's access logs are read through (ADR-024). No product
+ * someone creates can have this ID, since theirs may not contain `--`.
+ */
+export const ANALYTICS_PRODUCT_ID = "access--logs";
+// Any product's id: one someone chose, or the analytics product's.
+export const PRODUCT_ID_REGEX = new RegExp(`^(?:${ID_PART}|${ANALYTICS_PRODUCT_ID})$`);
 // A service account's id is its owner's id and its own short id, joined by the
 // `--` no person's or organization's id may contain: it is unique per owner
 // rather than across the platform, it never takes a handle a person or an

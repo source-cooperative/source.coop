@@ -17,6 +17,7 @@ import {
   MAX_SERVICE_ACCOUNT_ID_LENGTH,
   ACCOUNT_ID_REGEX,
   ID_REGEX,
+  PRODUCT_ID_REGEX,
 } from "./shared";
 
 extendZodWithOpenApi(z);
@@ -87,7 +88,7 @@ export const MembershipSchema = z
           .min(MIN_ID_LENGTH)
           .max(MAX_ID_LENGTH)
           .toLowerCase()
-          .regex(ID_REGEX, "Invalid product ID format")
+          .regex(PRODUCT_ID_REGEX, "Invalid product ID format")
       )
       .openapi({ example: "product-id" }),
     role: MembershipRoleSchema,

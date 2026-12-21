@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { after } from "next/server";
 import { Actions, Product } from "@/types";
 import {
   accountsTable,
@@ -47,6 +48,7 @@ jest.mock("@/lib/api/authz", () => ({
 jest.mock("@/lib/actions/proxy-credentials", () => ({ getProxyCredentials: jest.fn() }));
 jest.mock("@/lib/clients/storage", () => ({ getStorageClient: jest.fn() }));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
+jest.mock("next/server", () => ({ after: jest.fn() }));
 
 const SESSION = { identity_id: "user-1", account: { account_id: "alice", flags: [] } } as never;
 
@@ -297,6 +299,50 @@ describe("createProduct", () => {
       connection_id: "conn-x",
       prefix: "alice/my-product/",
       is_primary: true,
+    });
+  });
+
+  describe("the account's analytics product", () => {
+    /** What was created after the response, given the stored rows. */
+    const createdAfter = async (connections: string[], existing?: Product) => {
+      (dataConnectionsTable.fetchById as jest.Mock).mockImplementation(async (id) =>
+        connections.includes(id)
+          ? connection({ data_connection_id: id, prefix_template: "account={{repository.account_id}}/" })
+          : null
+      );
+      (productsTable.fetchById as jest.Mock).mockImplementation(async (_, id) =>
+        id === "access--logs" ? existing : undefined
+      );
+      expect((await createProduct(SESSION, input())).ok).toBe(true);
+      expect(productsTable.create).toHaveBeenCalledTimes(1);
+      await (after as jest.Mock).mock.calls[0][0]();
+      return (productsTable.create as jest.Mock).mock.calls.slice(1).map(([p]) => p);
+    };
+
+    test("is created with its first product", async () => {
+      expect(await createdAfter(["conn-x", "access-logs"])).toMatchObject([
+        {
+          account_id: "alice",
+          product_id: "access--logs",
+          visibility: "restricted",
+          metadata: { mirrors: { "access-logs": { prefix: "account=alice/" } } },
+        },
+      ]);
+    });
+
+    test("is not created twice, nor before the connection exists", async () => {
+      expect(
+        await createdAfter(["conn-x", "access-logs"], product({ product_id: "access--logs" }))
+      ).toEqual([]);
+      jest.clearAllMocks();
+      expect(await createdAfter(["conn-x"])).toEqual([]);
+    });
+
+    test("can't be created by a caller", async () => {
+      expect(await createProduct(SESSION, input({ product_id: "access--logs" }))).toMatchObject({
+        error: "invalid",
+      });
+      expect(productsTable.create).not.toHaveBeenCalled();
     });
   });
 

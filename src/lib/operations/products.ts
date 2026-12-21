@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { z } from "zod";
 import {
   Actions,
+  ANALYTICS_PRODUCT_ID,
   DataConnection,
   Product,
   ProductWithAccount,
@@ -14,6 +16,7 @@ import {
   UserSession,
 } from "@/types";
 import { canListOnProfile, isAdmin, isAuthorized, isProductDisabled } from "@/lib/api/authz";
+import { ACCESS_LOGS_CONNECTION_ID, analyticsProduct } from "@/lib/access-logs";
 import { denyDataConnectionFor } from "@/lib/data-connections";
 import { LOGGER } from "@/lib/logging";
 import { getProxyCredentials } from "@/lib/actions/proxy-credentials";
@@ -383,7 +386,31 @@ export async function createProduct(
   };
   await productsTable.create(product);
   revalidate(account_id);
+  after(() =>
+    ensureAnalyticsProduct(account_id).catch((error: unknown) =>
+      LOGGER.error("Could not create the analytics product", {
+        operation: "createProduct",
+        metadata: { account_id },
+        error: error instanceof Error ? error : new Error(String(error)),
+      })
+    )
+  );
   return ok(product);
+}
+
+/**
+ * Creates the account's analytics product (ADR-024), which holds its access
+ * logs, unless it has one. Does nothing until the access logs connection
+ * exists. scripts/create-analytics-products.ts makes any this missed.
+ */
+async function ensureAnalyticsProduct(account_id: string) {
+  const [connection, existing] = await Promise.all([
+    dataConnectionsTable.fetchById(ACCESS_LOGS_CONNECTION_ID),
+    productsTable.fetchById(account_id, ANALYTICS_PRODUCT_ID),
+  ]);
+  if (!connection || existing) return;
+  await productsTable.create(analyticsProduct(account_id, connection));
+  revalidate(account_id);
 }
 
 export async function updateProduct(

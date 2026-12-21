@@ -369,7 +369,10 @@ describe("updateDataConnection", () => {
   } as DataConnection;
 
   test("preserves stored secrets when secret fields are left blank", async () => {
-    mockTable.fetchById.mockResolvedValue(existingAccessKey);
+    // There is no access logs connection.
+    mockTable.fetchById.mockImplementation(async (id: string) =>
+      id === "access-logs" ? null : existingAccessKey
+    );
 
     const result = await updateDataConnection(
       FORM_STATE,
@@ -436,7 +439,10 @@ describe("updateDataConnection", () => {
   });
 
   test("translates a concurrent delete into a clear error", async () => {
-    mockTable.fetchById.mockResolvedValue(existingAccessKey);
+    // There is no access logs connection.
+    mockTable.fetchById.mockImplementation(async (id: string) =>
+      id === "access-logs" ? null : existingAccessKey
+    );
     const conditionalFailure = Object.assign(new Error("conditional"), {
       name: "ConditionalCheckFailedException",
     });

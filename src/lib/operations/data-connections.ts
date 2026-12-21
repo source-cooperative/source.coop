@@ -20,6 +20,7 @@ import {
   canManageDataConnection,
   canUseDataConnectionFor,
 } from "@/lib/data-connections";
+import { ACCESS_LOGS_CONNECTION_ID, accessLogsProblem } from "@/lib/access-logs";
 import { LOGGER } from "@/lib/logging";
 import {
   accountsTable,
@@ -109,6 +110,15 @@ const complete = (c: Record<string, unknown>) =>
     ...c,
     required_flag: c.owner ? undefined : c.required_flag,
   });
+
+/** A refusal to save `c` because of the access logs, or null if there's none. */
+async function refuseAccessLogs(c: DataConnection) {
+  const problem = accessLogsProblem(
+    c,
+    await dataConnectionsTable.fetchById(ACCESS_LOGS_CONNECTION_ID)
+  );
+  return problem ? invalid(problem) : null;
+}
 
 /**
  * Secrets never leave the database, so a client editing a connection can't
@@ -275,6 +285,8 @@ export async function createDataConnection(
   if (!(await canManageDataConnection(session, full.data))) {
     return forbidden("You may not create this data connection");
   }
+  const refused = await refuseAccessLogs(full.data);
+  if (refused) return refused;
 
   try {
     await dataConnectionsTable.create(full.data);
@@ -334,6 +346,8 @@ export async function updateDataConnection(
   );
   const full = complete({ ...existing, ...changes });
   if (!full.success) return fromZodError(full.error);
+  const refused = await refuseAccessLogs(full.data);
+  if (refused) return refused;
 
   try {
     // update() requires the row to still exist, so a concurrent delete isn't
