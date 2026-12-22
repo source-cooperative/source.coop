@@ -2,12 +2,42 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 type Page = "index" | "publish" | "use" | "accounts" | "hood";
 
-function Explainer({ page, slides = false }: { page: Page; slides?: boolean }) {
+type Example = "picker" | "roles";
+
+// Only Storybook supplies a fictional membership. No sign-in or API calls in the frame.
+function preview(frame: HTMLIFrameElement, example: Example) {
+  const guide = frame.contentWindow as (Window & {
+    setViewer: (data: unknown) => void;
+    render: () => void;
+  }) | null;
+  if (!guide || !guide.setViewer) return;
+  const account_id = "alex-demo";
+  const member = { account_id, state: "member" };
+  guide.setViewer({
+    account: { account_id },
+    memberships: [
+      { ...member, membership_account_id: "ftw", role: "read_data" },
+      { ...member, membership_account_id: "ftw", role: "maintainers", product_id: "global-data-2e" },
+      { ...member, membership_account_id: "fika", role: "write_data" },
+      { ...member, membership_account_id: "planet", role: "owners" },
+    ],
+  });
+  guide.render();
+  if (example === "picker" && !frame.dataset.started) {
+    frame.dataset.started = "true";
+    guide.document.getElementById("use")?.click();
+  }
+}
+
+function Explainer({ page, slides = false, example }: { page: Page; slides?: boolean; example?: Example }) {
   return (
     <iframe
       title="Source Cooperative explained"
-      src={`/-/explainer/${page}.html${slides ? "?slides" : ""}`}
-      style={{ display: "block", width: "100%", height: "100dvh", border: 0 }}
+      src={`/-/explainer/${page}.html${slides ? "?slides" : ""}${example === "roles" ? "#roles" : ""}`}
+      onLoad={event => {
+        if (example) preview(event.currentTarget, example);
+      }}
+      style={{ position: "fixed", inset: 0, width: "100%", height: "100dvh", border: 0 }}
     />
   );
 }
@@ -36,3 +66,8 @@ export const UseData: Story = { args: { page: "use" } };
 export const Accounts: Story = { args: { page: "accounts" } };
 /** Follow a request from a tool to storage. */
 export const UnderTheHood: Story = { args: { page: "hood" } };
+
+/** Browse public products with example memberships. Select an organization to see its saved dataset. */
+export const YourData: Story = { args: { page: "index", example: "picker" } };
+/** Compare a Reader's organization role with their Maintainer role on a single product. */
+export const YourRoles: Story = { args: { page: "accounts", example: "roles" } };

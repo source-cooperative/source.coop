@@ -199,16 +199,14 @@ initPicker(() => {
     location.href = home;
     return;
   }
-  history.replaceState(null, "", location.pathname + location.search);
+  const roleTop = $("#roles h2")?.getBoundingClientRect().top;
+  const keepRoles = scenes[active]?.id === "roles" || (roleTop >= 0 && roleTop < innerHeight);
+  history.replaceState(null, "", location.pathname + location.search + (keepRoles ? "#roles" : ""));
   render();
-  go(0, true);
+  if (!keepRoles) go(0, true);
 });
 render();
-getIdentity()
-  .then(() => {
-    if (identity && page.followsIdentity) render();
-  })
-  .catch(() => {});
+if (page.followsIdentity) refreshViewer();
 window.addEventListener("keydown", (e) => {
   if ($("#picker").open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "Escape") {
@@ -229,6 +227,7 @@ window.addEventListener("pagehide", () => {
   stoppedOnHide = true;
 });
 window.addEventListener("pageshow", (e) => {
+  if (e.persisted && page.followsIdentity) refreshViewer();
   if (e.persisted && (stoppedOnHide || initialProduct().product !== product.product)) {
     stoppedOnHide = false;
     product = initialProduct();

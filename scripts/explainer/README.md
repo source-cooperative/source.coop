@@ -3,8 +3,18 @@
 Open [the overview](/public/-/explainer/index.html) at
 `/-/explainer/index.html` on a running site, or use Marketing → Explainer in
 Storybook. The reserved path keeps account and product URLs available.
-Storybook uses saved examples. On the site the picker can look up public
-products, and the accounts page can read the current user's memberships.
+
+Try **Your Data** and **Your Roles** in Storybook without signing in. The
+example user is a Reader at Fields of the World and a Maintainer on one
+product. Choose Fika to see a Writer and Planet to see an Owner. These are
+fictional memberships. The personal account illustrates an empty catalog.
+
+On the site, opening the picker or visiting Accounts & access reads the
+current session. Only active memberships count. Product requests are
+anonymous and only public products appear. Selecting one changes the
+walkthrough for this tab. The organization selector changes only the
+comparison. To check a real session, sign in on the same preview host,
+choose a public product and compare both groups with its memberships.
 
 Run these from the repository root with Node 22, Python 3.11 and curl.
 

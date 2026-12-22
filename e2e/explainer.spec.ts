@@ -65,7 +65,7 @@ test("a product choice carries across pages and only active memberships apply", 
   await expect(page.locator(".role-context")).toContainText("fika/waternet");
   await expect(page.locator("#roles th.role-highlight span")).toHaveText("Writer");
   await page.locator("#use").click();
-  await page.locator(".picks button").first().click();
+  await page.getByRole("button", { name: "RapidAI4EO" }).click();
   await expect(page.locator("#roles th.role-highlight span")).toHaveText("Visitor");
 });
 
@@ -77,4 +77,130 @@ test("hover switches cloud addresses and keyboard focus follows it", async ({ pa
   await expect(address).toHaveAttribute("data-copy", /^gs:\/\//);
   await buttons.nth(2).focus();
   await expect(address).toHaveAttribute("data-copy", /^s3:\/\//);
+});
+
+test("product access never promotes the organization role", async ({ page }) => {
+  const account_id = "alex";
+  const member = { account_id, state: "member", membership_account_id: "ftw" };
+  await page.route("**/api/v1/whoami", route => route.fulfill({ json: {
+    account: { account_id },
+    memberships: [
+      { ...member, role: "read_data" },
+      { ...member, product_id: "global-data-2e", role: "maintainers" },
+      { ...member, membership_account_id: "fika", role: "write_data" },
+      { ...member, membership_account_id: "invited-org", state: "invited", role: "owners" },
+      { ...member, membership_account_id: "other-org", account_id: "other", role: "owners" },
+    ],
+  } }));
+  await page.goto(base + "/accounts.html#roles");
+  const highlighted = (name: string) => page.locator("#roles tr").filter({ hasText: name }).locator("td.role-highlight");
+  await expect(highlighted("Edit product details")).toHaveText("Yes");
+  await expect(highlighted("Create products")).toContainText("No");
+  const org = page.getByRole("combobox", { name: "Organization" });
+  await expect(org.locator("option")).toHaveCount(2);
+  await org.selectOption("fika");
+  await expect(highlighted("Upload or change")).toHaveText("Yes");
+  await expect(highlighted("Edit product details")).toContainText("No");
+  await expect(page.locator("#use")).toContainText("Use your data");
+  await org.selectOption("ftw");
+  await expect(highlighted("Edit product details")).toHaveText("Yes");
+});
+
+test("the picker is opt-in and only lists public products from the chosen account", async ({ page }) => {
+  let signedIn = true;
+  const calls: string[] = [];
+  await page.route("**/api/v1/**", route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.slice("/api/v1/".length);
+    calls.push(path);
+    if (path === "whoami") return route.fulfill(signedIn ? { json: {
+      account: { account_id: "alex" },
+      memberships: [
+        { account_id: "alex", membership_account_id: "fika", role: "write_data", state: "member" },
+        { account_id: "alex", membership_account_id: "ftw", role: "owners", state: "revoked" },
+        { account_id: "alex", membership_account_id: "planet", product_id: "rapidai4eo", role: "owners", state: "member" },
+      ],
+    } } : { status: 401 });
+    const data = { account_id: "alex", product_id: "lake", visibility: "public", title: "Lakes" };
+    if (path === "products/alex/lake") return route.fulfill({ json: data });
+    if (path === "products/alex") return route.fulfill({ json: url.searchParams.has("cursor") ? {
+      items: [data],
+    } : {
+      items: [
+        { ...data, visibility: "unlisted" }, { ...data, visibility: "restricted" },
+        { ...data, disabled: true }, { ...data, account_id: "other" },
+      ],
+      next_cursor: "more",
+    } });
+    return route.fulfill({ json: { items: [] } });
+  });
+  await page.route("https://data.source.coop/**", route => route.fulfill({ body: "<ListBucketResult/>" }));
+  await page.goto(base + "/index.html");
+  await expect(page.locator("#volume-updated")).toBeVisible();
+  expect(calls).toEqual([]);
+  await page.locator("#use").click();
+  const accounts = page.locator(".picker-accounts button");
+  await expect(accounts).toHaveCount(2);
+  expect(calls).toEqual(["whoami"]);
+  await accounts.last().click();
+  await expect(page.locator("#notice")).toContainText("No public datasets");
+  await page.getByText("All options", { exact: false }).click();
+  await accounts.first().click();
+  await expect(page.locator("#more-products")).toBeVisible();
+  await expect(page.locator("#results button")).toHaveCount(1);
+  await page.locator("#more-products").click();
+  await page.locator("#results").getByText("Lakes").click();
+  await expect(page.locator("#use")).toContainText("alex");
+  await expect(page.locator("#overview")).toContainText("Lakes");
+  await page.locator('header nav a[href="accounts.html"]').click();
+  await expect(page.locator("#roles th.role-highlight span")).toHaveText("Owner");
+  await expect(page.locator("#roles tbody")).toHaveCount(1);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("memberships");
+  signedIn = false;
+  await page.locator("#use").click();
+  await expect(page.locator("#roles [data-role]")).toHaveCount(5);
+  await expect(accounts).toHaveCount(0);
+  await expect(page.locator(".picks button")).toHaveCount(3);
+});
+
+test("a product-only role stays with that product", async ({ page }) => {
+  await page.route("**/api/v1/whoami", route => route.fulfill({ json: {
+    account: { account_id: "alex" },
+    memberships: [
+      { account_id: "alex", membership_account_id: "ftw", product_id: "global-data-2e", role: "owners", state: "member" },
+      { account_id: "alex", membership_account_id: "fika", product_id: "other", role: "owners", state: "member" },
+    ],
+  } }));
+  await page.goto(base + "/accounts.html#roles");
+  await expect(page.locator("#roles th.role-highlight span")).toHaveText("Owner");
+  await expect(page.locator("#roles tbody").last().locator(".group th small")).toHaveText("No organization role");
+  await expect(page.locator("#roles select")).toHaveCount(0);
+  await page.locator("#use").click();
+  await page.getByRole("button", { name: "WaterNet" }).click();
+  await expect(page.locator("#roles th.role-highlight span")).toHaveText("Visitor");
+  await expect(page.locator("#roles h2")).toBeInViewport();
+});
+
+test("signed-in stories use sample memberships without a session", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", r => { if (r.url().includes("/api/v1/")) calls.push(r.url()); });
+  for (const story of ["your-roles", "your-data"]) {
+    await page.goto(`/iframe.html?id=marketing-explainer--${story}&viewMode=story`);
+    const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
+    if (story === "your-roles") {
+      await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Maintainer");
+      await guide.locator("#roles select").selectOption("fika");
+      await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Writer");
+      await guide.locator("#roles select").selectOption("planet");
+      await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Owner");
+    } else {
+      await guide.getByRole("button", { name: "Fika", exact: true }).click();
+      await guide.locator("#results button").first().click();
+      await expect(guide.locator("#use")).toContainText("fika");
+      await guide.locator('header nav a[href="accounts.html"]').click();
+      await expect(guide.locator(".role-context")).toContainText("Writer on fika/waternet");
+      await expect(guide.locator("#picker")).not.toBeVisible();
+    }
+  }
+  expect(calls).toEqual([]);
 });

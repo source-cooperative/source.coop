@@ -1003,23 +1003,89 @@ form input {
   flex-wrap: wrap;
   margin-top: 20px;
 }
-.picks button,
-#results button {
-  padding: 10px 12px;
+.picks button {
+  padding: 8px 10px;
   font-size: 13px;
   border: 1px solid var(--line);
   border-radius: 4px;
 }
+.picks button:hover {
+  border-color: var(--ink);
+}
+/* The picker lists accounts first and loads public products on selection. */
+#picker {
+  overscroll-behavior: contain;
+}
+#picker .close {
+  width: 34px;
+  margin-right: -6px;
+}
+#picker #identity {
+  margin: 8px 0 20px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+#picker h3 {
+  font: 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  margin: 20px 0 4px;
+}
+.picker-accounts:empty,
+#notice:empty {
+  display: none;
+}
+.picker-accounts:not(:empty) {
+  margin-bottom: 20px;
+}
+.picker-accounts button,
 #results button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
   width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font: 600 16px var(--sans);
   text-align: left;
   overflow-wrap: anywhere;
 }
-.picks button:hover,
-#results button:hover {
-  border-color: var(--ink);
+.picker-accounts button:last-child,
+#results button:last-child {
+  border-bottom: 1px solid var(--line);
 }
+.picker-accounts button:hover,
+#results button:hover {
+  background: rgb(18 26 27 / 5%);
+}
+.picker-accounts .icon:last-child,
+#results [aria-current]::after {
+  margin-left: auto;
+}
+#results [aria-current]::after {
+  content: "✓";
+}
+#picker .picker-back {
+  margin-top: 22px;
+  font-size: var(--ui);
+}
+#picker .picker-back:hover {
+  text-decoration: underline;
+}
+#picker .picks {
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  #picker {
+    padding: 22px;
+  }
+  #picker form input {
+    font-size: 16px;
+  }
+}
+
 /* Sequential emphasis. No required clicks or scroll locking. */
 @media (prefers-reduced-motion: no-preference) {
   .seen .heading,

@@ -22,6 +22,7 @@ function icon(name) {
     file: "M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6",
     storage: "M3 5a9 3 0 1 0 18 0 9 3 0 1 0-18 0v14a9 3 0 0 0 18 0V5M3 12c0 4 18 4 18 0",
     code: "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18",
+    user: "M5 21a7 7 0 0 1 14 0M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0",
     team: "M5 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M1 21a8 7 0 0 1 16 0M16 5a4 4 0 0 1 0 7m2 3q5 1 5 6",
     screen: "M2 3h20v13H2zM12 16v5m-5 0h10M10 7l4 2.5-4 2.5z",
     copy: "M9 8h12v14H9zM15 5V2H3v14h3",

@@ -147,7 +147,7 @@ function initAccounts(signal) {
   }
 }
 
-// Roles and visibility are direct comparisons, with a fixed column when signed in.
+// Product and organization permissions can highlight different columns.
 function cellMark(value) {
   const r = CONTENT.accounts.roles;
   return value
@@ -155,37 +155,79 @@ function cellMark(value) {
     : `<span class="no" aria-hidden="true">–</span><span class="sr">${r.no}</span>`;
 }
 
-function rolesScene(member) {
+// The selector changes this comparison only. The walkthrough keeps the chosen public product.
+function roleContext(account) {
+  if (!identity) return null;
+  const [publisher, id] = product.product.split("/");
+  const options = [...new Set([publisher, ...identity.organizations])];
+  const rank = (owner, productId) => identity.members.reduce((best, m) =>
+    m.membership_account_id === owner && (m.product_id || undefined) === productId
+      ? Math.max(best, roleIds.indexOf(m.role)) : best, 0);
+  // With the default example and no matching role, start with an actual membership.
+  const relevant = rank(publisher) || rank(publisher, id) || publisher === identity.id;
+  account ??= product.product === ftw && !relevant ? identity.organizations[0] || publisher : publisher;
+  const personal = account === identity.id;
+  const selected = account === publisher;
+  const orgRank = rank(account);
+  const productRank = personal ? 4 : Math.max(orgRank, selected ? rank(account, id) : 0);
+  return { account, personal, selected, options, orgRank, productRank };
+}
+
+function roleSelector(member) {
+  if (!member) return "";
   const r = CONTENT.accounts.roles;
-  const context = member
-    ? `<p class="role-context">${r.signedIn} <b>${esc(identity.id)}</b> · ${r.roles[member.rank].name} (${member.scope})<span class="scope">${ext(esc(product.product), web + product.product)}${product.writable === false ? `<span>${r.readOnly}</span>` : ""}</span></p>`
-    : "";
-  const selected = member?.rank ?? 0;
-  const highlight = (i) => (i === selected ? "role-highlight" : "");
-  const head = r.roles
-    .map(
-      ({ name }, i) =>
-        `<th scope="col" data-col="${i}" class="${highlight(i)}">${member ? `<span>${name}</span>${i === selected ? `<small>${r.you}</small>` : ""}` : `<button type="button" aria-pressed="${i === selected}" data-role="${i}">${name}</button>`}</th>`,
-    )
-    .join("");
-  const cells = (rank) =>
-    r.roles
-      .map(
-        (_, i) =>
-          `<td data-col="${i}" class="${highlight(i)}">${rank == null ? "" : cellMark(i >= rank)}</td>`,
-      )
-      .join("");
-  const groups = r.groups
-    .map(
-      (g) => `<tbody>
-    <tr class="group"><th scope="rowgroup">${g.name}<small>${g.hint}</small></th>${cells()}</tr>
-    ${g.abilities.map(([label, rank]) => `<tr><th scope="row">${label}</th>${cells(rank)}</tr>`).join("")}</tbody>`,
-    )
-    .join("");
+  const name = account => account === identity.id ? r.personal : publisherName(account);
+  const options = member.options.map(account =>
+    `<option value="${esc(account)}"${account === member.account ? " selected" : ""}>${esc(name(account))}</option>`
+  ).join("");
+  const choice = member.options.length > 1
+    ? `<label class="role-select">${icon("team")}<select aria-label="${r.organization}">${options}</select></label>`
+    : `<b>${esc(name(member.account))}</b>`;
+  return `<div class="role-context">${choice}<span role="status">${roleSummary(member)}</span></div>`;
+}
+
+function roleSummary(member) {
+  const r = CONTENT.accounts.roles;
+  const role = r.roles[member.productRank].name;
+  if (!member.selected) return role + " across the organization";
+  const storage = product.writable === false ? " · " + r.readOnly : "";
+  const organization = member.orgRank && member.orgRank !== member.productRank
+    ? r.roles[member.orgRank].name + " in the organization · " : "";
+  return `${organization}${role} on ${esc(product.product)}${storage}`;
+}
+
+function roleTable(member) {
+  const r = CONTENT.accounts.roles;
+  const selected = member?.productRank ?? 0;
+  const highlight = (i, rank) => i === rank ? "role-highlight" : "";
+  const head = r.roles.map(({ name }, i) =>
+    `<th scope="col" data-col="${i}" class="${highlight(i, selected)}">${member
+      ? `<span>${name}</span>${i === selected ? `<small>${r.you}</small>` : ""}`
+      : `<button type="button" aria-pressed="${i === selected}" data-role="${i}">${name}</button>`}</th>`
+  ).join("");
+  const groups = r.groups.map((g, index) => {
+    const organization = index === 1;
+    if (member?.personal && organization) return "";
+    const rank = organization && member ? member.orgRank : selected;
+    const hint = member ? (organization && !rank ? "No organization role" : r.roles[rank].name) : g.hint;
+    const cells = minimum => r.roles.map((_, i) => {
+      const marker = organization && rank !== selected && i === rank ? `<small>${r.you}</small>` : "";
+      const value = minimum == null ? marker : cellMark(i >= minimum);
+      return `<td data-col="${i}" class="${highlight(i, rank)}">${value}</td>`;
+    }).join("");
+    return `<tbody>
+      <tr class="group"><th scope="rowgroup">${g.name}<small>${hint}</small></th>${cells()}</tr>
+      ${g.abilities.map(([label, minimum]) => `<tr><th scope="row">${label}</th>${cells(minimum)}</tr>`).join("")}</tbody>`;
+  }).join("");
+  return `<thead><tr><th scope="col">${r.caption}</th>${head}</tr></thead>${groups}`;
+}
+
+function rolesScene() {
+  const r = CONTENT.accounts.roles;
+  const member = roleContext();
   return `<section class="scene compact" id="roles"><div class="stage">
-    <div class="heading"><h2>${r.title}</h2>${context}</div>
-    <div class="tables"><table class="matrix" aria-label="${r.caption}">
-      <thead><tr><th scope="col">${r.caption}</th>${head}</tr></thead>${groups}</table>
+    <div class="heading"><h2>${r.title}</h2>${roleSelector(member)}</div>
+    <div class="tables"><table class="matrix" aria-label="${r.caption}">${roleTable(member)}</table>
       <p class="note">${r.note}</p>
     </div></div>${accountNext("visibility", r.next)}</section>`;
 }
@@ -224,6 +266,12 @@ function initAccountsPage() {
     dialog.onkeydown = (event) => event.stopPropagation();
   }
   const matrix = $(".matrix");
+  const selector = $(".role-select select");
+  if (selector) selector.onchange = () => {
+    const member = roleContext(selector.value);
+    $(".role-context [role=status]").innerHTML = roleSummary(member);
+    matrix.innerHTML = roleTable(member);
+  };
   const buttons = $$("[data-role]", matrix);
   if (buttons.length) {
     const highlight = (index) => {
@@ -255,7 +303,7 @@ function initAccountsPage() {
 }
 
 definePage("accounts", {
-  render: () => accountsScene() + rolesScene(memberInfo()) + visibilityScene() + serviceScene(),
+  render: () => accountsScene() + rolesScene() + visibilityScene() + serviceScene(),
   init: initAccountsPage,
   rail: CONTENT.accounts.rail,
   followsProduct: true,

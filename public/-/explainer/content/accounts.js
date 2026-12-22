@@ -48,7 +48,8 @@ CONTENT.accounts = {
   },
   roles: {
     title: "Who can do what?",
-    signedIn: "Signed in as",
+    organization: "Organization",
+    personal: "Personal account",
     caption: "Permissions",
     you: "You",
     yes: "Yes",
