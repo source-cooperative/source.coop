@@ -14,8 +14,7 @@ CONTENT.publish = {
   where: {
     title: "Connect your files",
     apply: {
-      note: "Requires publishing access.",
-      label: "Apply here",
+      label: "Apply for publishing access",
       href: "https://forms.gle/4weS1hkRjZhQLoPE9",
     },
     pickerLabel: "File location",
@@ -25,11 +24,8 @@ CONTENT.publish = {
       choice: "From a bucket",
       text: "Your files stay in your bucket.",
       guide: { label: "Bucket setup guide", href: "https://docs.source.coop/bring-your-own-bucket" },
-      extra: {
-        text: "Your own bucket also needs Source’s approval.",
-        label: "hello@source.coop",
-        href: "mailto:hello@source.coop",
-      },
+      // Shown on hover over the application link.
+      approval: "Email hello@source.coop to request bucket approval.",
       demo: {
         label: "Example of a Source data connection",
         title: "Create Data Connection",
@@ -97,10 +93,7 @@ CONTENT.publish = {
       only: (account) => account + " only",
       products: "Public products",
     },
-    notes: [
-      "Several products can share a connection. Each product has one.",
-      "Private buckets work on AWS S3 only. Others must be public.",
-    ],
+    note: "Only AWS S3 buckets can be private.",
     // Connection records from GET source.coop/api/v1/data-connections/{id}; products from
     // GET source.coop/api/v1/products (688 public). `count`: public products whose primary mirror is this
     // connection.

@@ -131,18 +131,20 @@ main a:not(.solid):hover {
 }
 .publish-access {
   font-size: clamp(14px, 1.12vw, 17px);
+  display: grid;
   border-top: 1px solid var(--line);
   padding-top: 0.7em;
 }
-.publish-extra {
-  display: grid;
+.publish-access p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2em;
 }
-.publish-access .mail {
-  font-family: var(--mono);
-  font-size: var(--ui);
+.publish-access span {
+  white-space: nowrap;
 }
-.publish-access .out,
-.publish-access .mail {
+.publish-access .out {
+  display: inline-flex;
   padding-block: 5px;
 }
 #where a.out {

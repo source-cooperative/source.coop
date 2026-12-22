@@ -257,7 +257,9 @@ function serviceScene() {
   return `<section class="scene compact" id="service"><div class="stage">
     <div class="heading"><h2 id="service-title">${s.title}</h2></div>
     <div class="machine">
-      <img src="media/machine.svg" alt="" width="216" height="180" loading="lazy">
+      <ol class="machine-flow">${s.flow
+        .map(({ name, image, size: [w, h] }) => `<li style="--w:${w};--h:${h}"><img src="media/service/${image}.png" alt="" width="${w}" height="${h}" loading="lazy"><b>${name}</b></li>`)
+        .join('<li class="machine-wire" aria-hidden="true"></li>')}</ol>
       <div><table aria-labelledby="service-title"><tbody>
         ${s.rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join("")}
       </tbody></table>${accountGuide(s.guide)}</div>

@@ -128,10 +128,15 @@ CONTENT.accounts = {
   },
   service: {
     title: "Service accounts",
+    // The drawing, left to right. Objects: tools/dither_objects.py.
+    flow: [
+      { name: "Sensor", image: "sensor", size: [55, 108] },
+      { name: "Service account", image: "key", size: [66, 82] },
+      { name: "Source", image: "source", size: [89, 89] },
+    ],
     rows: [
-      ["Used by", "Scripts, scheduled jobs and GitHub Actions"],
       ["Owner", "You or your organization"],
-      ["Access", "Read only or read and write, per product"],
+      ["Access per product", "Read only or read and write"],
       ["Sign-in", "API key or GitHub Actions token"],
     ],
     guide: ["Set up a service account", "automated-access"],

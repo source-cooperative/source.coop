@@ -64,8 +64,6 @@ function uploadPreview(d) {
 function whereScene(w) {
   const state = (id) => `data-for="${id}" aria-hidden="${id !== w.order[0]}"`;
   const previews = { bucket: bucketPreview, local: uploadPreview };
-  const link = ({ label, href }) =>
-    href.startsWith("mailto:") ? `<a class="mail" href="${href}">${label}</a>` : ext(label, href);
   return `<section class="scene" id="where"><div class="stage">
     <div class="heading"><h1>${w.title}</h1></div>
     <div class="publish-layout">
@@ -76,13 +74,15 @@ function whereScene(w) {
         )
         .join("")}</div>
       <div class="publish-choice" aria-live="polite">${w.order
-        .map((id) => `<div ${state(id)}><p>${w[id].text}</p>${link(w[id].guide)}</div>`)
+        .map((id) => `<div ${state(id)}><p>${w[id].text}</p>${ext(w[id].guide.label, w[id].guide.href)}</div>`)
         .join("")}</div>
       <div class="publish-route">${w.order.map((id) => `<figure class="publish-demo" ${state(id)} role="${id === "local" ? "img" : "group"}" aria-label="${w[id].demo.label}">${previews[id](w[id].demo)}</figure>`).join("")}</div>
-      <div class="publish-access"><p>${w.apply.note} ${ext(w.apply.label, w.apply.href)}</p>
-        <div class="publish-extra">${w.order
-          .map((id) => `<p ${state(id)}>${w[id].extra.text} ${link(w[id].extra)}</p>`)
-          .join("")}</div></div>
+      <div class="publish-access">${w.order
+        .map((id) => {
+          const { approval, extra } = w[id];
+          return `<p ${state(id)}><span${approval ? ` title="${approval}"` : ""}>${ext(w.apply.label, w.apply.href)}</span>${extra ? `<span>${extra.text} ${ext(extra.label, extra.href)}</span>` : ""}</p>`;
+        })
+        .join("")}</div>
     </div>
     </div><a class="advance" href="#connection">${icon("down")} ${w.next}</a></section>`;
 }
@@ -114,7 +114,7 @@ function connectionScene(c) {
       <div class="conn-result"></div>
     </div>
     <div class="conn-facts"><dl aria-live="polite"></dl>
-      ${c.notes.map((note, i) => `<p>${note}${i === c.notes.length - 1 ? " " + ext(c.guide.label, c.guide.href) : ""}</p>`).join("")}
+      <p>${c.note} ${ext(c.guide.label, c.guide.href)}</p>
     </div>
     </div><a class="advance" href="#measure">${icon("down")} ${c.next}</a></section>`;
 }
