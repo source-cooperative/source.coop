@@ -1,12 +1,13 @@
 // Everything the Use data page says. pages/use.js only draws it.
 // "source": files in Source's code a part is based on ("repo:path" under github.com/source-cooperative).
-// Every file, size and command below was read or run anonymously on 17 Dec 2026. See ATTRIBUTION.md.
+// Every file, size and command below was read or run anonymously on 17 Dec 2026 (file sizes again on 22 Dec),
+// except the two upload commands, which need an account: README of source-coop-cli. See ATTRIBUTION.md.
 window.CONTENT = window.CONTENT || {};
 CONTENT.use = {
   rail: {
     viewers: "Preview files",
     ways: "Access data",
-    built: "Use Case Examples",
+    built: "Use case examples",
   },
 
   // 1. The file types Source previews, one viewer at a time.
@@ -94,7 +95,7 @@ CONTENT.use = {
         sample: "txt",
         exts: ".txt",
         code: "internal",
-        file: ["planet/disasterdata", "llms.txt", 7123],
+        file: ["planet/disasterdata", "llms.txt", 8626],
         source: ["source.coop:src/components/features/products/object-browser/ObjectPreviewInternal.tsx"],
       },
       {
@@ -102,7 +103,7 @@ CONTENT.use = {
         sample: "stac",
         exts: ".json",
         code: "external",
-        file: ["planet/disasterdata", "catalog.json", 4113],
+        file: ["planet/disasterdata", "catalog.json", 5025],
       },
       {
         name: "JSON",
@@ -193,6 +194,17 @@ CONTENT.use = {
         command: (f) => "source-coop product view " + f.product + " --json",
         source: ["source-coop-cli:src/main.rs"],
       },
+      {
+        name: "Upload",
+        description: "Sign in, then upload a file",
+        generic: true,
+        // The two sign-in lines are in source-coop-cli's README ("Signing in", "Output formats").
+        command: () =>
+          "source-coop auth login\n" +
+          "eval $(source-coop creds --format env)\n" +
+          "aws s3 cp data.parquet s3://ACCOUNT/PRODUCT/ --endpoint-url https://data.source.coop",
+        source: ["source-coop-cli:README.md"],
+      },
     ],
     addresses: {
       label: "File access methods",
@@ -201,76 +213,37 @@ CONTENT.use = {
       viaSource: "Via Source",
       counted: "Counted",
       excluded: "Not counted",
-      cloud: { name: "Direct from cloud", address: "Cloud address" },
+      // bucket: when the provider is not one we know.
+      cloud: { name: (bucket) => "Straight from the " + bucket, bucket: "cloud bucket", address: "Cloud address" },
       source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
       cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
     },
-    next: "Use Case Examples",
+    next: "Use case examples",
   },
 
   // 3. Three case studies on docs.source.coop.
   built: {
-    title: "Use Case Examples",
+    title: "Use case examples",
     // Each case: the product, one of its files, and the case study on docs.source.coop.
+    // Names and previews come from the Overview (content/overview.js, reuse.items, same id).
     items: [
       {
         id: "fika",
-        name: "Fika",
         product: "fika/waternet",
-        format: "PMTiles",
         file: "pmtiles/1020000010.pmtiles",
-        title: "Footbridge planning in Ethiopia",
         caseStudy: "https://docs.source.coop/case-studies/fika",
-        preview: {
-          compare: [
-            "media/previews/base.webp",
-            "media/previews/waternet.webp",
-            "TDX-Hydro",
-            "WaterNet",
-            "Compare TDX-Hydro and WaterNet in Ethiopia",
-            34,
-          ],
-        },
       },
       {
         id: "earth-genome",
-        name: "Earth Genome",
         product: "earthgenome/sentinel2-temporal-mosaics",
-        format: "GeoTIFF",
         file: "18LWR_2023-01-01_2024-01-01/TCI.tif",
-        title: "The Ucayali River, Peru",
         caseStudy: "https://docs.source.coop/case-studies/earth-genome",
-        preview: {
-          compare: [
-            "media/river/2018.webp",
-            "media/river/2023.webp",
-            "2018",
-            "2023",
-            "Compare the 2018 and 2023 satellite mosaics of Peru",
-            50,
-          ],
-        },
       },
       {
         id: "dynamical",
-        name: "dynamical.org",
         product: "dynamical/noaa-hrrr-forecast-48-hour",
-        format: "Zarr",
         file: "v0.1.0.zarr",
-        title: "NOAA’s 48-hour forecast",
         caseStudy: "https://docs.source.coop/case-studies/dynamical",
-        preview: {
-          forecast: {
-            frames: "media/previews/hrrr",
-            alt: "Forecast of air temperature over the contiguous US",
-            scale: ["−15°", "40°C"],
-            label: "Forecast lead time",
-            min: 0,
-            max: 8,
-            value: 2,
-            step: (i) => "+" + i * 6 + " h",
-          },
-        },
       },
     ],
   },

@@ -1,5 +1,5 @@
 // Publish data (publish.html). Words and examples: content/publish.js. Styles: pages/publish.css.
-// Four scenes, the publisher's journey: where the files are → the data connection → share → analytics.
+// Three scenes, the publisher's journey: where the files are → the data connection → analytics.
 // Every choice on the page follows hover or focus (tap on touch); nothing needs a click.
 
 const lockIcon =
@@ -7,47 +7,65 @@ const lockIcon =
 
 function publishPage() {
   const T = CONTENT.publish;
-  return whereScene(T.where) + connectionScene(T.connection) + shareScene(T.share) + measureScene(T.measure);
+  return whereScene(T.where) + connectionScene(T.connection) + measureScene(T.measure);
 }
 
+const cloudLogo = (id) =>
+  `<img class="provider" data-logo="${id}" alt="" src="${PROVIDERS[id].logo}" width="48" height="48" draggable="false">`;
+
 // 1. Connect your files. Both previews share a grid cell so the controls stay still.
+const fieldName = (p) => p.field || PROVIDERS[p.id].bucket;
 function bucketPreview(d) {
-  const start = d.providers.find((p) => p.id === d.cycle[0]);
+  const start = d.providers[0];
   return `<div class="demo-bar"><b>${d.title}</b></div>
     <div class="demo-form">
       <span>${d.provider}</span>
       <div class="provider-cards" role="group" aria-label="${d.provider}">${d.providers
         .map(
           (p) =>
-            `<button type="button" data-provider="${p.id}" aria-pressed="${p.id === start.id}">${provider(p.id)}<span>${p.label}</span></button>`,
+            `<button type="button" data-provider="${p.id}" aria-pressed="${p === start}">${cloudLogo(p.id)}<span>${PROVIDERS[p.id].name}</span></button>`,
         )
         .join("")}</div>
-      <span class="field-name">${start.field}</span><b class="field-value">${start.example}</b>
+      <span class="field-name">${fieldName(start)}</span><b class="field-value">${esc(start.example)}</b>
     </div>`;
 }
 
-function folderPreview(d) {
-  return `<div class="finder-bar">
-      <span class="finder-lights" aria-hidden="true"></span>
-      <svg viewBox="0 0 42 16" aria-hidden="true"><path d="M9 2 3 8l6 6M32 2l6 6-6 6"/></svg>
-      <strong>${d.folder}</strong>
-      <svg viewBox="0 0 42 16" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5zM21 7l3 3 3-3"/></svg>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5.5"/><path d="m11 11 4 4"/></svg>
+// The folder on your computer, and the menu on the product page that uploads it. A drawing: nothing here responds.
+function uploadPreview(d) {
+  const glyphs = {
+    tick: icon("tick"),
+    upload: icon("upload"),
+    eye: '<svg class="icon" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  };
+  const badge = (n) => (n ? `<i class="nth">${n}</i>` : "");
+  let marked = 0;
+  return `<div class="finder" aria-hidden="true"><div class="finder-bar">
+      <span class="finder-lights"></span><strong>${d.folder}</strong>
     </div>
     <div class="finder-files">${d.dates
-      .map((date) => `<div><img src="media/planet/${date}.png" alt="">${date}.tif</div>`)
-      .join("")}</div>
-    <div class="finder-path">${icon("folder")} ${d.directory} <span>›</span> <i></i>${d.folder}</div>`;
+      .map(
+        (date) =>
+          `<div><img src="media/planet/${date}.webp" alt="" width="200" height="200" loading="lazy">${date}.tif</div>`,
+      )
+      .join("")}</div></div>
+    <div class="upload-page" aria-hidden="true">
+      <div class="upload-url">${d.page}</div>
+      <div class="upload-card"><b>${d.card}</b><span class="upload-lock">${badge(1)}${lockIcon}<svg viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></span></div>
+      <div class="upload-menu">${d.menu
+        .map((item) => {
+          const first = item.step && item.step !== marked;
+          if (item.step) marked = item.step;
+          return `<span class="${item.step ? "on" : ""}${item.rule ? " rule" : ""}">${glyphs[item.icon] || '<svg class="icon"></svg>'}${item.label}${first ? badge(item.step) : ""}</span>`;
+        })
+        .join("")}</div>
+    </div>`;
 }
 
 function whereScene(w) {
   const state = (id) => `data-for="${id}" aria-hidden="${id !== w.order[0]}"`;
-  const previews = { bucket: bucketPreview, local: folderPreview };
-  const guideLink = ({ label, short, href }) =>
-    ext(
-      short ? `<span class="long-guide">${label}</span><span class="short-guide">${short}</span>` : label,
-      href,
-    );
+  const previews = { bucket: bucketPreview, local: uploadPreview };
+  const link = ({ label, href }) =>
+    href.startsWith("mailto:") ? `<a class="mail" href="${href}">${label}</a>` : ext(label, href);
   return `<section class="scene" id="where"><div class="stage">
     <div class="heading"><h1>${w.title}</h1></div>
     <div class="publish-layout">
@@ -58,166 +76,105 @@ function whereScene(w) {
         )
         .join("")}</div>
       <div class="publish-choice" aria-live="polite">${w.order
-        .map((id) => `<div ${state(id)}><p>${w[id].text}</p>${guideLink(w[id].guide)}</div>`)
+        .map((id) => `<div ${state(id)}><p>${w[id].text}</p>${link(w[id].guide)}</div>`)
         .join("")}</div>
-      <div class="publish-route">${w.order.map((id) => `<figure class="publish-demo" ${state(id)} aria-label="${w[id].demo.label}">${previews[id](w[id].demo)}</figure>`).join("")}</div>
-      <p class="publish-access">${w.apply.note} ${ext(w.apply.label, w.apply.href)}</p>
+      <div class="publish-route">${w.order.map((id) => `<figure class="publish-demo" ${state(id)} role="${id === "local" ? "img" : "group"}" aria-label="${w[id].demo.label}">${previews[id](w[id].demo)}</figure>`).join("")}</div>
+      <div class="publish-access"><p>${w.apply.note} ${ext(w.apply.label, w.apply.href)}</p>
+        <div class="publish-extra">${w.order
+          .map((id) => `<p ${state(id)}>${w[id].extra.text} ${link(w[id].extra)}</p>`)
+          .join("")}</div></div>
     </div>
     </div><a class="advance" href="#connection">${icon("down")} ${w.next}</a></section>`;
 }
 
-// 2. Data connection. The folder stays in view as its product and visibility appear.
+// 2. Data connection. The files, the product they appear in, then the facts, each drawn in its final place.
+const CONNECTION_STEPS = 3;
 function connectionScene(c) {
-  return `<section class="scene" id="connection" data-step="0">
-    <div class="conn-hold">
-      <div class="conn-heading"><h2>${c.title}</h2>
-        <button type="button" class="conn-more" aria-haspopup="dialog">${c.words.details} <span aria-hidden="true">+</span></button>
-      </div>
-      <div class="conn-diagram">
-        <div class="conn-store">
-          <div class="conn-picker" role="group" aria-label="${c.pickerLabel}">
-            ${c.providers
-              .map(
-                ([id, label, name], i) =>
-                  `<button type="button" data-cloud="${id}" title="${name}" aria-label="${label}" style="--order:${i}">
-                <img alt="" src="media/cloud/${id}.svg" draggable="false">
-              </button>`,
-              )
-              .join("")}
-            <svg class="conn-branches" aria-hidden="true">
-              ${c.providers.map(() => '<path class="live" pathLength="1"/>').join("")}
-            </svg>
-          </div>
-          <label class="conn-folder">${icon("folder")}<code></code>
-            <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
-            <select aria-label="${c.exampleLabel}"></select>
-          </label>
+  return `<section class="scene" id="connection" data-step="0"><div class="stage">
+    <div class="heading"><h2>${c.title}</h2></div>
+    <div class="conn-diagram">
+      <div class="conn-store">
+        <div class="conn-picker" role="group" aria-label="${c.pickerLabel}">
+          ${c.providers
+            .map(
+              (id) =>
+                `<button type="button" data-cloud="${id}">${cloudLogo(id)}<span>${PROVIDERS[id].name}</span></button>`,
+            )
+            .join("")}
+          <svg class="conn-branches" aria-hidden="true">
+            ${c.providers.map(() => '<path class="live" pathLength="1"/>').join("")}
+          </svg>
         </div>
-        <div class="conn-wire" aria-hidden="true">${icon("link")}</div>
-        <div class="conn-result" inert></div>
+        <label class="conn-folder">${icon("folder")}<code></code>
+          <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
+          <select aria-label="${c.exampleLabel}"></select>
+        </label>
       </div>
-      <div class="conn-narrative">
-        <p class="sr" aria-live="polite"></p>
-        <div class="conn-steps" role="group" aria-label="${c.title}">${c.steps
-          .map(
-            (name, i) =>
-              `<button type="button" data-part-index="${i}" aria-label="${name}" title="${name}">${name}</button>`,
-          )
-          .join("")}</div>
-      </div>
-      <a class="advance" href="#share">${icon("down")} ${c.next}</a>
+      <div class="conn-wire" aria-hidden="true">${icon("link")}</div>
+      <div class="conn-result"></div>
     </div>
-    <dialog class="conn-detail" aria-labelledby="conn-detail-title">
-      <button type="button" class="close" aria-label="Close">×</button>
-      <div></div>
-    </dialog>
-  </section>`;
+    <div class="conn-facts"><dl aria-live="polite"></dl>
+      ${c.notes.map((note, i) => `<p>${note}${i === c.notes.length - 1 ? " " + ext(c.guide.label, c.guide.href) : ""}</p>`).join("")}
+    </div>
+    </div><a class="advance" href="#measure">${icon("down")} ${c.next}</a></section>`;
 }
 
-function connectionRecord(c, ex) {
-  const W = c.words;
-  const rows = [
-    [W.provider, ex.providerLabel],
-    ...ex.where,
-    ...(ex.prefix ? [] : [[W.folders, ex.folders.join(", ")]]),
-    [W.readOnly, ex.readOnly ? W.yes : W.no],
-    [W.usedBy, ex.owner ? W.only(ex.owner) : W.anyPublisher],
-    [
-      W.allowed,
-      c.visibilities
-        .filter(([id]) => ex.allowed.includes(id))
-        .map(([, label]) => label)
-        .join(", "),
-    ],
-  ];
-  return `<h2 id="conn-detail-title">${esc(ex.name)}</h2>
-    <code>${esc(ex.id)}</code>
-    <dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-    <h3>${W.products(ex.count)}</h3>
-    ${ex.products.map((p, i) => `<div class="conn-mapping">${ex.prefix ? `<code>${esc(ex.folders[i])}</code>` : ""}${ext(esc(p.product), web + p.product)}</div>`).join("")}
-    <p>${W.multiple}</p>
-    <p>${W.private} ${ext(c.guide.label, c.guide.href)}</p>`;
-}
-
+let connectionView;
 function initConnection(c) {
   const scene = $("#connection");
-  const hold = $(".conn-hold", scene);
   const clouds = $$(".conn-picker button", scene);
   const routes = $$(".conn-branches .live", scene);
   const picker = $(".conn-folder select", scene);
-  const selectedExamples = new Map();
   const result = $(".conn-result", scene);
-  const dialog = $(".conn-detail", scene);
-  const steps = $$(".conn-steps button", scene);
-  const last = steps.length - 1;
+  const facts = $(".conn-facts", scene);
+  const selectedExamples = new Map();
+  const last = CONNECTION_STEPS - 1;
+  const timers = [];
   let example,
-    step = -1;
+    step = 0;
   function showStep(next) {
     step = next;
     scene.dataset.step = step;
-    press(steps, steps[step]);
-    result.inert = step === 0;
-    $(".conn-visibility", scene).inert = step < last;
-    $(".conn-narrative p", scene).textContent = [
-      example.story,
-      c.words.link,
-      example.allowed.length === 1 ? c.words.onlyPublic : c.words.choice,
-    ][step];
+    result.inert = step < 1;
+    facts.inert = step < last;
   }
   function showExample(i) {
     if (!c.examples[i] || example === c.examples[i]) return;
     example = c.examples[i];
-    selectedExamples.set(example.provider, i);
+    const { provider: id, prefix, bucket } = example;
+    selectedExamples.set(id, i);
     press(
       clouds,
-      clouds.find((b) => b.dataset.cloud === example.provider),
+      clouds.find((b) => b.dataset.cloud === id),
     );
-    routes.forEach((route, index) =>
-      route.classList.toggle("active", clouds[index].dataset.cloud === example.provider),
-    );
+    routes.forEach((route, index) => route.classList.toggle("active", clouds[index].dataset.cloud === id));
     const options = c.examples.flatMap((ex, index) =>
-      ex.provider === example.provider
-        ? [new Option(ex.products[0].publisher + " · " + (ex.prefix || ex.bucket), String(index))]
-        : [],
+      ex.provider === id ? [new Option(ex.publisher + " · " + (ex.prefix || ex.bucket), String(index))] : [],
     );
     picker.replaceChildren(...options);
     picker.hidden = options.length < 2;
     picker.value = String(i);
-    const p = example.products[0];
-    $(".conn-folder code", scene).textContent = example.prefix || example.bucket;
+    $(".conn-folder code", scene).textContent = prefix || bucket;
     result.innerHTML = `<div class="product">
-        ${ext(`<span>source.coop/${esc(p.product)}</span>`, web + p.product, "titlebar")}
-        <div class="conn-product">${mark(true)}<div><h3>${esc(p.title)}</h3><span>${esc(p.publisher)}</span></div></div>
-      </div>
-      <div class="conn-visibility">${c.visibilities
-        .map(([id, label]) =>
-          example.allowed.includes(id)
-            ? `<span>${icon("tick")}${label}</span>`
-            : `<span class="unavailable"><span class="sr">${c.words.unavailable}</span>${label}</span>`,
-        )
-        .join("")}</div>`;
-    $(".conn-detail > div", scene).innerHTML = connectionRecord(c, example);
-    showStep(Math.max(step, 0));
+        ${ext(`<span>source.coop/${esc(example.product)}</span>`, web + example.product, "titlebar")}
+        <div class="conn-product">${mark(true)}<div><h3>${esc(example.title)}</h3><span>${esc(example.publisher)}</span></div></div>
+        <div class="conn-state">${tag()}<a href="${c.visibility.href}">${c.visibility.label}</a></div>
+      </div>`;
+    const F = c.facts;
+    $("dl", facts).innerHTML = [
+      [PROVIDERS[id].bucket, bucket],
+      [F.files, example.readOnly ? F.readOnly : F.writable],
+      [F.usedBy, example.owner ? F.only(example.owner) : F.anyPublisher],
+      [F.products, example.count],
+    ]
+      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+      .join("");
   }
   choose(clouds, (button) => {
     const id = button.dataset.cloud;
     showExample(selectedExamples.get(id) ?? c.examples.findIndex((ex) => ex.provider === id));
   });
   picker.onchange = () => showExample(+picker.value);
-  $(".conn-more", scene).onclick = () => dialog.showModal();
-  $(".close", dialog).onclick = () => dialog.close();
-  dialog.onkeydown = (event) => event.stopPropagation();
-  dialog.onclick = (event) => {
-    if (event.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    if (
-      event.clientX < r.left ||
-      event.clientX > r.right ||
-      event.clientY < r.top ||
-      event.clientY > r.bottom
-    )
-      dialog.close();
-  };
   showExample(0);
 
   // Draw in CSS pixels so the bends stay round and the stroke stays even at any width.
@@ -238,99 +195,35 @@ function initConnection(c) {
   });
   layoutRoutes.observe($(".conn-branches", scene));
 
-  // Reveal the marks once. Later selections redraw just the active branch.
+  // The page draws once, in place, when the drawing comes into view. Slides move through the same steps by key.
   const entrance = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return;
-      scene.classList.add("clouds-in");
-      if (!reduce.matches) {
-        $(".conn-branches .active", scene).animate([{ strokeDashoffset: "1" }, { strokeDashoffset: "0" }], {
-          duration: 620,
-          delay: 350,
-          easing: "cubic-bezier(.33,0,.2,1)",
-          fill: "backwards",
-        });
-      }
       entrance.disconnect();
+      for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 450 * i));
     },
-    { threshold: 0.45 },
+    { threshold: 0.5 },
   );
-  entrance.observe($(".conn-picker", scene));
-
-  // The extra scroll distance belongs to the scene. The rest of the page scrolls normally.
-  function distance() {
-    return scene.clientHeight - hold.offsetHeight;
-  }
-  function offset() {
-    return parseFloat(getComputedStyle(hold).top) - scene.getBoundingClientRect().top;
-  }
-  function sync() {
-    if (slides || distance() <= 0) return;
-    const progress = Math.max(0, Math.min(1, offset() / distance()));
-    const next = Math.min(last, Math.floor(progress * steps.length));
-    if (next !== step) showStep(next);
-  }
-  function select(index) {
-    if (slides || distance() <= 0) return showStep(index);
-    const target = index === 0 ? 0 : (index + 0.5) / steps.length;
-    scrollTo({ top: scrollY - offset() + target * distance(), behavior: "instant" });
-    showStep(index);
-  }
-  steps.forEach((b, i) => (b.onclick = () => select(i)));
-  function keys(event) {
-    if (
-      scene.hidden ||
-      $("dialog[open]") ||
-      event.target === picker ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
-      return;
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const index = step + (event.key === "ArrowDown" ? 1 : -1);
-    if (!steps[index]) return;
-    event.preventDefault();
-    select(index);
-  }
-  if (slides) window.addEventListener("keydown", keys);
-  else {
-    window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    sync();
-  }
-  return {
+  showStep(!slides && reduce.matches ? last : 0);
+  if (!slides && !reduce.matches) entrance.observe($(".conn-diagram", scene));
+  connectionView = {
     showExample,
+    step(dir) {
+      if (step + dir < 0 || step + dir > last) return false;
+      showStep(step + dir);
+      return true;
+    },
+    reset: (dir) => showStep(dir < 0 ? last : 0),
     destroy() {
       layoutRoutes.disconnect();
       entrance.disconnect();
-      window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-      window.removeEventListener("keydown", keys);
+      timers.forEach(clearTimeout);
     },
   };
+  return connectionView;
 }
 
-// 3. Share the product page ------------------------------------------------------------------------
-function shareScene(s) {
-  return `<section class="scene compact" id="share"><div class="stage">
-    <div class="heading"><h2 id="share-title">${s.title}</h2>${ext(s.guide.label, s.guide.href)}</div>
-    <div class="tables">
-      <table aria-labelledby="share-title" aria-describedby="share-note">
-        <thead><tr>${s.columns.map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
-        <tbody>${s.rows
-          .map(
-            ([level, listing, audience]) =>
-              `<tr><th scope="row">${level}</th><td>${listing}</td><td>${audience}</td></tr>`,
-          )
-          .join("")}</tbody>
-      </table>
-      <p class="note" id="share-note">${s.note}</p>
-    </div>
-    </div><a class="advance" href="#measure">${icon("down")} ${s.next}</a></section>`;
-}
-
-// 4. Analytics -----------------------------------------------------------------------------
+// 3. Analytics -----------------------------------------------------------------------------
 function statsFor(m, point) {
   return m.card.stats
     .map(
@@ -356,7 +249,7 @@ function measureScene(m) {
         <p class="measure-note">${m.note}</p>
       </div>
       <div class="product measure-win">
-        <div class="titlebar"><span class="usage-title">source.coop/${m.product.product}</span></div>
+        <div class="titlebar"><span class="usage-title">source.coop/${m.product.product}</span><span class="usage-mock" hidden>${f.notice}</span></div>
         <div class="measure-views">
           <div class="inside" data-view="anyone">
             <div class="panel usage">
@@ -365,7 +258,7 @@ function measureScene(m) {
               <div class="usage-chart">
                 <div class="usage-caption"><i></i><span>${m.card.chart(m.days.length)}</span></div>
                 <div class="bars" aria-hidden="true">${m.days.map((d) => `<i style="--h:${Math.max(1.5, (d[1] / max) * 100).toFixed(2)}%"></i>`).join("")}</div>
-                <input class="bars-input" type="range" min="0" max="${m.days.length - 1}" value="${m.days.length - 1}" aria-label="${m.card.chartLabel}">
+                <div class="bars-input" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${m.days.length - 1}" aria-valuenow="${m.days.length - 1}" aria-label="${m.card.chartLabel}"></div>
                 <div class="usage-range"><span>${pubDate(m.days[0][0])}</span><span>${pubDate(m.days.at(-1)[0])}</span></div>
               </div>
             </div>
@@ -374,7 +267,16 @@ function measureScene(m) {
             <div class="panel usage full">
               <div class="panel-title"><span>${lockIcon}${f.tab}</span><span class="windows" role="group" aria-label="Time period">${f.windows.map((w) => `<button data-period="${w}" aria-pressed="${w === f.chosen}">${w}</button>`).join("")}</span></div>
               <div class="full-body">
-                <div class="slots" aria-live="polite">${f.labels.map((label, i) => `<div class="slot"><b>${sample.stats[i]}</b><span>${label}</span></div>`).join("")}</div>
+                ${f.tabs
+                  .map(
+                    ([tab, labels], t) => `<div class="slots"><strong>${tab}</strong>${labels
+                      .map(
+                        (label, i) =>
+                          `<div class="slot"><span>${label}</span><b>${sample.stats[i + (t ? f.tabs[0][1].length : 0)]}</b></div>`,
+                      )
+                      .join("")}</div>`,
+                  )
+                  .join("")}
                 ${f.groups.map(([label, names], g) => `<div class="ranking"><strong>${label}</strong>${names.map((name, i) => `<div><span>${name}</span><i style="--share:${sample.shares[g][i]}%"></i><b>${sample.shares[g][i]}%</b></div>`).join("")}</div>`).join("")}
               </div>
             </div>
@@ -383,7 +285,7 @@ function measureScene(m) {
       </div>
       <p class="measure-read">${m.read}</p>
     </div>
-    </div>${nextPage("use")}</section>`;
+    </div></section>`;
 }
 
 // Behaviour ----------------------------------------------------------------------------------------
@@ -401,11 +303,10 @@ const press = (buttons, chosen) =>
 function initPublish() {
   const T = CONTENT.publish;
 
-  // 1–2. Explicit storage choices carry over. The rotating preview leaves the story still.
+  // 1–2. A chosen storage carries over to the drawing. The rotating preview leaves it still.
   const connection = initConnection(T.connection);
   function followProvider(provider) {
-    const index = T.connection.examples.findIndex((ex) => ex.provider === provider);
-    if (index >= 0) connection.showExample(index);
+    connection.showExample(T.connection.examples.findIndex((ex) => ex.provider === provider));
   }
   const where = $("#where");
   const paths = $$(".path-picker button", where);
@@ -422,30 +323,35 @@ function initPublish() {
 
   const d = T.where.bucket.demo;
   const cards = $$(".provider-cards button", where);
-  let index = 0;
+  let index = 0,
+    timer;
   function showProvider(id) {
-    const p = d.providers.find((x) => x.id === id);
-    press(
-      cards,
-      cards.find((b) => b.dataset.provider === id),
-    );
-    $(".field-name", where).textContent = p.field;
-    $(".field-value", where).textContent = p.example;
+    index = d.providers.findIndex((p) => p.id === id);
+    press(cards, cards[index]);
+    $(".field-name", where).textContent = fieldName(d.providers[index]);
+    $(".field-value", where).textContent = d.providers[index].example;
   }
-  const timer = reduce.matches
-    ? null
-    : setInterval(() => {
-        if (where.hidden || document.hidden || !$('[data-path="bucket"][aria-pressed="true"]', where)) return;
-        index = (index + 1) % d.cycle.length;
-        showProvider(d.cycle[index]);
-      }, 2600);
-  choose(cards, (button) => {
+  // The providers take turns only while the form is on screen, until one is chosen.
+  const rotation = new IntersectionObserver(([entry]) => {
     clearInterval(timer);
+    if (entry.isIntersecting)
+      timer = setInterval(() => {
+        if (document.hidden || !$('[data-path="bucket"][aria-pressed="true"]', where)) return;
+        showProvider(d.providers[(index + 1) % d.providers.length].id);
+      }, 2600);
+  });
+  if (!reduce.matches) rotation.observe($(".provider-cards", where));
+  function stopRotation() {
+    rotation.disconnect();
+    clearInterval(timer);
+  }
+  choose(cards, (button) => {
+    stopRotation();
     showProvider(button.dataset.provider);
     followProvider(button.dataset.provider);
   });
 
-  // 4. Who is looking, and the daily bars.
+  // 3. Who is looking, and the daily bars.
   const M = T.measure;
   const roles = $$(".role-picker button");
   choose(roles, (b) => {
@@ -457,7 +363,8 @@ function initPublish() {
     }
     const manager = b.dataset.role === "manager";
     $(".usage-title").textContent = "source.coop/" + (manager ? M.full.product : M.product.product);
-    $(".measure-read").textContent = manager ? M.full.notice : M.read;
+    $(".usage-mock").hidden = !manager;
+    $(".measure-read").textContent = manager ? "" : M.read;
   });
   const periods = $$(".windows button");
   choose(periods, (b) => {
@@ -495,26 +402,39 @@ function initPublish() {
         pubDate(M.days[i][0]) + ": " + pubCount(M.days[i][1]) + " requests",
       );
   }
-  input.addEventListener("input", () => day(+input.value));
-  input.addEventListener("focus", () => day(+input.value));
+  let at = bars.length - 1; // the day the keyboard is on
+  const show = (i) => {
+    at = Math.max(0, Math.min(bars.length - 1, i));
+    input.setAttribute("aria-valuenow", at);
+    day(at);
+  };
+  input.addEventListener("focus", () => show(at));
+  input.addEventListener("keydown", (e) => {
+    const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: bars.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    show(to);
+  });
   input.addEventListener("blur", () => day(null));
   input.addEventListener("pointermove", (e) => {
     const r = input.getBoundingClientRect();
-    const i = Math.min(
-      bars.length - 1,
-      Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * bars.length)),
-    );
-    input.value = i;
-    day(i);
+    show(Math.floor(((e.clientX - r.left) / r.width) * bars.length));
   });
   input.addEventListener(
     "pointerleave",
     (e) => e.pointerType === "mouse" && document.activeElement !== input && day(null),
   );
   return () => {
-    clearInterval(timer);
+    stopRotation();
     connection.destroy();
   };
 }
 
-definePage("publish", { render: publishPage, init: initPublish, rail: CONTENT.publish.rail });
+definePage("publish", {
+  render: publishPage,
+  init: initPublish,
+  rail: CONTENT.publish.rail,
+  step: (scene, dir) => scene.id === "connection" && connectionView.step(dir),
+  resetSteps: (scene, dir) => scene.id === "connection" && connectionView.reset(dir),
+});

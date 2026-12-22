@@ -65,11 +65,6 @@
   max-height: 40px;
   min-height: 22px;
 }
-@media (min-width: 801px) {
-  .formats button[aria-pressed="true"] {
-    background: linear-gradient(var(--ink), var(--ink)) left bottom / var(--progress, 0%) 1px no-repeat;
-  }
-}
 .window {
   min-width: 0;
   background: var(--ink);
@@ -127,30 +122,28 @@
   font-family: var(--mono);
   white-space: nowrap;
 }
-.meta input {
-  flex: 1;
-  min-width: 60px;
-  max-width: 320px;
-  margin: 0 0 0 auto;
-  accent-color: var(--bone);
-  cursor: ew-resize;
-}
-.meta input + output {
+.meta output {
   margin-left: 0;
-  min-width: 9ch;
+  min-width: 6ch;
   text-align: right;
   color: var(--bone);
 }
 .meta .scroll-hint {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-left: 0;
 }
-@media (max-width: 1140px), (pointer: coarse) {
-  .scroll-hint {
-    display: none;
-  }
+/* While only the still is there, nothing can change yet. */
+.pane:is([data-sample="mesh"], [data-sample="elevation"], [data-sample="weather"]):not(.live) :is(.scroll-hint, output) {
+  visibility: hidden;
+}
+.scroll-hint i {
+  font: 1.35em/1 var(--sans);
 }
 
-/* 3. Use Case Examples: the three case studies. */
+/* 3. Use case examples: the three case studies. */
 body[data-page="use"] .gallery .out {
   font-size: inherit;
   gap: 0.45em;
@@ -230,15 +223,6 @@ body[data-page="use"] .gallery h3 a {
     padding: 10px 16px;
     gap: 8px 14px;
   }
-  .meta input {
-    max-width: none;
-    order: 3;
-    flex-basis: 100%;
-    margin: 0;
-  }
-  .meta input + output {
-    margin-left: auto;
-  }
   .pane .titlebar {
     padding: 13px 16px;
   }
@@ -254,28 +238,51 @@ body[data-page="use"] .gallery h3 a {
 .screen:has(.table-tools) {
   grid-template-rows: auto minmax(0, 1fr);
 }
-.screen :is(canvas, .photo, .backup) {
+/* The page keeps vertical swipes. Horizontal ones come to the viewer. */
+.screen {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.screen:focus-visible,
+.scrollable:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: -4px;
+}
+/* A still and the canvas that replaces it take the same place. */
+.screen > :is(canvas, .photo, .still) {
+  grid-area: 1/1;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  display: block;
   min-height: 0;
 }
-[data-sample="mesh"] canvas,
+[data-sample="mesh"] .screen {
+  background: var(--ink);
+}
+/* The model is sized by the window's height, whatever its width. */
+[data-sample="mesh"] .still {
+  width: auto;
+  max-width: none;
+  justify-self: center;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+[data-sample="paris"] .still {
+  object-fit: cover;
+}
+[data-sample="mesh"].live .screen,
 .pane:has(.zoom-tools) .screen {
   cursor: grab;
-  touch-action: none;
-  user-select: none;
 }
-[data-sample="mesh"] canvas:active,
+[data-sample="elevation"].live .screen {
+  cursor: ew-resize;
+}
+[data-sample="mesh"].live .screen:active,
 .pane:has(.zoom-tools) .screen:active {
   cursor: grabbing;
 }
 .pane:has(.zoom-tools) .screen > * {
   pointer-events: none;
-}
-[data-sample="paris"] .backup {
-  object-fit: cover;
 }
 .meta:has(.zoom-tools) {
   padding-block: 6px;
@@ -359,10 +366,11 @@ body[data-page="use"] .gallery h3 a {
 }
 .scrollable {
   min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: #667575 var(--ink-2);
-  scrollbar-width: thin;
+  /* The wheel scrolls the page. Rows and pages move sideways, by drag or with the arrow keys. */
+  overflow: hidden;
+}
+.missing {
+  padding: 18px 22px;
 }
 .table-tools {
   display: flex;
@@ -436,6 +444,7 @@ body[data-page="use"] .gallery h3 a {
 }
 .records :is(summary, .out) {
   display: flex;
+  width: 100%;
   cursor: pointer;
   justify-content: space-between;
   align-items: center;
@@ -473,25 +482,10 @@ body[data-page="use"] .gallery h3 a {
 .paper img {
   display: block;
   width: min(100%, 680px);
+  height: auto;
   margin: auto;
-}
-.meta input, #built .forecast input {
-  appearance: none;
-  height: 24px;
-  background: linear-gradient(to right, var(--bone) var(--position), #55605f var(--position)) center / 100% 2px no-repeat;
-}
-:is(.meta, #built .forecast) input::-webkit-slider-thumb {
-  appearance: none;
-  width: 3px;
-  height: 14px;
-  background: var(--bone);
-}
-:is(.meta, #built .forecast) input::-moz-range-thumb {
-  width: 3px;
-  height: 14px;
-  border: none;
-  border-radius: 0;
-  background: var(--bone);
+  background: white;
+  border-bottom: 8px solid var(--ink-2);
 }
 .meta > span {
   overflow: hidden;
@@ -501,42 +495,35 @@ body[data-page="use"] .gallery h3 a {
   .meta {
     min-height: 60px;
   }
-  .meta:has(input) {
-    padding-bottom: 18px;
-    row-gap: 14px;
-  }
-  .meta:has(input) .code-link {
+  .meta:has(output, .scroll-hint) .code-link {
     display: none;
   }
-  .meta:has(input) > span {
-    margin: 0;
+  .meta:has(output, .scroll-hint) {
+    flex-wrap: nowrap;
   }
-  .meta:has(input) > span {
-    max-width: calc(100% - 11ch);
+  .meta:has(output, .scroll-hint) > span:first-of-type {
+    margin: 0 auto 0 0;
   }
-  .meta:has(input) > output {
-    margin-left: auto;
-  }
-  .pane[data-sample="weather"] .meta > span {
+  .pane[data-sample="weather"] .meta > span:first-of-type {
     white-space: normal;
   }
-  .meta:has(input) {
-    min-height: 90px;
-  }
+  /* Every column fits, so a sideways swipe can move through the rows. */
   .screen :is(th, td) {
-    padding: 8px 10px;
+    padding: 8px 6px;
+    font-size: clamp(9.5px, 2.75vw, 13px);
   }
   .screen :is(th, td):first-child {
-    position: sticky;
-    left: 0;
-    background: var(--ink-2);
+    padding-left: 14px;
   }
-  .screen th:first-child {
-    background: var(--ink-3);
-    z-index: 2;
+  .screen :is(th, td):last-child {
+    padding-right: 14px;
   }
-  .screen th:not(:first-child) {
-    z-index: 1;
+  .screen th button::after {
+    content: none;
+  }
+  [data-sample="scenes"] :is(th, td) {
+    padding-inline: 4px;
+    font-size: clamp(9px, 2.55vw, 13px);
   }
 }
 /* 2. Two fixed access routes. Only the Source example switches tools. */
@@ -624,7 +611,7 @@ body[data-page="use"] .gallery h3 a {
   gap: 10px;
   font-size: clamp(15px, 1.3vw, 20px);
 }
-.access-matrix h3 img {
+.access-matrix h3 :is(img, .icon) {
   width: 1.3em;
   height: 1.3em;
   object-fit: contain;
@@ -682,9 +669,8 @@ body[data-page="use"] .gallery h3 a {
   font-size: var(--ui);
 }
 .access-route .copyline code {
-  white-space: normal;
+  white-space: pre-line;
   overflow-wrap: anywhere;
-  text-wrap: balance;
   line-height: 1.6;
 }
 #ways .address-link {
@@ -731,7 +717,8 @@ body[data-page="use"] .gallery h3 a {
   .access-matrix thead th { font-size: 11px; }
   .methods {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
     gap: 0 6px;
   }
   .methods button { justify-self: start; }

@@ -33,21 +33,24 @@ test("the active dot follows the section at the viewport midpoint in both direct
   await page.evaluate(() => document.fonts.ready);
   for (const top of [315, -285, 315, 510]) {
     await page.locator("#storage").evaluate((el, y) => scrollBy(0, el.getBoundingClientRect().top - y), top);
-    await expect(page.locator('.rail [aria-current="true"]')).toHaveAttribute("data-go", top === 510 ? "0" : "1");
+    await expect(page.locator('.rail [aria-current="true"]')).toHaveAttribute("data-go", top === 510 ? "1" : "2");
   }
 });
 
 test("slides open by URL and Escape restores the current section", async ({ page }) => {
   await page.goto(base + "/index.html?slides#storage");
-  await expect(page.locator("#storage")).toBeVisible();
-  await expect(page.locator("header")).toBeHidden();
-  await expect(page.locator("footer")).toBeHidden();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#product")).toBeVisible();
+  // The page is drawn at a fixed size inside a stage that scales to the window.
+  const stage = page.frameLocator('iframe[name="source-stage"]');
+  await expect(stage.locator("#storage")).toBeVisible();
+  await expect(stage.locator("header")).toBeHidden();
+  await expect(stage.locator("footer")).toBeHidden();
+  await page.keyboard.press("PageDown");
+  await expect(stage.locator("#product")).toBeVisible();
+  await expect(stage.locator("#storage")).toBeHidden();
   await page.keyboard.press("Escape");
+  await expect(page.locator('iframe[name="source-stage"]')).toHaveCount(0);
   await expect(page.locator("header")).toBeVisible();
-  await expect(page.locator("#present")).toHaveCount(0);
-  await expect(page.locator('.rail [aria-current="true"]')).toHaveAttribute("data-go", "2");
+  await expect(page.locator('.rail [aria-current="true"]')).toHaveAttribute("data-go", "3");
 });
 
 test("a product choice carries across pages and only active memberships apply", async ({ page }) => {

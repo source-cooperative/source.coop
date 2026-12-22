@@ -1,4 +1,8 @@
-// Compare referenced Source files with the last reviewed commits.
+// Compare the Source files that the walkthrough refers to with the last reviewed commits.
+//   node scripts/explainer/check-sources.mjs [--gh] [--accept]
+// Reads every source: [...] list in public/-/explainer/content, and the code links in the
+// Under the hood diagram. --gh signs in with the GitHub CLI, to avoid the limit on anonymous calls.
+// --accept records the current state in sources.lock.json, once the affected pages are right.
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -16,15 +20,22 @@ for (const name of fs.readdirSync(path.join(dir, "content")).sort()) {
 
 // Each source list maps a file to one or more sections of the walkthrough.
 const uses = new Map();
+const repos = ["source.coop", "data.source.coop", "source-coop-cli"];
+function add(file, at) {
+  if (!uses.has(file)) uses.set(file, []);
+  uses.get(file).push(at);
+}
 function walk(node, at) {
   if (!node || typeof node !== "object") return;
+  // Diagram links are [name, text, repo, "path#line"]. A folder ("tree") changes with every commit.
+  if (Array.isArray(node) && repos.includes(node[2]) && typeof node[3] === "string" && node[4] !== "tree")
+    add(node[2] + ":" + node[3].split("#")[0], at + " (" + node[0] + ")");
   const name = node.label || node.title;
   for (const [k, v] of Object.entries(node)) {
     if ((k === "source" || k.endsWith("Source")) && Array.isArray(v)) {
       for (const file of v) {
         if (typeof file !== "string" || !/^[a-z0-9.-]+:.+$/i.test(file)) throw Error("Invalid reference at " + at);
-        if (!uses.has(file)) uses.set(file, []);
-        uses.get(file).push(at + (typeof name === "string" ? " (" + name + ")" : ""));
+        add(file, at + (typeof name === "string" ? " (" + name + ")" : ""));
       }
     } else walk(v, Array.isArray(node) ? at + "[" + k + "]" : at + "." + k);
   }

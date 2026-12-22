@@ -45,7 +45,7 @@
 #volume-period,
 #volume-details,
 #volume-updated {
-  font: normal clamp(11px, 1.22cqw, 15px) / 1.45 var(--mono);
+  font: normal clamp(12px, 1.22cqw, 15px) / 1.45 var(--mono);
   color: var(--soft);
 }
 #volume-period {

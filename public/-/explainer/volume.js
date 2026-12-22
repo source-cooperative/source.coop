@@ -1,5 +1,5 @@
 // Render the opening chart from dated public totals.
-function volumeHero(o, storage) {
+function volumeHero(o, next) {
   return `<section class="scene volume" id="overview">
  <div class="volume-layout">
   <div class="volume-copy">
@@ -9,7 +9,7 @@ function volumeHero(o, storage) {
      <span><strong id="volume-bytes">—</strong>Data served</span>
      <span><strong id="volume-requests">—</strong>Requests</span>
     </button>
-    <div id="volume-period">Last 28 days</div>
+    <div id="volume-period"></div>
     <div id="volume-details" hidden></div>
    </div>
   </div>
@@ -20,7 +20,7 @@ function volumeHero(o, storage) {
   </div>
  </div>
  <div class="volume-foot">
-  <a class="advance" href="#storage">${icon("down")} ${storage.title}</a>
+  <a class="advance" href="#gain">${icon("down")} ${next.title}</a>
   <time id="volume-updated"></time>
  </div>
  </section>`;
@@ -39,14 +39,15 @@ function mountVolume(signal) {
     paint,
     frame,
     start = 0;
+  const last = () => days.length - 1;
   function detail(open) {
     details.hidden = !open;
     stats.setAttribute("aria-expanded", String(open));
   }
   function read(i) {
-    const k = i < 0 ? 27 : i;
+    const k = i < 0 ? last() : i;
     const label = days[k] + (k === 27 ? " so far" : "");
-    $("#volume-period").textContent = i < 0 ? "Last 28 days" : label;
+    $("#volume-period").textContent = i < 0 ? days[0] + " – " + days[last()] + " " + summary.end.slice(0, 4) : label;
     $("#volume-bytes").textContent = vol(i < 0 ? summary.bytes : summary.dailyBytes[i]);
     $("#volume-requests").textContent = count(i < 0 ? summary.requests : summary.dailyRequests[i]);
     chart.setAttribute("aria-valuenow", k + 1);
@@ -98,14 +99,14 @@ function mountVolume(signal) {
   );
   chart.onpointermove = chart.onpointerdown = (e) => {
     const r = chart.getBoundingClientRect();
-    select(pick((e.clientX - r.left) / r.width, 28));
+    select(pick((e.clientX - r.left) / r.width, days.length));
   };
   chart.onpointerleave = (e) => {
     if (e.pointerType === "mouse") select(-1);
   };
   chart.onblur = () => select(-1);
   chart.onfocus = () => {
-    if (chart.matches(":focus-visible") && selected < 0) select(27);
+    if (chart.matches(":focus-visible") && selected < 0) select(last());
   };
   chart.onkeydown = (e) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Escape"].includes(e.key)) return;
@@ -116,7 +117,7 @@ function mountVolume(signal) {
       return;
     }
     const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1;
-    select(e.key === "Home" ? 0 : e.key === "End" ? 27 : VolumeInk.clamp(selected + step, 0, 27));
+    select(e.key === "Home" ? 0 : e.key === "End" ? last() : VolumeInk.clamp(selected + step, 0, last()));
   };
   stats.onpointerenter = (e) => {
     if (e.pointerType === "mouse") detail(true);
@@ -139,16 +140,23 @@ function mountVolume(signal) {
   );
   function update(z, state) {
     const previous = summary;
+    // Collected just after midnight UTC, the new day has nothing to draw yet. Totals are unaffected.
+    if (!z.dailyBytes.at(-1))
+      z = {
+        ...z,
+        end: new Date(Date.parse(z.start) + 86400000 * (z.dailyBytes.length - 2)).toISOString().slice(0, 10),
+        dailyBytes: z.dailyBytes.slice(0, -1),
+        dailyRequests: z.dailyRequests.slice(0, -1),
+      };
     summary = z;
+    chart.setAttribute("aria-valuemax", z.dailyBytes.length);
     days = z.dailyBytes.map((_, i) => shortDay(Date.parse(z.start) + 86400000 * i));
     $(".volume-axis span:first-child").textContent = days[0];
-    $(".volume-axis span:last-child").textContent = days[27];
+    $(".volume-axis span:last-child").textContent = days[last()];
     time.dateTime = z.checked;
     time.textContent =
-      "Updated " +
-      paris(z.checked) +
-      (state === "ready" ? "" : state === "updating" ? " · Updating…" : " · Last available");
-    details.textContent = days[0] + " – " + days[27] + " UTC · " + z.products + " public products · Final day partial";
+      (state === "ready" ? "Updated " : "As of ") + paris(z.checked) + (state === "updating" ? " · Updating…" : "");
+    details.textContent = days[0] + " – " + days[last()] + " UTC · " + z.products + " public products" + (days.length === 28 ? " · Final day partial" : "");
     read(selected);
     if (!previous) size();
     else if (previous.checked !== z.checked) {
@@ -156,6 +164,8 @@ function mountVolume(signal) {
       size();
     }
   }
+  // The saved figure first. load.js then reports a newer one, or that this is the latest it has.
   const { platform } = live;
-  update(platform, platform.end === new Date().toISOString().slice(0, 10) ? "ready" : "cached");
+  update(platform, paris(platform.checked) === paris(Date.now()) ? "ready" : "cached");
+  window.addEventListener("platformusage", ({ detail }) => update(detail.platform, detail.state), { signal });
 }

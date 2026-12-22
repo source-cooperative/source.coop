@@ -1,20 +1,24 @@
 @font-face {
   font-family: Mono;
   src: url(assets/fonts/ibm-plex-mono-latin-400-normal.woff2);
+  font-display: swap;
 }
 @font-face {
   font-family: Mono;
   font-weight: 700;
   src: url(assets/fonts/ibm-plex-mono-latin-700-normal.woff2);
+  font-display: swap;
 }
 @font-face {
   font-family: Plex;
   src: url(assets/fonts/ibm-plex-sans-latin-400-normal.woff2);
+  font-display: swap;
 }
 @font-face {
   font-family: Plex;
   font-weight: 600;
   src: url(assets/fonts/ibm-plex-sans-latin-600-normal.woff2);
+  font-display: swap;
 }
 :root {
   --ink: #121a1b;
@@ -25,8 +29,9 @@
   --ink-3: #243031;
   --light: rgba(239, 235, 234, 0.14);
   --line: rgba(18, 26, 27, 0.14);
-  --soft: rgba(18, 26, 27, 0.6);
-  --mute-on-dark: rgba(239, 235, 234, 0.6);
+  /* Muted text: at least 5.6:1 on its background. */
+  --soft: rgba(18, 26, 27, 0.68);
+  --mute-on-dark: rgba(239, 235, 234, 0.68);
   --page: 1232px;
   --gutter: max(6vw, (100vw - var(--page)) / 2);
   --sans: Plex, sans-serif;
@@ -64,11 +69,20 @@ input {
   color: inherit;
   font: inherit;
 }
-button,
-input[type="range"] {
+button {
   cursor: pointer;
 }
+/* Links in text are underlined, with a heavier line on hover. Links that are a whole row, card,
+   button or menu item show it another way. */
 a {
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+a:is(.solid, .home-link, .titlebar, .file, .branch, .sample-intro, .path-item, .guide),
+nav a,
+.closing a,
+.topics a,
+.foot-source > a {
   text-decoration: none;
 }
 button {
@@ -81,12 +95,9 @@ button:disabled {
   cursor: default;
 }
 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
 }
-a:focus-visible,
-button:focus-visible,
-.compare:focus-within {
+:is(a, button, input, summary, [tabindex="0"], .compare):focus-visible {
   outline: 2px dashed currentColor;
   outline-offset: 4px;
 }
@@ -214,8 +225,10 @@ nav a:hover {
   min-height: 38px;
   min-width: 32px;
 }
+/* Optional, so quieter than the pages next to it. */
 #use {
-  border: 1px solid;
+  color: var(--soft);
+  border: 1px solid var(--line);
   padding: 7px 13px;
   border-radius: 4px;
   max-width: 16vw;
@@ -226,7 +239,10 @@ nav a:hover {
 #use span {
   padding-left: 6px;
 }
-#use:hover,
+#use:hover {
+  color: var(--ink);
+  border-color: currentColor;
+}
 .solid {
   background: var(--ink);
   color: var(--bone);
@@ -294,7 +310,6 @@ button.solid {
 }
 .solid:hover {
   background: var(--ink-3);
-  text-decoration: none;
 }
 .deep .icon,
 .advance .icon {
@@ -335,35 +350,120 @@ button.solid {
 .rail [data-go]:hover:before {
   box-shadow: 0 0 0 1px currentColor;
 }
+/* The two next steps that close every page (app.js). */
+.closing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 24px);
+  padding: clamp(32px, 6svh, 64px) var(--gutter);
+}
+main > .scene:last-child {
+  border-bottom: 0;
+}
+.closing a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: clamp(76px, 12svh, 116px);
+  padding: 0 clamp(18px, 2.2vw, 34px);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  font: 700 clamp(16px, 1.65vw, 25px) / 1.25 var(--mono);
+  letter-spacing: -0.03em;
+}
+.closing-main,
+.closing a:hover {
+  background: var(--ink);
+  color: var(--bone);
+}
+.closing-main:hover {
+  background: var(--ink-3);
+}
+.closing .icon {
+  transition: transform 0.22s var(--ease);
+}
+.closing a:hover .icon {
+  transform: translateX(4px);
+}
+.closing a[target]:hover .icon {
+  transform: translate(3px, -3px);
+}
+@media (max-width: 600px) {
+  .closing {
+    grid-template-columns: 1fr;
+    padding: 28px 5vw 40px;
+  }
+  .closing a {
+    min-height: 68px;
+  }
+}
+/* ?slides. The page on the stage is always 1280 × 720 (app.js, "Slides"). */
 :root:has(> body.slides) {
   --head: 0px;
 }
-.slides > header,
-.slides > footer {
+.slides > :is(header, footer, .closing, .rail, .skip),
+.slides .scene :is(.advance, .deep) {
   display: none;
 }
+body.slides:not(.presenting) {
+  overflow: hidden;
+}
+/* The bottom of every slide stays clear for the controls. */
 .slides .scene {
   border-bottom: 0;
-  padding-bottom: 54px;
+  padding-bottom: 56px;
+  transform-origin: top;
 }
-.slides .rail {
-  flex-direction: row;
-  gap: 4px;
-  bottom: 10px;
-  top: auto;
-  transform: none;
+.presenting .stage-box {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+#slide-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 0;
+  background: var(--bone);
+}
+.slide-controls {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 14px 4px;
+  pointer-events: none;
   font: 12px / 1 var(--mono);
+  color: var(--soft);
 }
-.slides #position {
-  opacity: 0.75;
+.slide-controls > * {
+  pointer-events: auto;
 }
-.slides .rail button {
-  font-size: 17px;
+.slide-controls :is(button, .exit):hover {
+  color: var(--ink);
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 801px) {
-  .slides .rail:not(:hover, :focus-within) button {
-    opacity: 0;
-  }
+.slide-controls .exit {
+  margin-right: auto;
+  padding: 8px 0;
+}
+.slide-controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+}
+.slide-controls button:first-of-type .icon {
+  transform: scaleX(-1);
+}
+.slide-controls .at-end {
+  opacity: 0.35;
+}
+.slide-controls [role="status"] {
+  min-width: 5ch;
+  text-align: center;
 }
 footer {
   padding: 0 var(--gutter);
@@ -421,8 +521,6 @@ footer .icon {
 }
 footer a:hover {
   color: var(--bone);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 @media (max-width: 940px) {
   .foot-bar {
@@ -637,8 +735,7 @@ figcaption {
   width: 54px;
   height: 54px;
 }
-.compare img,
-.compare input {
+.compare img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -651,45 +748,34 @@ figcaption {
 .compare.fields .reveal {
   filter: drop-shadow(0 1px 1px #121a1ba6);
 }
-.compare input {
-  appearance: none;
-  opacity: 0;
+/* views.js initCompare(): the split follows the pointer. */
+.compare,
+.forecast {
   cursor: ew-resize;
-  touch-action: pan-y;
-  margin: 0;
+  user-select: none;
 }
-.compare input::-webkit-slider-thumb {
-  appearance: none;
-  width: 1px;
-  height: 100%;
-}
-.compare input::-moz-range-thumb {
-  width: 1px;
-  height: 100%;
-}
-.handle,
-.handle i {
+.split {
   position: absolute;
-  background: var(--bone);
-  box-shadow: 0 0 5px #121a1b59;
-}
-.handle {
   left: var(--pct);
   top: 0;
   bottom: 0;
   width: 2px;
+  margin-left: -1px;
+  background: var(--bone);
+  pointer-events: none;
 }
-.handle i {
-  display: grid;
-  place-items: center;
-  white-space: pre;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font: 700 17px var(--mono);
-  color: var(--ink);
+.frames {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+}
+.frames i {
+  flex: 1;
+  height: 6px;
+  background: rgba(239, 235, 234, 0.3);
+}
+.frames .on {
+  background: var(--bone);
 }
 .key {
   position: absolute;
@@ -821,13 +907,6 @@ output {
   flex: 1;
   background: linear-gradient(90deg, #484680, #3b76ae 27%, #67b9ce 45%, #ede6bd 64%, #ea9b56 82%, #ad4036);
 }
-.forecast input {
-  flex: 1;
-  min-width: 0;
-  cursor: ew-resize;
-  margin: 0;
-  accent-color: var(--bone);
-}
 .forecast output {
   min-width: 5ch;
   text-align: right;
@@ -934,12 +1013,14 @@ td .icon {
     object-fit: contain;
   }
 }
-.home-link span {
+/* Without room for the menu, the header names the page you are on. */
+header .here {
   display: none;
 }
 @media (max-width: 960px) {
-  .home-link span {
-    display: inline;
+  header .here {
+    display: block;
+    margin-right: auto;
     white-space: nowrap;
   }
 }
@@ -950,8 +1031,7 @@ td .icon {
   header .tools {
     gap: 3px;
   }
-  .home-link {
-    gap: 10px;
+  header .here {
     font-size: 12px;
   }
 }
@@ -1111,7 +1191,6 @@ form input {
   .seen .opening .reveal {
     animation: uncover 0.7s 1.28s both;
   }
-  .seen .opening .handle,
   .seen .opening .key {
     animation: appear 0.3s 1.89s both;
   }
@@ -1183,9 +1262,6 @@ form input {
   .gallery {
     width: min(100%, 157svh, 1170px);
   }
-  .slides .scene {
-    padding-bottom: 24px;
-  }
 }
 @media (max-width: 1100px) {
   header {
@@ -1209,16 +1285,16 @@ form input {
     aspect-ratio: 1.12;
   }
   .forecast {
-    font-size: 10px;
+    font-size: 12px;
   }
   .forecast img {
     height: 68%;
   }
   .forecast output {
-    font-size: 11px;
+    font-size: 12px;
   }
   .key {
-    font-size: 10px;
+    font-size: 12px;
     padding: 4px 6px;
   }
   .left {
@@ -1351,32 +1427,15 @@ form input {
   .paths b {
     font-size: 16px;
   }
-  .rail:not(.slides .rail) {
+  .rail {
     display: none;
-  }
-  .slides .rail {
-    background: var(--ink);
-    color: var(--bone);
-    mix-blend-mode: normal;
-    bottom: 0;
-    right: 0;
-    width: 100%;
-    justify-content: center;
-    gap: 24px;
-  }
-  .slides .rail button {
-    height: 40px;
-    width: 50px;
-  }
-  .slides .scene {
-    padding-bottom: 76px;
   }
   th,
   td {
     font-size: 14px;
   }
   thead th {
-    font-size: 11px;
+    font-size: 12px;
     overflow-wrap: anywhere;
   }
   th:first-child {
@@ -1436,7 +1495,7 @@ form input {
     width: 29%;
   }
   thead th {
-    font-size: 10px;
+    font-size: 12px;
   }
   dialog {
     padding: 20px;
@@ -1444,16 +1503,10 @@ form input {
   form .solid {
     padding: 11px !important;
   }
-  .rail {
-    display: none;
-  }
-  .slides .rail {
-    display: flex;
-  }
 }
 @media (max-width: 370px) {
   #use {
-    font-size: 11px;
+    font-size: 12px;
   }
   .tools button {
     min-width: 27px;
@@ -1462,10 +1515,10 @@ form input {
     gap: 10px;
   }
   .links a {
-    font-size: 11px;
+    font-size: 12px;
   }
   .forecast {
-    font-size: 9px;
+    font-size: 12px;
   }
   .forecast img {
     height: 65%;
@@ -1504,7 +1557,6 @@ form input {
 }
 @media (min-width: 961px) and (max-height: 690px) {
   .scene,
-  .slides .scene,
   .scene:is(.compact, #viewers) {
     padding-block: 16px;
     gap: 14px;
@@ -1541,7 +1593,7 @@ form input {
   gap: 2.5%;
   align-items: center;
   text-align: left;
-  font-size: clamp(11px, min(1.25vw, 1.98svh), 17px);
+  font-size: clamp(12px, min(1.25vw, 1.98svh), 17px);
 }
 .parts .feature {
   text-align: left;
@@ -1576,7 +1628,7 @@ form input {
   opacity: 0.26;
 }
 .win .win-bar {
-  font-size: 0.98em;
+  font-size: max(12px, 0.98em);
 }
 .win .panel-title {
   line-height: 1.3;
@@ -1625,7 +1677,7 @@ form input {
   margin-top: 0.8em;
 }
 .panel-title {
-  font-size: 0.84em;
+  font-size: max(12px, 0.84em);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mute-on-dark);
@@ -1680,7 +1732,7 @@ form input {
   line-height: 1.1;
 }
 .stat span {
-  font-size: 0.84em;
+  font-size: max(12px, 0.84em);
   color: var(--mute-on-dark);
 }
 .feature {
@@ -1711,7 +1763,7 @@ form input {
   display: block;
   width: 100%;
   text-align: left;
-  font: 400 0.86em/1.2 var(--mono);
+  font: 400 max(12px, 0.86em) / 1.2 var(--mono);
   color: var(--soft);
   padding: 0 0 0.6em;
   transition: color 0.15s;
@@ -1777,7 +1829,7 @@ form input {
     flex-direction: column;
     align-items: stretch;
     gap: 16px;
-    font-size: clamp(11px, 2.95vw, 13px);
+    font-size: clamp(12px, 2.95vw, 13px);
   }
   .parts {
     display: flex;
@@ -1805,7 +1857,7 @@ form input {
   .group-label {
     width: auto;
     padding: 7px 2px 7px 8px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
   }
   .win .win-body {
     grid-template-columns: 1fr;
@@ -1841,7 +1893,7 @@ form input {
     font-size: 1.05em;
   }
   .win .stat span {
-    font-size: 0.81em;
+    font-size: max(12px, 0.81em);
   }
   .win .file-row {
     padding: 3px 8px;
@@ -1860,7 +1912,7 @@ form input {
   }
   .tour {
     gap: 9px;
-    font-size: 10.5px;
+    font-size: 12px;
   }
   .tour .win .file-row:nth-child(2),
   .tour .win .file-row:nth-child(3) {
@@ -1880,7 +1932,7 @@ form input {
   }
   .group-label {
     padding-left: 6px;
-    font-size: 0.8em;
+    font-size: max(12px, 0.8em);
   }
 }
 .hold,
@@ -2027,7 +2079,7 @@ form input {
 }
 #catalog .branch .cloud {
   flex: none;
-  font-size: 0.95em;
+  font-size: max(12px, 0.95em);
 }
 #catalog .matched {
   background: var(--ink-3);
@@ -2127,7 +2179,7 @@ form input {
     padding-right: 7px;
   }
   #catalog {
-    font-size: clamp(11px, 3.2vw, 13px);
+    font-size: clamp(12px, 3.2vw, 13px);
     --inset: 14px;
   }
   #catalog .branch b {
@@ -2176,14 +2228,6 @@ form input {
   }
   .seen .topics a:nth-child(4) {
     animation-delay: 0.75s;
-  }
-}
-@media (max-width: 800px) {
-  .slides #product .hold {
-    padding-bottom: 54px;
-  }
-  .slides .address {
-    padding-bottom: 60px;
   }
 }
 /* One product, two addresses. The selected file is the same on both sides. */
@@ -2336,7 +2380,7 @@ form input {
   outline-color: var(--ink);
 }
 .path-item small {
-  font-size: 0.94em;
+  font-size: max(12px, 0.94em);
   margin-left: auto;
   white-space: nowrap;
   opacity: 0.85;
@@ -2387,7 +2431,7 @@ form input {
   margin: 0;
   padding: 0.9em var(--inset);
   border-radius: 0;
-  font: 0.96em/1.55 var(--mono);
+  font: max(12px, 0.96em) / 1.55 var(--mono);
   min-height: 5.2em;
 }
 .file-browser .copyline code {
@@ -2422,7 +2466,7 @@ form input {
     grid-template-columns: minmax(0, 1fr);
     max-width: 540px;
     gap: clamp(22px, 4svh, 38px);
-    font-size: clamp(11px, 2.9vw, 13px);
+    font-size: clamp(12px, 2.9vw, 13px);
   }
   .access-pair article {
     gap: 12px;
@@ -2464,9 +2508,6 @@ form input {
   .scene.address {
     padding-block: 24px;
     gap: 16px;
-  }
-  .slides .scene.address {
-    padding-bottom: 54px;
   }
 }
 @media (max-width: 480px) {
@@ -2598,7 +2639,7 @@ form input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.95em;
+  font-size: max(12px, 0.95em);
 }
 .preview-meta span {
   color: var(--mute-on-dark);
@@ -2640,7 +2681,7 @@ form input {
     margin-right: 0.45em;
   }
   .preview-meta {
-    font-size: 0.89em;
+    font-size: max(12px, 0.89em);
   }
 }
 /* Page structure shared by the story and the four guides. */
@@ -2807,7 +2848,7 @@ form input {
     max-height: 21svh;
   }
   #overview .key {
-    font-size: 10px;
+    font-size: 12px;
   }
   #overview .stage {
     gap: 18px;
@@ -2953,13 +2994,37 @@ form input {
     gap: 12px;
   }
   #more .cta a {
-    font-size: clamp(11px, 3.12vw, 15px);
+    font-size: clamp(12px, 3.12vw, 15px);
     gap: 4px;
   }
   #more .cta a.solid {
     padding: 10px !important;
   }
-  .slides #more {
-    padding-block: 22px 54px;
-  }
+}
+
+/* Provider marks have different proportions. The AWS wordmark is dark, so dark panels get the light one. */
+img[src*="media/cloud/"] {
+  object-fit: contain;
+}
+:is(.product, .win, .target, .provider-cards) img[src$="media/cloud/s3.svg"] {
+  content: url("media/cloud/s3-on-dark.svg");
+}
+
+/* The real folder, quietly, before the file name. When space is short the folder is cut, never the name. */
+.path-item .file-path {
+  display: flex;
+  min-width: 0;
+}
+.file-path i {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+  opacity: 0.6;
+}
+.file-path b {
+  flex: none;
+  font-weight: inherit;
 }

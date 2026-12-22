@@ -11,9 +11,15 @@ const web = "https://source.coop/",
   docs = "https://docs.source.coop/";
 const filePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 const live = window.EXPLAINER_DATA;
+// Saved data can carry an older provider name. PROVIDERS has the current one.
+function nameCloud(p) {
+  if (Object.hasOwn(PROVIDERS, p.provider ?? "")) p.cloud = PROVIDERS[p.provider].name;
+  return p;
+}
 for (const p of presets) {
   const update = live.products?.[p.product];
   if (update) Object.assign(p, update);
+  nameCloud(p);
 }
 const roleIds = ["", "read_data", "write_data", "maintainers", "owners"];
 const here = document.body.dataset.page;
@@ -35,7 +41,11 @@ const validProduct = (path) =>
   typeof path === "string" && path.split("/").length === 2 && path.split("/").every(valid);
 const storageKey = "source-explainer-product";
 // Only the standalone guide reads a session. Embedded stories use saved public examples.
-const standalone = window.self === window.top && location.protocol !== "file:";
+// The slide stage (app.js) is this same page in a frame of its own, so it counts as standalone
+// when the page around it does. A page on another site cannot reach frameElement or pass as one.
+const onStage = window.name === "source-stage" && window.self !== window.top;
+const ownStage = onStage && window.parent === window.top && window.frameElement?.id === "slide-stage";
+const standalone = (window.self === window.top || ownStage) && location.protocol !== "file:";
 function initialProduct() {
   // An embedded walkthrough can carry its choice to the next page without
   // changing any other story or reading the top-level visitor's storage.
@@ -44,7 +54,7 @@ function initialProduct() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (validProduct(saved?.product) && saved.visibility === "public" && Array.isArray(saved.files))
-      return presets.find((p) => p.product === saved.product) || saved;
+      return presets.find((p) => p.product === saved.product) || nameCloud(saved);
   } catch {}
   return presets[0];
 }
@@ -119,11 +129,8 @@ async function lookup(path, signal) {
     valid(connection) ? api("data-connections/" + connection, signal).catch(() => null) : null,
     listFiles(path, signal).catch(() => []),
   ]);
-  const details = info?.details || {},
-    provider = details.provider;
-  const cloud =
-    { s3: details.endpoint ? "S3 compatible" : "Amazon S3", azure: "Azure", gcs: "Google Cloud" }[provider] ||
-    "Cloud storage";
+  const details = info?.details || {};
+  const { provider, cloud } = cloudProvider(details);
   const cloudRoot = cloudAddress(mirror, details);
   const title = d.title || d.product_id;
   return {

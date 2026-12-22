@@ -1,6 +1,6 @@
 const ftw = "ftw/global-data-2e";
 const standard = {
-  cloud: "Amazon S3",
+  cloud: PROVIDERS.s3.name,
   provider: "s3",
   bucket: "us-west-2.opendata.source.coop",
   writable: true,
@@ -43,7 +43,7 @@ const presets = [
     description: "Satellite imagery of the same places over time.",
     preview: "planet",
     visibility: "public",
-    cloud: "Azure",
+    cloud: PROVIDERS.azure.name,
     provider: "azure",
     bucket: "radiantearth / mlhub",
     writable: false,

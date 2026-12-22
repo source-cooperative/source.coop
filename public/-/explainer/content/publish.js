@@ -7,7 +7,6 @@ CONTENT.publish = {
   rail: {
     where: "Connect your files",
     connection: "Data connection",
-    share: "Share the product page",
     measure: "Analytics",
   },
 
@@ -21,185 +20,138 @@ CONTENT.publish = {
     },
     pickerLabel: "File location",
     order: ["bucket", "local"],
+    // Names, logos and bucket wording come from PROVIDERS (cloud.js).
     bucket: {
       choice: "From a bucket",
       text: "Your files stay in your bucket.",
-      guide: {
-        label: "Bucket setup guide",
-        short: "Setup guide",
-        href: "https://docs.source.coop/bring-your-own-bucket",
+      guide: { label: "Bucket setup guide", href: "https://docs.source.coop/bring-your-own-bucket" },
+      extra: {
+        text: "Your own bucket also needs Source’s approval.",
+        label: "hello@source.coop",
+        href: "mailto:hello@source.coop",
       },
       demo: {
         label: "Example of a Source data connection",
         title: "Create Data Connection",
         provider: "Provider",
+        // `field`: the form's own label when it is not the bucket. R2 is set up as S3 with an endpoint.
         providers: [
-          { id: "s3", label: "AWS S3", field: "Bucket", example: "ctrees-agb-100m-global" },
-          { id: "azure", label: "Azure Blob", field: "Container Name", example: "mlhub" },
-          { id: "gcs", label: "Google Cloud", field: "Bucket", example: "rle-tyler-rle-cogs" },
+          { id: "gcs", example: "rle-tyler-rle-cogs" },
+          { id: "azure", example: "mlhub" },
+          { id: "s3", example: "ctrees-agb-100m-global" },
+          { id: "r2", field: "Endpoint", example: "https://<account>.r2.cloudflarestorage.com" },
         ],
-        cycle: ["azure", "gcs", "s3"],
       },
-      source: ["source.coop:src/components/features/data-connections/DataConnectionForm.tsx"],
+      source: [
+        "source.coop:src/components/features/data-connections/DataConnectionForm.tsx",
+        "source.coop:src/lib/api/authz.ts",
+      ],
     },
     local: {
       choice: "From local computer",
       text: "Source stores a copy.",
-      guide: { label: "Upload guide", href: "https://docs.source.coop/data-upload" },
-      demo: {
-        label: "Example folder in Finder",
-        folder: "RapidAI4EO",
-        directory: "Documents",
-        dates: ["2018-01-03", "2018-04-13", "2018-07-12"],
+      guide: { label: "Upload guide", href: "https://docs.source.coop/upload-in-the-browser" },
+      extra: {
+        text: "Larger uploads:",
+        label: "Source CLI",
+        href: "https://docs.source.coop/upload-with-the-cli",
       },
+      demo: {
+        label: "Your files, then the lock icon on your product page, Edit Mode, and Upload Files or Upload Directory",
+        folder: "RapidAI4EO",
+        dates: ["2018-01-03", "2018-04-13", "2018-07-12"],
+        page: "source.coop/your-org/product-id",
+        card: "Contents",
+        // The product page's own menu, in order. `step` marks the ones to press.
+        menu: [
+          { label: "Edit Mode", icon: "tick", step: 2 },
+          { label: "Read Only" },
+          { label: "View Credentials", icon: "eye", rule: true },
+          { label: "Upload Files", icon: "upload", step: 3 },
+          { label: "Upload Directory", icon: "upload", step: 3 },
+        ],
+      },
+      source: [
+        "source.coop:src/components/features/uploader/FetchCredentialsButton.tsx",
+        "source.coop:src/components/features/products/object-browser/ProductContentsCard.tsx",
+      ],
     },
     next: "Data connection",
   },
 
-  // 2. Storage → Source product → allowed visibility. Azure first.
+  // 2. Storage → Source product → the connection's facts. The first example is drawn when the page opens.
   connection: {
     title: "Data connection",
     pickerLabel: "Choose a cloud provider",
-    providers: [
-      ["azure", "Azure", "Microsoft Azure"],
-      ["gcs", "GCP", "Google Cloud Platform"],
-      ["s3", "AWS S3", "Amazon S3"],
-    ],
+    providers: ["gcs", "azure", "s3"],
     exampleLabel: "Choose a storage example",
     localExample: "aws-opendata-us-west-2",
-    steps: ["Storage", "Product", "Visibility"],
     guide: { label: "Bucket setup guide", href: "https://docs.source.coop/bring-your-own-bucket" },
-    words: {
-      details: "Details",
-      link: "A connection links the files to a Source product without moving them.",
-      choice: "The publisher can list this product or keep it out of search.",
-      onlyPublic: "This connection only allows public products.",
-      unavailable: "Unavailable: ",
-      folders: "Folders",
-      multiple:
-        "Several products can share a connection. A product can also use connections in different regions or clouds.",
-      private:
-        "Source can read public files directly. For a private S3 bucket, the owner grants Source access.",
-      provider: "Provider",
+    visibility: { label: "Who can see it?", href: "accounts.html#visibility" },
+    facts: {
+      files: "Files",
       readOnly: "Read only",
-      yes: "Yes",
-      no: "No",
-      allowed: "Visibility",
+      writable: "Writable",
       usedBy: "Who can publish",
       anyPublisher: "Any publisher",
       only: (account) => account + " only",
-      products: (n) => (n === 1 ? "1 public product" : n + " public products"),
+      products: "Public products",
     },
-    visibilities: [
-      ["public", "Public"],
-      ["unlisted", "Unlisted"],
-      ["restricted", "Restricted"],
+    notes: [
+      "Several products can share a connection. Each product has one.",
+      "Private buckets work on AWS S3 only. Others must be public.",
     ],
     // Connection records from GET source.coop/api/v1/data-connections/{id}; products from
     // GET source.coop/api/v1/products (688 public). `count`: public products whose primary mirror is this
-    // connection. `folders`: the first level inside the bucket under each product's prefix, or the
-    // bucket root when the prefix is empty. `products`: front first.
+    // connection.
     examples: [
-      {
-        id: "azure-opendata-west-europe",
-        prefix: "rapidai4eo/",
-        story: "Planet’s RapidAI4EO files are in Azure’s West Europe region.",
-        name: "Azure Open Data (West Europe)",
-        provider: "azure",
-        providerLabel: "Azure Blob",
-        bucket: "radiantearth / mlhub",
-        where: [
-          ["Account Name", "radiantearth"],
-          ["Container Name", "mlhub"],
-        ],
-        readOnly: true,
-        allowed: ["public", "unlisted"],
-        owner: null,
-        count: 30,
-        folders: ["rapidai4eo/", "nasa-floods/", "sen12ts/"],
-        products: [
-          { product: "planet/rapidai4eo", publisher: "Planet", title: "RapidAI4EO" },
-          {
-            product: "nasa/floods",
-            publisher: "National Aeronautics and Space Administration",
-            title: "Flood Extent Detection",
-          },
-          { product: "sen12ts/sen12ts", publisher: "SEN12TS", title: "SEN12TS" },
-        ],
-      },
       {
         id: "rle-files",
         prefix: "",
-        story: "Tyler Erickson’s assessment files live in this Google Cloud bucket.",
-        name: "RLE Assessment Files",
         provider: "gcs",
-        providerLabel: "Google Cloud",
         bucket: "rle-tyler-rle-cogs",
-        where: [["Bucket", "rle-tyler-rle-cogs"]],
         readOnly: true,
-        allowed: ["public"],
         owner: "tyler",
         count: 1,
-        folders: ["ecosystems/", "ruritania/"],
-        products: [
-          { product: "tyler/rle-files", publisher: "Tyler Erickson", title: "RLE Assessment Files" },
-        ],
+        product: "tyler/rle-files",
+        publisher: "Tyler Erickson",
+        title: "RLE Assessment Files",
+      },
+      {
+        id: "azure-opendata-west-europe",
+        prefix: "rapidai4eo/",
+        provider: "azure",
+        bucket: "radiantearth / mlhub",
+        readOnly: true,
+        owner: null,
+        count: 30,
+        product: "planet/rapidai4eo",
+        publisher: "Planet",
+        title: "RapidAI4EO",
       },
       {
         id: "ctrees--global-aboveground-biomass-100m",
         prefix: "",
-        story: "CTrees stores its biomass maps in the US West region of Amazon S3.",
-        name: "Global aboveground biomass, 100m",
         provider: "s3",
-        providerLabel: "AWS S3",
         bucket: "ctrees-agb-100m-global",
-        where: [
-          ["Bucket", "ctrees-agb-100m-global"],
-          ["Region", "us-west-2"],
-        ],
         readOnly: true,
-        allowed: ["public"],
         owner: "ctrees",
         count: 1,
-        folders: ["agb_100m_global/", "cogs/"],
-        products: [
-          {
-            product: "ctrees/aboveground-biomass-100m",
-            publisher: "CTrees",
-            title: "Global aboveground biomass (AGB), 100m",
-          },
-        ],
+        product: "ctrees/aboveground-biomass-100m",
+        publisher: "CTrees",
+        title: "Global aboveground biomass (AGB), 100m",
       },
       {
         id: "aws-opendata-us-west-2",
         prefix: "ftw/global-data-2e/",
-        story: "Fields of The World uses a bucket managed by Source.",
-        name: "AWS Open Data (US-West-2)",
         provider: "s3",
-        providerLabel: "AWS S3",
         bucket: "us-west-2.opendata.source.coop",
-        where: [
-          ["Bucket", "us-west-2.opendata.source.coop"],
-          ["Region", "us-west-2"],
-        ],
         readOnly: false,
-        allowed: ["public", "unlisted"],
         owner: null,
         count: 538,
-        folders: ["ftw/global-data-2e/", "tessera/tessera/", "protomaps/openstreetmap/"],
-        products: [
-          {
-            product: "ftw/global-data-2e",
-            publisher: "Fields of The World",
-            title: "Global Fields of The World (FTW) 2nd Edition",
-          },
-          { product: "tessera/tessera", publisher: "Tessera", title: "TESSERA" },
-          {
-            product: "protomaps/openstreetmap",
-            publisher: "Protomaps",
-            title: "OpenStreetMap Open Data Products",
-          },
-        ],
+        product: "ftw/global-data-2e",
+        publisher: "Fields of The World",
+        title: "Global Fields of The World (FTW) 2nd Edition",
       },
     ],
     source: [
@@ -208,35 +160,12 @@ CONTENT.publish = {
       "source.coop:src/lib/data-connections.ts",
       "data.source.coop:src/source_api/registry.rs",
     ],
-    // A product may only take a visibility its connection allows (create, edit, mirrors).
-    capSource: [
-      "source.coop:src/lib/operations/products.ts",
-      "source.coop:src/lib/operations/mirrors.ts",
-      "source.coop:src/components/features/products/ProductCreationForm.tsx",
-    ],
-    next: "Share the product page",
-  },
-
-  // 3. Visibility on Source, subject to the connection's allowed_visibilities.
-  share: {
-    title: "Share the product page",
-    guide: { label: "Publishing guide", href: "https://docs.source.coop/create-a-data-product" },
-    columns: ["Visibility", "Search & feed", "Who can download?"],
-    rows: [
-      ["Public", "Listed", "Anyone"],
-      ["Unlisted", "Hidden", "Anyone with the link"],
-      ["Restricted", "Hidden", "Product members only"],
-    ],
-    note: "Available options depend on your data connection.",
-    visibilitySource: [
-      "source.coop:src/components/features/products/ProductCreationForm.tsx",
-      "source.coop:src/lib/api/authz.ts",
-      "source.coop:src/lib/clients/database/products.ts",
-    ],
+    // One connection per product since source.coop#834. Private Azure and Google Cloud buckets fail closed.
+    limitSource: ["source.coop:src/lib/operations/mirrors.ts", "data.source.coop:src/backend_auth.rs"],
     next: "Analytics",
   },
 
-  // 4. The analytics card everyone sees, then what Maintainers and Owners add.
+  // 3. The analytics card everyone sees, then what Maintainers and Owners add.
   measure: {
     title: "Analytics",
     product: { product: "tessera/tessera", title: "TESSERA" },
@@ -271,28 +200,33 @@ CONTENT.publish = {
       tab: "Analytics",
       windows: ["7d", "28d", "91d"],
       chosen: "28d",
-      labels: ["Requests / day", "Unique IPs", "Registered users", "Anonymous requests"],
+      // The page's two tabs, side by side here so both show without a click.
+      tabs: [
+        ["Requests", ["Requests", "Daily avg", "Data served", "Countries"]],
+        ["Users", ["Unique IPs", "Registered", "Anon requests"]],
+      ],
       groups: [
-        ["Requests by country", ["United States", "Germany", "Brazil"]],
+        ["By country", ["United States", "Germany", "Brazil"]],
         ["Top files", ["rivers.pmtiles", "basins.parquet", "flood.tif"]],
       ],
+      // `stats` follow `tabs`. Registered and anonymous requests add up to all requests.
       samples: {
         "7d": {
-          stats: ["8,420", "612", "83", "72%"],
+          stats: ["58.9K", "8.4K", "310 GB", "24", "612", "16.5K", "42.4K"],
           shares: [
             [42, 18, 12],
             [49, 26, 14],
           ],
         },
         "28d": {
-          stats: ["7,315", "1,904", "246", "68%"],
+          stats: ["205K", "7.3K", "1.1 TB", "41", "1.9K", "65.6K", "139K"],
           shares: [
             [38, 21, 14],
             [54, 23, 12],
           ],
         },
         "91d": {
-          stats: ["6,208", "4,830", "517", "64%"],
+          stats: ["565K", "6.2K", "3 TB", "58", "4.8K", "203K", "362K"],
           shares: [
             [35, 24, 17],
             [58, 20, 10],

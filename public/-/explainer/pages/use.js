@@ -1,6 +1,7 @@
 // Use data (use.html). Words and examples: content/use.js. Styles: pages/use.css.
 // Three scenes, the reader's question "I want to use data": preview a file → get the files → what people built.
 // Every choice on the page follows hover or focus (tap on touch); in slides ↑ ↓ step through it.
+// Only the first screen loads with the page: see pages/previews.js for how each format loads.
 
 // "repo:path" → that file on GitHub at the commit the page was checked against.
 const useCode = (key, commit) => {
@@ -37,22 +38,23 @@ function viewersScene(V) {
 }
 
 // 2. Access data ------------------------------------------------------------------------
-// Keep a reader's chosen product scoped to its own file and storage provider.
+// A reader's own product shows its own file. One of the examples, or a product without files, shows the examples.
 function wayFiles(W) {
   const first = archive().first;
-  const saved = product.product === ftw || product.product === W.examples[0].product || !first;
-  const { provider, cloud, bucket } = product;
-  const root = product.cloudRoot || (provider === "s3" && bucket === "us-west-2.opendata.source.coop" && presets.includes(product)
-    ? "s3://" + bucket + "/" + product.product + "/"
-    : null);
-  const files = saved ? W.examples : [
-    { product: product.product, path: first[0], size: first[1], provider, cloud, root },
-  ];
+  const example = W.examples.find((f) => f.product === product.product);
+  const saved = !first || !!example || product.product === ftw;
+  const files = saved
+    ? [...W.examples].sort((a, b) => (b === example) - (a === example))
+    : [{ product: product.product, path: first[0], size: first[1], provider: product.provider, cloud: product.cloud, root: product.cloudRoot }];
   return files.map((f) => {
     const key = filePath(f.path);
+    const known = Object.hasOwn(PROVIDERS, f.provider) ? PROVIDERS[f.provider] : null;
     return {
       ...f,
       saved,
+      cloud: known?.name || f.cloud,
+      bucket: known?.bucket || W.addresses.cloud.bucket,
+      logo: known?.logo,
       name: f.path.split("/").pop(),
       cloudUrl: f.root ? f.root + key : null,
       page: web + f.product + "/" + key,
@@ -70,7 +72,7 @@ function accessLine(value, label, link) {
 function waysScene(W) {
   const files = wayFiles(W), A = W.addresses;
   const methods = W.methods.filter((m) => files[0].saved || m.generic);
-  const badge = (f) => `<img alt="" src="media/cloud/${esc(f.provider)}.svg">`;
+  const badge = (f) => (f.logo ? `<img alt="" src="${f.logo}" width="26" height="23">` : icon("storage"));
   // The examples share one set of tool tabs. Keep their copy buttons mounted.
   const examples = (render, tag = "div") => files.map((f, i) =>
     `<${tag} data-example="${i}" ${i ? "hidden" : ""}>${render(f)}</${tag}>`).join("");
@@ -84,7 +86,7 @@ function waysScene(W) {
   }).join("");
   const cloud = files[0].cloudUrl ? `
     <tr class="access-route" data-lane="cloud">
-      <th scope="row"><h3>${examples(badge, "span")}${A.cloud.name}</h3></th>
+      <th scope="row"><h3>${examples(badge, "span")}${examples((f) => A.cloud.name(esc(f.bucket)), "span")}</h3></th>
       <td>${examples((f) => esc(f.cloud))}</td>
       <td><span aria-hidden="true">—</span><span class="sr">${A.excluded}</span></td>
       <td>${examples((f) => accessLine(f.cloudUrl, A.cloud.address, true))}</td>
@@ -113,19 +115,38 @@ function waysScene(W) {
   </div><a class="advance" href="#built">${icon("down")} ${W.next}</a></section>`;
 }
 
-// 3. Use Case Examples -----------------------------------------------------------------------
+// 3. Use case examples -----------------------------------------------------------------------
 function builtScene(B) {
+  // The Overview names the examples. This page adds their product, file and case study.
+  const items = B.items.map((item) => {
+    const same = CONTENT.overview.reuse.items.find((o) => o.id === item.id);
+    return { ...same, ...item, title: same.short };
+  });
+  const cards = gallery(items, true).replace(/<img ([^>]*?)src="/g, '<img $1data-src="');
   return `<section class="scene" id="built"><div class="stage">
     <div class="heading"><h2>${B.title}</h2></div>
-    ${gallery(B.items, true)}
-  </div>${nextPage("accounts")}</section>`;
+    ${cards}
+  </div></section>`;
 }
 
 // Hover, focus or tap a choice to show its pane. In slides, ↑ ↓ step through the visible scene's choices.
 function initUse() {
   const lifecycle = new AbortController(),
     { signal } = lifecycle;
-  const redraw = initPreviews(signal);
+  const openPreview = initPreviews(signal);
+  // The example images start loading just before they scroll into view.
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries)
+        if (isIntersecting) {
+          near.unobserve(target);
+          if (!target.getAttribute("src")) target.src = target.dataset.src;
+        }
+    },
+    { rootMargin: "500px" },
+  );
+  $$("#built img[data-src]").forEach((img) => near.observe(img));
+  signal.addEventListener("abort", () => near.disconnect());
   const groups = [];
   for (const [sceneId, list, target] of [
     ["viewers", ".formats", "pane"],
@@ -141,7 +162,7 @@ function initUse() {
       buttons.forEach((b, index) => b.setAttribute("aria-pressed", String(index === i)));
       panes.forEach((p) => (p.hidden = +p.dataset[target] !== i));
       if (sceneId === "viewers") {
-        redraw(panes[i]);
+        openPreview(panes[i]);
         const tab = buttons[i],
           list = tab.parentElement;
         if (list.scrollWidth > list.clientWidth) {
@@ -166,13 +187,15 @@ function initUse() {
   document.addEventListener(
     "keydown",
     (e) => {
-      if (!slides || $("#picker").open || !["ArrowUp", "ArrowDown"].includes(e.key) || e.target.matches("input"))
-        return;
+      const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!slides || !by || $("#picker").open || e.target.matches("input")) return;
       const g = groups.find((g) => g.buttons.includes(e.target)) || groups.find((g) => !g.section.hidden);
       if (!g) return;
+      const next = g.buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true") + by;
+      // Past either end the key turns the slide (app.js).
+      if (!g.buttons[next]) return;
       e.preventDefault();
-      const now = g.buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true");
-      const next = Math.max(0, Math.min(g.buttons.length - 1, now + (e.key === "ArrowUp" ? -1 : 1)));
+      e.stopPropagation();
       g.select(next);
     },
     { signal },

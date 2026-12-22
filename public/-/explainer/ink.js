@@ -118,5 +118,44 @@ const VolumeInk = (() => {
     };
   }
 
-  return { sum, pick, clamp, shortDay, vol, count, plot, screens };
+  const at = (x, y) => (bayer[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
+  const INK = 0xff1b1a12;
+  // Paint ink wherever strength(x, y), from 0 to 1, passes the Bayer screen. The rest stays clear.
+  function screen(canvas, w, h, strength) {
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    if (!w || !h) return;
+    const ctx = canvas.getContext("2d"),
+      img = ctx.createImageData(w, h),
+      pixels = new Uint32Array(img.data.buffer);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) if (strength(x, y) > at(x, y)) pixels[y * w + x] = INK;
+    ctx.putImageData(img, 0, 0);
+  }
+  // A bucket in side view, lit from the left, with an open rim.
+  function bucket(canvas) {
+    const w = canvas.width,
+      h = canvas.height,
+      cx = (w - 1) / 2,
+      rim = h * 0.17,
+      top = rim + 1,
+      bottom = h - 2,
+      foot = h * 0.1;
+    const outer = w / 2 - 1.5;
+    screen(canvas, w, h, (x, y) => {
+      const dx = x - cx;
+      const lip = Math.hypot(dx / outer, (y - top) / rim);
+      if (lip <= 1) return lip > 0.93 ? 1 : 0.92 - 0.5 * ((y - top) / rim + 1) * 0.5;
+      const down = (y - top) / (bottom - foot - top);
+      const half = outer * (1 - 0.24 * clamp(down));
+      if (y < top || Math.abs(dx) > half) return 0;
+      const floor = bottom - foot + foot * Math.sqrt(Math.max(0, 1 - (dx / half) ** 2));
+      if (y > floor) return 0;
+      if (Math.abs(dx) > half - 1.6 || y > floor - 1.6) return 1;
+      const side = dx / half;
+      return clamp(0.1 + 0.36 * (side + 0.55) ** 2 + 0.12 * down, 0.04, 0.96);
+    });
+  }
+
+  return { sum, pick, clamp, shortDay, vol, count, plot, screens, screen, bucket };
 })();

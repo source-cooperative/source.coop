@@ -15,136 +15,118 @@ function accountTable(columns, rows, label) {
   </table>`;
 }
 
-function accountHeading(id, level = "h2") {
-  const section = CONTENT.accounts[id];
-  return `<div class="heading"><${level} id="${id}-title">${section.title}</${level}>
-    <button class="more" type="button" aria-haspopup="dialog" aria-controls="${id}-details">${CONTENT.accounts.details} <span aria-hidden="true">+</span></button></div>`;
-}
-
-function accountDialog(id) {
-  const section = CONTENT.accounts[id],
-    label = id + "-detail-title";
-  return `<dialog closedby="any" id="${id}-details" aria-labelledby="${label}">
-    <button type="button" class="close" aria-label="Close">×</button>
-    <h2 id="${label}">${section.detailTitle}</h2>
-    ${accountTable(section.columns, section.rows, label) + accountGuide(section.guide)}
-  </dialog>`;
-}
-
 function accountNext(id, text) {
   return `<a class="advance" href="#${id}">${icon("down")} ${text}</a>`;
 }
 
-// The same two branches read left to right on desktop, top to bottom on narrow screens.
-function accountsScene() {
-  const a = CONTENT.accounts.accounts;
-  return `<section class="scene" id="accounts" data-step="0">
-    <div class="account-hold">
-      <div>${accountHeading("accounts", "h1")}
-        <p class="account-line" aria-live="polite">${a.steps.map(([, text]) => `<span>${text}</span>`).join("")}</p>
-      </div>
-      <div class="membership" role="group" aria-label="${a.exampleLabel}">
-        <div class="person">
-          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="16" cy="10" r="6.5"/><path d="M4 29v-2a12 8 0 0 1 24 0v2Z"/>
-          </svg>
-          <div><b>${a.person}</b><span>${a.type}</span></div>
-        </div>
-        <div class="branches" aria-hidden="true">
-          <svg class="across" viewBox="0 0 400 240" preserveAspectRatio="none">
-            <path pathLength="1" d="M0 120H68 Q84 120 84 104V16 Q84 0 100 0H400"/>
-            <path pathLength="1" d="M0 120H68 Q84 120 84 136V224 Q84 240 100 240H400"/>
-          </svg>
-          <svg class="down" viewBox="0 0 300 160" preserveAspectRatio="none">
-            <path pathLength="1" d="M150 0V22 Q150 34 138 34H12 Q0 34 0 46V160"/>
-            <path pathLength="1" d="M150 0V22 Q150 34 162 34H288 Q300 34 300 46V160"/>
-          </svg>
-        </div>
-        ${a.examples
-          .map(
-            ([name, role]) => `<div class="membership-org">
-          <div class="organization">${icon("team")}<b>${esc(name)}</b></div>
-          <span class="assignment">${role}</span>
-        </div>`,
-          )
-          .join("")}
-      </div>
-      <div class="account-steps" role="group" aria-label="${a.title}">
-        ${a.steps.map(([name]) => `<button type="button" aria-label="${name}">${name}</button>`).join("")}
-      </div>
-      ${accountNext("roles", a.next)}
-    </div>
-    ${accountDialog("accounts")}
-  </section>`;
+const accountName = (id) => {
+  const known = publisherName(id);
+  return known === id ? CONTENT.accounts.yourRoles.names[id] || id : known;
+};
+const roleName = (rank) => CONTENT.accounts.roles.roles[rank].name;
+
+// Every account the signed-in person holds a role in, each followed by its single products.
+function viewerRoles() {
+  if (!identity) return [];
+  const best = new Map();
+  for (const m of identity.members) {
+    const key = m.membership_account_id + (m.product_id ? "/" + m.product_id : "");
+    best.set(key, Math.max(best.get(key) || 0, roleIds.indexOf(m.role)));
+  }
+  return [...best]
+    .map(([key, rank]) => ({ key, account: key.split("/")[0], product: key.split("/")[1], rank }))
+    .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+// You, the organizations you belong to and your role in each: left to right, or as a list on narrow screens.
+const SHOWN = 4;
+const ACCOUNT_STEPS = 4;
+function accountsScene() {
+  const a = CONTENT.accounts.accounts;
+  const own = viewerRoles();
+  const orgs = own.length
+    ? own.map((r) => ({
+        name: accountName(r.account),
+        product: r.product,
+        role: roleName(r.rank),
+      }))
+    : identity
+      ? []
+      : a.examples.map(({ account, role }) => ({ name: accountName(account), role }));
+  const shown = orgs.slice(0, SHOWN);
+  const n = shown.length;
+  const branches = shown
+    .map((_, i) => {
+      const y = ((i + 0.5) / n) * 240;
+      const bend = Math.sign(Math.round(y - 120)) * 16;
+      return `<path d="M0 120H${bend ? `68 Q84 120 84 ${120 + bend} V${y - bend} Q84 ${y} 100 ${y} H` : ""}400"/>`;
+    })
+    .join("");
+  return `<section class="scene" id="accounts" data-step="0"><div class="stage">
+    <div class="heading"><h1 id="accounts-title">${a.title}</h1></div>
+    <div class="membership${identity ? " mine" : ""}" style="--orgs:${Math.max(1, n)}" role="group" aria-label="${a.diagramLabel}">
+      <div class="person">
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="16" cy="10" r="6.5"/><path d="M4 29v-2a12 8 0 0 1 24 0v2Z"/>
+        </svg>
+        <div><b>${identity ? esc(identity.id) : a.person}</b><span>${a.type}</span></div>${identity ? `<i class="you">${a.person}</i>` : ""}
+      </div>
+      <svg class="branches" aria-hidden="true" viewBox="0 0 400 240" preserveAspectRatio="none">${branches}</svg>
+      ${shown
+        .map(
+          (org) => `<div class="membership-org">
+        <span class="assignment">${org.role}</span>
+        <div class="organization">${icon("team")}<div><b>${esc(org.name)}</b>${org.product ? `<span>${esc(org.product)}</span>` : ""}</div></div>
+      </div>`,
+        )
+        .join("")}
+      ${identity ? "" : `<p class="membership-note">${a.example}</p>`}
+      ${orgs.length > n ? `<a class="membership-note" href="#your-roles">${a.more(orgs.length - n)}</a>` : ""}
+    </div>
+    <div class="tables approvals">${accountTable(a.columns, a.rows, "accounts-title")}</div>
+    </div>${accountNext("roles", a.next)}</section>`;
+}
+
+let accountsView;
 function initAccounts(signal) {
   const scene = $("#accounts"),
-    hold = $(".account-hold", scene);
-  const steps = $$(".account-steps button", scene),
-    lines = $$(".account-line span", scene);
-  let step;
+    last = ACCOUNT_STEPS - 1;
+  let step = 0;
   function show(index) {
-    if (step === index) return;
     step = index;
     scene.dataset.step = index;
-    steps.forEach((b, i) => {
-      b.setAttribute("aria-pressed", String(i === index));
-      lines[i].setAttribute("aria-hidden", String(i !== index));
-    });
     for (const org of $$(".membership-org", scene)) {
-      org.setAttribute("aria-hidden", String(index === 0));
+      org.setAttribute("aria-hidden", String(index < 1));
       $(".assignment", org).setAttribute("aria-hidden", String(index < 2));
     }
+    $(".approvals", scene).inert = index < last;
   }
-  function position() {
-    return {
-      distance: scene.clientHeight - hold.offsetHeight,
-      offset: parseFloat(getComputedStyle(hold).top) - scene.getBoundingClientRect().top,
-    };
-  }
-  function sync() {
-    const { distance, offset } = position();
-    // Reveal the complete example without extra scrolling in short windows and reduced motion.
-    if (distance <= 0) return show(steps.length - 1);
-    const progress = offset / distance;
-    show(progress < 0.18 ? 0 : progress < 0.6 ? 1 : 2);
-  }
-  function select(index) {
-    if (!slides) {
-      const { distance, offset } = position();
-      if (distance > 0) {
-        const fraction = [0, 0.4, 0.8][index];
-        scrollTo({ top: scrollY - offset + distance * fraction, behavior: "instant" });
-      }
-    }
-    show(index);
-  }
-  steps.forEach((button, i) => (button.onclick = () => select(i)));
-  if (slides) {
-    show(0);
-    document.addEventListener(
-      "keydown",
-      (event) => {
-        if (scene.hidden || $("dialog[open]") || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
-        event.preventDefault();
-        select((step + (event.key === "ArrowDown" ? 1 : -1) + steps.length) % steps.length);
-      },
-      { signal },
-    );
-  } else {
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!reduce.matches && scene.clientHeight > hold.offsetHeight) sync();
-      },
-      { passive: true, signal },
-    );
-    window.addEventListener("resize", sync, { signal });
-    reduce.addEventListener("change", sync, { signal });
-    sync();
-  }
+  accountsView = {
+    step(dir) {
+      if (step + dir < 0 || step + dir > last) return false;
+      show(step + dir);
+      return true;
+    },
+    reset: (dir) => show(dir < 0 ? last : 0),
+  };
+  if (slides) return show(0);
+  if (reduce.matches) return show(last);
+  show(0);
+  // The page draws once, in place, when the drawing comes into view. Slides use the same steps by key.
+  const timers = [];
+  const entrance = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      entrance.disconnect();
+      for (let i = 1; i <= last; i++) timers.push(setTimeout(() => show(i), 400 * i));
+    },
+    { threshold: 0.4 },
+  );
+  entrance.observe($(".membership", scene));
+  signal.addEventListener("abort", () => {
+    entrance.disconnect();
+    timers.forEach(clearTimeout);
+  });
 }
 
 // Product and organization permissions can highlight different columns.
@@ -229,7 +211,34 @@ function rolesScene() {
     <div class="heading"><h2>${r.title}</h2>${roleSelector(member)}</div>
     <div class="tables"><table class="matrix" aria-label="${r.caption}">${roleTable(member)}</table>
       <p class="note">${r.note}</p>
-    </div></div>${accountNext("visibility", r.next)}</section>`;
+    </div></div>${identity ? accountNext("your-roles", CONTENT.accounts.yourRoles.title) : accountNext("visibility", r.next)}</section>`;
+}
+
+// All of a signed-in person's roles, next to an organization they are not in.
+function yourRolesScene() {
+  if (!identity) return "";
+  const y = CONTENT.accounts.yourRoles;
+  const own = viewerRoles();
+  const other = y.others.find((id) => id !== identity.id && !own.some((r) => r.account === id));
+  const rows = [
+    { name: identity.id, detail: y.personal, rank: 4 },
+    ...own.map((r) => ({ name: accountName(r.account), detail: r.product, rank: r.rank })),
+    ...(other ? [{ name: accountName(other), rank: 0, outside: true }] : []),
+  ];
+  return `<section class="scene compact" id="your-roles"><div class="stage">
+    <div class="heading"><h2 id="your-roles-title">${y.title}</h2></div>
+    <div class="tables"><table aria-labelledby="your-roles-title">
+      <thead><tr>${[...y.columns, ...y.abilities.map(([name]) => name)].map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+      <tbody>${rows
+        .map(
+          (r) => `<tr class="${r.outside ? "outside" : ""}"><th scope="row">${esc(r.name)}${r.detail ? `<small>${esc(r.detail)}</small>` : ""}</th>
+        <td><b>${r.outside ? y.outside : roleName(r.rank)}</b></td>${y.abilities
+          .map(([, minimum]) => `<td>${cellMark(r.rank >= minimum)}</td>`)
+          .join("")}</tr>`,
+        )
+        .join("")}</tbody>
+    </table></div>
+    </div>${accountNext("visibility", y.next)}</section>`;
 }
 
 function visibilityScene() {
@@ -246,25 +255,19 @@ function visibilityScene() {
 function serviceScene() {
   const s = CONTENT.accounts.service;
   return `<section class="scene compact" id="service"><div class="stage">
-    <div class="heading"><h2 id="service-title">${s.title}</h2><p class="account-line">${s.line}</p></div>
+    <div class="heading"><h2 id="service-title">${s.title}</h2></div>
     <div class="machine">
-      <img src="media/machine.svg" alt="" width="216" height="180">
+      <img src="media/machine.svg" alt="" width="216" height="180" loading="lazy">
       <div><table aria-labelledby="service-title"><tbody>
         ${s.rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join("")}
       </tbody></table>${accountGuide(s.guide)}</div>
     </div>
-    </div>${nextPage("hood")}</section>`;
+    </div></section>`;
 }
 
 function initAccountsPage() {
   const controller = new AbortController();
   initAccounts(controller.signal);
-  for (const button of $$("main .more")) {
-    const dialog = document.getElementById(button.getAttribute("aria-controls"));
-    button.onclick = () => dialog.showModal();
-    $(".close", dialog).onclick = () => dialog.close();
-    dialog.onkeydown = (event) => event.stopPropagation();
-  }
   const matrix = $(".matrix");
   const selector = $(".role-select select");
   if (selector) selector.onchange = () => {
@@ -303,9 +306,11 @@ function initAccountsPage() {
 }
 
 definePage("accounts", {
-  render: () => accountsScene() + rolesScene() + visibilityScene() + serviceScene(),
+  render: () => accountsScene() + rolesScene() + yourRolesScene() + visibilityScene() + serviceScene(),
   init: initAccountsPage,
   rail: CONTENT.accounts.rail,
+  step: (scene, dir) => scene.id === "accounts" && accountsView.step(dir),
+  resetSteps: (scene, dir) => scene.id === "accounts" && accountsView.reset(dir),
   followsProduct: true,
   followsIdentity: true,
 });

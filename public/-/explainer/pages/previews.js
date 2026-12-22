@@ -1,4 +1,7 @@
-// Local public file extracts. All renderers work without cookies or a network.
+// Real extracts of public files, and the viewers that draw them.
+// samples.js (text and tables) loads after the first paint. The four big ones are gzipped .bin files, each
+// loaded when its format opens. Until then, and if it never arrives, a still of the same view stays in place.
+const sampleDir = "media/samples/";
 const tableSpecs = {
   ocean: ["Sea surface · NOAA", ["Time (UTC)", "Longitude", "Latitude", "Temp °C"]],
   fields: ["Field boundaries", ["Field ID", "Area m²", "Perimeter m", "Score"]],
@@ -6,17 +9,18 @@ const tableSpecs = {
   ports: ["Inland ports", ["Port ID", "ISO3", "Longitude", "Latitude"]],
   lakes: ["data_12_lakes.csv", ["Lake", "Depth", "Longitude", "Latitude"]],
 };
+// Name, min, max, first value, step, readout, and the word after ↔. The stills show the first value.
 const controls = {
-  mesh: ["Rotate the scan", 0, 360, 35, 1, (n) => n + "°"],
-  elevation: ["Highlight water deeper than", 0, 6000, 2000, 100, (n) => "> " + n.toLocaleString("en-US") + " m"],
-  weather: ["Forecast lead time", 0, 48, 6, 1, (n) => "+" + n + " h"],
-  pdf: ["Document page", 1, 7, 1, 1, (n) => n + " / 7"],
+  mesh: ["Rotate the scan", 0, 360, 35, 1, (n) => n + "°", "rotation"],
+  elevation: ["Highlight water deeper than", 0, 6000, 2000, 100, (n) => "> " + n.toLocaleString("en-US") + " m", "depth"],
+  weather: ["Forecast lead time", 0, 48, 6, 1, (n) => "+" + n + " h", "time"],
 };
+const PDF_PAGES = 7;
 const sampleCaptions = {
-  mesh: "Smithsonian · Drag to rotate",
+  mesh: "Smithsonian",
   paris: "Paris",
   elevation: "GEBCO · Ocean depth",
-  weather: "Air temperature",
+  weather: "Air temperature · 27 May 18:00 UTC",
   photo: "Matopiba · 2018",
   pdf: "RapidAI4EO",
   md: "README · Text excerpt",
@@ -24,36 +28,28 @@ const sampleCaptions = {
   stac: "Planet · Disaster releases",
   catalog: "Catalog · 45 records",
 };
+// Pixel sizes of the stills.
+const stills = { mesh: [720, 720], paris: [1536, 1024], elevation: [675, 337], weather: [150, 133] };
+const stillURL = (k) => sampleDir + k + ".webp";
+
 function previewBody(k) {
   const filter = `<input class="filter" type="search" placeholder="Filter rows" aria-label="Filter ${esc(tableSpecs[k]?.[0] || sampleCaptions[k])}">`;
+  const name = esc(tableSpecs[k]?.[0] || sampleCaptions[k]);
   if (tableSpecs[k])
     return `<div class="table-tools">${filter}<span></span></div>
-    <div class="scrollable"><table><thead><tr>${tableSpecs[k][1].map((h, i) => `<th><button data-sort="${i}">${h}</button></th>`).join("")}</tr></thead><tbody></tbody></table></div>`;
+    <div class="scrollable" tabindex="0" role="region" aria-label="${name}"><table><thead><tr>${tableSpecs[k][1].map((h, i) => `<th><button data-sort="${i}">${h}</button></th>`).join("")}</tr></thead><tbody></tbody></table></div>`;
   if (k === "stac" || k === "catalog")
-    return `<div class="table-tools">${filter}<span></span></div><div class="scrollable records"></div>`;
-  if (k === "md" || k === "txt") {
-    const md = k === "md";
-    const text = md
-      ? samples.md
-          .slice(samples.md.indexOf("# Fields"), samples.md.indexOf("## "))
-          .replace(/<!--.*?-->/g, "")
-          .replace(/\[(.*?)\]\(.*?\)/g, "$1")
-          .trim()
-      : samples.txt;
-    return `<div tabindex="0" class="scrollable document ${k}">${
-      md
-        ? esc(text)
-            .replace(/^# (.*)/, "<h3>$1</h3>")
-            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-            .replace(/\x60(.*?)\x60/g, "<code>$1</code>")
-        : esc(text)
-    }</div>`;
-  }
+    return `<div class="table-tools">${filter}<span></span></div><div class="scrollable records" tabindex="0" role="region" aria-label="${name}"></div>`;
+  if (k === "md" || k === "txt")
+    return `<div class="scrollable document ${k}" tabindex="0" role="region" aria-label="${name}"></div>`;
   if (k === "pdf")
-    return `<div class="scrollable paper" tabindex="0"><img src="media/samples/rapid-1.jpg" alt="RapidAI4EO documentation, page 1"></div>`;
+    return `<div class="scrollable paper" tabindex="0" role="region" aria-label="${name}">${Array.from({ length: PDF_PAGES }, (_, i) =>
+      `<img ${i ? "data-src" : 'loading="lazy" src'}="${sampleDir}rapid-${i + 1}.webp" width="778" height="1100" alt="RapidAI4EO documentation, page ${i + 1}">`).join("")}</div>`;
   if (k === "photo")
-    return `<img src="media/samples/matopiba.jpg" alt="Satellite image of Matopiba in 2018" class="photo">`;
-  return `<canvas aria-label="${sampleCaptions[k]}"></canvas>${k === "weather" ? '<span class="heat">15°C <i></i> 33°C</span><span class="reading" hidden></span>' : ""}`;
+    return `<img src="${sampleDir}matopiba.jpg" loading="lazy" width="800" height="450" alt="Satellite image of Matopiba in 2018" class="photo" draggable="false">`;
+  // The first format is on screen at once. The others are hidden, so their stills wait.
+  const [w, h] = stills[k];
+  return `<img class="still" src="${stillURL(k)}" ${k === "mesh" ? "" : 'loading="lazy" '}width="${w}" height="${h}" alt="${name}" draggable="false"><canvas aria-hidden="true" hidden></canvas>${k === "weather" ? '<span class="heat">15°C <i></i> 33°C</span><span class="reading" hidden></span>' : ""}`;
 }
 function previewFooter(k) {
   if (k === "paris" || k === "photo")
@@ -65,104 +61,196 @@ function previewFooter(k) {
         <button aria-label="Zoom in">+</button>
       </div>`;
   const c = controls[k];
-  const action = { weather: "time", elevation: "depth", mesh: "rotation", pdf: "pages" }[k];
-  const hint = action || tableSpecs[k] ? `<span class="scroll-hint">Scroll ↔ for ${action || "rows"}</span>` : "";
-  return `<span>${tableSpecs[k]?.[0] || sampleCaptions[k]}</span>${hint}${c ? `<input type="range" min="${c[1]}" max="${c[2]}" value="${c[3]}" step="${c[4]}" aria-label="${c[0]}"><output>${c[5](c[3])}</output>` : ""}`;
+  const moves = c ? c[6] : k === "pdf" ? "pages" : tableSpecs[k] ? "rows" : "";
+  return `<span>${tableSpecs[k]?.[0] || sampleCaptions[k]}</span>${moves ? `<span class="scroll-hint"><i aria-hidden="true">↔</i> ${moves}</span>` : ""}${c || k === "pdf" ? `<output>${c ? c[5](c[3]) : "1 / " + PDF_PAGES}</output>` : ""}`;
 }
 
-function showPosition(pane, progress) {
-  const tab = $('.formats [data-pick="' + pane.dataset.pane + '"]');
-  tab.style.setProperty("--progress", Math.max(0, Math.min(1, progress)) * 100 + "%");
+// Loading ------------------------------------------------------------------------------------------
+// One request per file. A failed one is forgotten, so opening the format again retries it.
+const requests = new Map();
+function once(k, start) {
+  if (!requests.has(k)) {
+    const request = start();
+    requests.set(k, request);
+    request.catch(() => requests.delete(k));
+  }
+  return requests.get(k);
+}
+const loadTables = () =>
+  once("tables", () => new Promise((done, fail) => {
+    const script = document.createElement("script");
+    script.src = sampleDir + "samples.js";
+    script.onload = () => done(window.samples);
+    script.onerror = () => {
+      script.remove();
+      fail(Error("samples.js did not load"));
+    };
+    document.head.append(script);
+  }));
+const unpack = (k) =>
+  once(k, async () => {
+    const res = await fetch(sampleDir + k + ".bin");
+    if (!res.ok) throw Error(k + ": " + res.status);
+    return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  });
+
+// Wheel, drag, hover and keys ------------------------------------------------------------------------
+// ↔ moves through time, depth, rotation or rows. ↕ belongs to the page, except over a map that can still zoom.
+const PAUSE = 200; // ms without a wheel event: the next one starts a new gesture
+const wheel = { last: -PAUSE, fresh: true, screen: null };
+// Remember where each gesture began, so a page scroll that passes over a map is not caught by it.
+function watchWheel(signal) {
+  window.addEventListener("wheel", (e) => {
+    wheel.fresh = e.timeStamp - wheel.last > PAUSE;
+    wheel.last = e.timeStamp;
+    if (wheel.fresh) {
+      wheel.screen = e.target.closest?.(".screen") || null;
+      wheel.sideways = wheel.released = false;
+    }
+  }, { capture: true, passive: true, signal });
+}
+const wheelUnit = (e, screen) => (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? screen.clientHeight : 1);
+// Calls move(px) for a horizontal gesture. Trackpad fingers moving right go forward.
+function bindSideways(screen, signal, move) {
+  screen.addEventListener("wheel", (e) => {
+    if (wheel.screen !== screen || e.ctrlKey || e.metaKey) return;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (!sideways) {
+      // The small vertical drift of a horizontal swipe should not move the page.
+      if (wheel.sideways && Math.abs(e.deltaY) <= 4) e.preventDefault();
+      return;
+    }
+    wheel.sideways = true;
+    e.preventDefault();
+    move(-e.deltaX * wheelUnit(e, screen));
+  }, { passive: false, signal });
+}
+// Calls move(dx, dy, pressed) as a mouse moves over the screen or anything drags it.
+// touch-action: pan-y (use.css) leaves vertical swipes to the page.
+function bindPointer(screen, signal, move) {
+  let last, start, dragging = false;
+  const end = () => void (last = start = null);
+  const on = (type, fn) => screen.addEventListener(type, fn, { signal });
+  on("pointerdown", (e) => {
+    if (e.button || !e.isPrimary || e.target.matches("input")) return;
+    last = start = e;
+    dragging = false;
+  });
+  on("pointermove", (e) => {
+    if (!e.isPrimary) return;
+    const from = last;
+    last = e;
+    if (!from) return;
+    // A press becomes a drag after 4px, so buttons and links inside still click.
+    const dx = start && Math.abs(e.clientX - start.clientX), dy = start && Math.abs(e.clientY - start.clientY);
+    if (start && !dragging && Math.hypot(dx, dy) > 4) {
+      if (e.pointerType === "touch" && dy > dx) return end(); // a vertical swipe is the page's
+      dragging = true;
+      screen.setPointerCapture(e.pointerId);
+    }
+    if (!start || dragging) move(e.clientX - from.clientX, e.clientY - from.clientY, dragging);
+  });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) on(type, end);
+  on("click", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  screen.addEventListener("dragstart", (e) => e.preventDefault(), { signal });
+  // In slides the arrow keys turn the page. A click must not move them into the viewer.
+  if (slides) on("mousedown", (e) => {
+    if (!e.target.matches("input")) e.preventDefault();
+  });
+}
+// step(-1 | 1), or step(-Infinity | Infinity) for Home and End.
+function bindKeys(el, signal, step) {
+  el.addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[e.key];
+    if (!by || e.target !== el || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    step(by);
+  }, { signal });
 }
 
-function updateTrack(view, range) {
-  const position = (+range.value - +range.min) / (+range.max - +range.min);
-  range.style.setProperty("--position", position * 100 + "%");
-  if (view.dataset.sample) showPosition(view, position);
-}
-
-function stepRow(view, list, table, ticks) {
+// Tables, records, text and PDF --------------------------------------------------------------------
+function stepRow(list, table, ticks) {
   const rows = table.rows;
   if (!rows.length) return;
   const old = $("tr.active", table);
   const height = rows[0].getBoundingClientRect().height;
-  const index = old?.sectionRowIndex ?? Math.round(list.scrollTop / height);
+  const middle = (list.clientHeight - height * 2) / 2;
+  const index = old?.sectionRowIndex ?? (list.scrollTop ? Math.round((list.scrollTop + middle) / height) : 0);
   const row = rows[Math.max(0, Math.min(rows.length - 1, index + ticks))];
   old?.classList.remove("active");
   row.classList.add("active");
-  list.scrollTop = row.sectionRowIndex * height - (list.clientHeight - height * 2) / 2;
-  showPosition(view, (row.sectionRowIndex + 1) / rows.length);
+  list.scrollTop = row.sectionRowIndex * height - middle;
 }
-
-// Keep wheel gestures inside the visual, including when a control reaches its limit.
-// Accumulate small trackpad deltas before stepping a discrete value.
-function bindPreviewScroll(view, signal, zoom) {
-  const range = $('input[type="range"]', view);
-  const list = $(".scrollable", view);
-  const table = $("tbody", view);
-  let remainder = 0, last = 0;
-  function setValue(value) {
-    const before = range.value;
-    range.value = value;
-    if (range.value !== before) range.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  if (range) {
-    range.addEventListener("input", () => updateTrack(view, range), { signal });
-    updateTrack(view, range);
-    range.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse" || e.buttons) return;
-      const box = range.getBoundingClientRect();
-      const fraction = (e.clientX - box.left) / box.width;
-      setValue(+range.min + fraction * (+range.max - +range.min));
-    }, { signal });
-  }
-  view.addEventListener("wheel", (e) => {
-    if (e.metaKey || (e.ctrlKey && !zoom)) return;
-    const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    // Let tables and documents scroll natively. CSS contains their overscroll.
-    if (list?.contains(e.target) && (!horizontal || list.scrollWidth > list.clientWidth)) {
-      if (table && !horizontal) $("tr.active", table)?.classList.remove("active");
-      return;
-    }
-    e.preventDefault();
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.clientHeight : 1;
-    const delta = unit * (horizontal ? -e.deltaX : e.deltaY);
-    if (zoom) {
-      if (horizontal && !e.ctrlKey) return zoom(1, 0, 0, -delta, 0);
-      const r = $(".screen", view).getBoundingClientRect();
-      const amount = e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0025);
-      zoom(Math.exp(-Math.max(-0.7, Math.min(0.7, amount))), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
-      return;
-    }
-    if (list && (!horizontal || (!range && !table))) {
-      list.scrollTop += delta;
-      return;
-    }
-    if (!range && !table) return;
-    if (e.timeStamp - last > 180 || delta * remainder < 0) remainder = 0;
-    last = e.timeStamp;
-    const step = range ? Number(range.step || 1) : 1;
-    const steps = range ? (+range.max - +range.min) / step : 60;
-    // A normal wheel notch should also turn a page in short documents.
-    remainder += delta * Math.max(12, steps) / 960;
+function initList(pane, signal) {
+  const screen = $(".screen", pane), list = $(".scrollable", pane), table = $("tbody", pane);
+  const k = pane.dataset.sample, paper = k === "pdf";
+  let remainder = 0;
+  bindSideways(screen, signal, (px) => {
+    if (!table) return void (list.scrollTop += px * (paper ? 2.5 : 1));
+    if (wheel.fresh || px * remainder < 0) remainder = 0;
+    remainder += px / 16;
     const ticks = Math.trunc(remainder);
-    if (!ticks) return;
     remainder -= ticks;
-    if (table) return stepRow(view, list, table, ticks);
-    let value = +range.value + ticks * step;
-    if (view.dataset.sample === "mesh") value = (value % (steps + 1) + steps + 1) % (steps + 1);
-    setValue(value);
-  }, { passive: false, signal });
+    if (ticks) stepRow(list, table, ticks);
+  });
+  bindPointer(screen, signal, (dx, dy, pressed) => {
+    if (!pressed) return;
+    $("tr.active", list)?.classList.remove("active");
+    list.scrollTop += dx * (paper ? 4 : 2) - dy;
+  });
+  bindKeys(list, signal, (by) => {
+    if (table) return stepRow(list, table, by);
+    if (!isFinite(by)) return void (list.scrollTop = by < 0 ? 0 : list.scrollHeight);
+    const page = list.scrollHeight / PDF_PAGES;
+    list.scrollTop = paper ? (Math.round(list.scrollTop / page) + by) * page : list.scrollTop + by * 60;
+  });
+  if (paper) {
+    const output = $("output", pane);
+    list.addEventListener("scroll", () => {
+      const middle = list.scrollTop + list.clientHeight / 2;
+      output.textContent = Math.min(PDF_PAGES, 1 + Math.floor((middle / list.scrollHeight) * PDF_PAGES)) + " / " + PDF_PAGES;
+    }, { signal, passive: true });
+    return () => $$("[data-src]", list).forEach((img) => {
+      img.src = img.dataset.src;
+      img.removeAttribute("data-src");
+    });
+  }
+  let filled = false;
+  return () => loadTables().then((samples) => {
+    if (filled || signal.aborted) return;
+    filled = true;
+    if (k === "md" || k === "txt") list.innerHTML = documentText(k, samples);
+    else attachRecords(pane, k, samples[k].slice());
+  }).catch(() => {
+    // The file itself is still one click away.
+    if (!filled && !signal.aborted && !$(".missing", list))
+      list.insertAdjacentHTML("beforeend", `<p class="missing">${ext(CONTENT.overview.people.view, $(".titlebar", pane).href)}</p>`);
+  });
 }
-function attachRecords(pane, k) {
+function documentText(k, samples) {
+  if (k === "txt") return esc(samples.txt);
+  const text = samples.md
+    .slice(samples.md.indexOf("# Fields"), samples.md.indexOf("## "))
+    .replace(/<!--.*?-->/g, "")
+    .replace(/\[(.*?)\]\(.*?\)/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return esc(text)
+    .replace(/^# (.*)/, "<h3>$1</h3>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\x60(.*?)\x60/g, "<code>$1</code>");
+}
+function attachRecords(pane, k, rows) {
   const input = $(".filter", pane),
     count = $(".table-tools span", pane),
     list = $(".scrollable", pane);
-  const rows = samples[k].slice();
   const isTable = !!tableSpecs[k];
-  if (isTable) list.onscroll = () => {
-    if (!$("tr.active", list)) showPosition(pane, list.scrollTop / Math.max(1, list.scrollHeight - list.clientHeight));
-  };
   function update() {
     const query = input.value.toLowerCase().trim();
     const result = query ? rows.filter((row) => Object.values(row).join(" ").toLowerCase().includes(query)) : rows;
@@ -179,11 +267,10 @@ function attachRecords(pane, k) {
                 esc(r.title.replace(/^Planet Crisis Response — /, "")),
                 web + "planet/disasterdata/" + filePath(r.href.slice(2)),
               )
-            : `<details><summary>${esc(r.id)}</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`,
+            : `<details><summary>${esc(r.id || r.title)}</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>`,
         )
         .join("");
     list.scrollTop = 0;
-    if (isTable) showPosition(pane, 0);
     if (k === "catalog" && list.firstChild) list.firstChild.open = true;
   }
   input.oninput = update;
@@ -201,16 +288,8 @@ function attachRecords(pane, k) {
   update();
 }
 
-// Decode once. Geometry is already clipped and grids are downsampled during extraction.
-const unpacked = new Map();
-async function unpack(k) {
-  if (!unpacked.has(k)) {
-    const bytes = Uint8Array.from(atob(samples[k]), (c) => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    unpacked.set(k, new Response(stream).arrayBuffer());
-  }
-  return unpacked.get(k);
-}
+// Renderers ------------------------------------------------------------------------------------------
+// Geometry is already clipped and grids are downsampled during extraction.
 function meshRenderer(canvas, data) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
   if (!gl) return null;
@@ -270,8 +349,7 @@ function meshRenderer(canvas, data) {
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(18 / 255, 26 / 255, 27 / 255, 1);
   let tilt = -0.45;
-  return (angle, dx, dy) => {
-    tilt = Math.max(-1.5, Math.min(1.5, tilt + (dy || 0) * 0.009));
+  function draw(angle) {
     const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     const width = Math.max(360, Math.round(720 * ratio));
     if (canvas.width !== width || canvas.height !== 720) {
@@ -282,7 +360,9 @@ function meshRenderer(canvas, data) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(view, (angle * Math.PI) / 180, tilt, ratio);
     gl.drawElements(gl.TRIANGLES, 450000, gl.UNSIGNED_INT, 0);
-  };
+  }
+  draw.tilt = (dy) => (tilt = Math.max(-1.5, Math.min(1.5, tilt + dy * 0.009)));
+  return draw;
 }
 function parisRenderer(canvas, data) {
   const ctx = canvas.getContext("2d");
@@ -314,104 +394,6 @@ function parisRenderer(canvas, data) {
     }
   };
 }
-// Keep the point under the cursor (or between two fingertips) still while zooming.
-// The map fills the window. The photo starts with its entire extent visible.
-function initZoom(pane, signal, resize, painters) {
-  const screen = $(".screen", pane);
-  const [out, reset, into] = $$(".zoom-tools button", pane);
-  const map = pane.dataset.sample === "paris";
-  const initial = map ? 1.45 : 1;
-  let zoom = initial, x = 0, y = 0, frame;
-  let image = $("img", screen), drawMap;
-  const clamp = (v, limit) => Math.max(-limit, Math.min(limit, v));
-
-  function paint() {
-    frame = null;
-    const w = screen.clientWidth, h = screen.clientHeight;
-    if (!w || !h) return;
-    const label = Math.round(zoom * 100) + "%";
-    showPosition(pane, (zoom - 1) / 3);
-    reset.textContent = label;
-    reset.setAttribute("aria-label", "Reset view, currently " + label);
-    out.disabled = zoom === 1;
-    into.disabled = zoom === 4;
-    const sw = image ? image.naturalWidth : 1536, sh = image ? image.naturalHeight : 1024;
-    if (!sw || !sh) return;
-    const fit = map ? Math.max : Math.min;
-    const scale = fit(w / sw, h / sh) * zoom;
-    x = clamp(x, Math.max(0, (sw * scale - w) / 2));
-    y = clamp(y, Math.max(0, (sh * scale - h) / 2));
-    if (image) image.style.transform = "translate(" + x + "px," + y + "px) scale(" + zoom + ")";
-    else drawMap?.(w, h, scale, x, y);
-  }
-  function change(factor, cx = 0, cy = 0, dx = 0, dy = 0) {
-    const next = Math.max(1, Math.min(4, zoom * factor));
-    if (next === zoom && !dx && !dy) return;
-    x = cx + (x - cx) * next / zoom + dx;
-    y = cy + (y - cy) * next / zoom + dy;
-    zoom = next;
-    if (!frame) frame = requestAnimationFrame(paint);
-  }
-  out.onclick = () => change(1 / 1.25);
-  into.onclick = () => change(1.25);
-  reset.onclick = () => {
-    zoom = initial;
-    x = y = 0;
-    paint();
-  };
-  pane.onkeydown = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "+" || e.key === "=") change(1.25);
-    else if (e.key === "-") change(1 / 1.25);
-    else if (e.key === "0") reset.click();
-    else return;
-    e.preventDefault();
-  };
-  bindPreviewScroll(pane, signal, change);
-
-  const pointers = new Map();
-  screen.onpointerdown = (e) => {
-    if (e.button !== 0 || pointers.size >= 2) return;
-    screen.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, e);
-  };
-  screen.onlostpointercapture = (e) => pointers.delete(e.pointerId);
-  screen.onpointermove = (e) => {
-    const prev = pointers.get(e.pointerId);
-    if (!prev) return;
-    const dx = e.clientX - prev.clientX, dy = e.clientY - prev.clientY;
-    pointers.set(e.pointerId, e);
-    if (pointers.size === 1) return change(1, 0, 0, dx, dy);
-    const other = [...pointers.values()].find((p) => p.pointerId !== e.pointerId);
-    const distance = (p) => Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY);
-    const r = screen.getBoundingClientRect();
-    const cx = (prev.clientX + other.clientX - r.width) / 2 - r.left;
-    const cy = (prev.clientY + other.clientY - r.height) / 2 - r.top;
-    change(distance(e) / Math.max(1, distance(prev)), cx, cy, dx / 2, dy / 2);
-  };
-
-  painters.set(screen, paint);
-  resize.observe(screen);
-  signal.addEventListener("abort", () => cancelAnimationFrame(frame));
-  if (image) image.onload = paint;
-  else {
-    const canvas = $("canvas", screen);
-    unpack("paris").then((data) => {
-      if (signal.aborted) return;
-      drawMap = parisRenderer(canvas, data);
-      paint();
-    }).catch(() => {
-      if (signal.aborted) return;
-      image = new Image();
-      image.className = "backup";
-      image.alt = "Paris";
-      image.onload = paint;
-      canvas.replaceWith(image);
-      image.src = media + "paris13.webp";
-    });
-  }
-}
-
 function rasterRenderer(canvas, k, data) {
   const sea = k === "elevation",
     grid = sea ? new Int16Array(data) : new Uint8Array(data);
@@ -480,102 +462,230 @@ function rasterRenderer(canvas, k, data) {
   };
 }
 
+// Maps and photos -----------------------------------------------------------------------------------
+// Keep the point under the cursor (or between two fingertips) still while zooming.
+// The map fills the window. The photo starts with its entire extent visible.
+function initZoom(pane, signal, resize, painters) {
+  const screen = $(".screen", pane);
+  const [out, reset, into] = $$(".zoom-tools button", pane);
+  const map = pane.dataset.sample === "paris";
+  const initial = map ? 1.45 : 1, most = 4;
+  let zoom = initial, x = 0, y = 0, frame;
+  const image = $("img", screen);
+  let drawMap;
+  const clamp = (v, limit) => Math.max(-limit, Math.min(limit, v));
+
+  function paint() {
+    frame = null;
+    const w = screen.clientWidth, h = screen.clientHeight;
+    if (!w || !h) return;
+    const label = Math.round(zoom * 100) + "%";
+    reset.textContent = label;
+    reset.setAttribute("aria-label", "Reset view, currently " + label);
+    out.disabled = zoom === 1;
+    into.disabled = zoom === most;
+    const sw = image.width, sh = image.height;
+    const scale = (map ? Math.max : Math.min)(w / sw, h / sh) * zoom;
+    x = clamp(x, Math.max(0, (sw * scale - w) / 2));
+    y = clamp(y, Math.max(0, (sh * scale - h) / 2));
+    if (drawMap) drawMap(w, h, scale, x, y);
+    else image.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
+  }
+  function change(factor, cx = 0, cy = 0, dx = 0, dy = 0) {
+    const next = Math.max(1, Math.min(most, zoom * factor));
+    if (next === zoom && !dx && !dy) return;
+    x = cx + (x - cx) * next / zoom + dx;
+    y = cy + (y - cy) * next / zoom + dy;
+    zoom = next;
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
+  const fromCentre = (e) => {
+    const r = screen.getBoundingClientRect();
+    return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2];
+  };
+  out.onclick = () => change(1 / 1.25);
+  into.onclick = () => change(1.25);
+  reset.onclick = () => {
+    zoom = initial;
+    x = y = 0;
+    paint();
+  };
+  pane.onkeydown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") change(1.25);
+    else if (e.key === "-") change(1 / 1.25);
+    else if (e.key === "0") reset.click();
+    else return;
+    e.preventDefault();
+  };
+  bindKeys(screen, signal, (by) => isFinite(by) && change(1, 0, 0, -40 * by));
+
+  bindSideways(screen, signal, (px) => change(1, 0, 0, -px));
+  screen.addEventListener("wheel", (e) => {
+    const pinch = e.ctrlKey; // how browsers report a trackpad pinch
+    if (e.metaKey || (!pinch && (wheel.screen !== screen || Math.abs(e.deltaX) > Math.abs(e.deltaY)))) return;
+    if (!pinch) {
+      // At a limit the page scrolls again, from the next gesture on.
+      if (wheel.fresh) wheel.released = e.deltaY > 0 ? zoom === 1 : zoom === most;
+      if (wheel.released || wheel.sideways) return;
+    }
+    e.preventDefault();
+    const amount = e.deltaY * wheelUnit(e, screen) * (pinch ? 0.01 : 0.0025);
+    change(Math.exp(-clamp(amount, 0.7)), ...fromCentre(e));
+  }, { passive: false, signal });
+
+  const pointers = new Map();
+  let tap = null, moved = 0;
+  screen.onpointerdown = (e) => {
+    if (e.button !== 0 || pointers.size >= 2) return;
+    screen.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e);
+    moved = pointers.size > 1 ? Infinity : 0;
+  };
+  screen.onlostpointercapture = (e) => pointers.delete(e.pointerId);
+  screen.onpointermove = (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.clientX, dy = e.clientY - prev.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    pointers.set(e.pointerId, e);
+    // The first pixels of a swipe may still turn out to be the page scrolling.
+    if (pointers.size === 1) return void (e.pointerType === "touch" && moved < 10 ? 0 : change(1, 0, 0, dx, dy));
+    const other = [...pointers.values()].find((p) => p.pointerId !== e.pointerId);
+    const distance = (p) => Math.hypot(p.clientX - other.clientX, p.clientY - other.clientY);
+    const [ax, ay] = fromCentre(prev), [bx, by] = fromCentre(other);
+    change(distance(e) / Math.max(1, distance(prev)), (ax + bx) / 2, (ay + by) / 2, dx / 2, dy / 2);
+  };
+  // Double tap or double click zooms in, and back out from the closest view.
+  screen.onpointerup = (e) => {
+    if (moved > 8 || !pointers.has(e.pointerId)) return void (tap = null);
+    if (tap && e.timeStamp - tap.timeStamp < 320 && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 30) {
+      tap = null;
+      if (zoom === most) reset.click();
+      else change(2, ...fromCentre(e));
+    } else tap = e;
+  };
+  // Two fingers always belong to the map.
+  for (const type of ["touchstart", "touchmove"])
+    screen.addEventListener(type, (e) => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+    }, { passive: false, signal });
+  if (slides) screen.addEventListener("mousedown", (e) => e.preventDefault(), { signal });
+
+  painters.set(screen, paint);
+  resize.observe(screen);
+  signal.addEventListener("abort", () => cancelAnimationFrame(frame));
+  if (!map) return () => {};
+  return () => unpack("paris").then((data) => {
+    if (signal.aborted || drawMap) return;
+    const canvas = $("canvas", screen);
+    drawMap = parisRenderer(canvas, data);
+    paint();
+    canvas.hidden = false;
+    image.hidden = true;
+  }).catch(() => {}); // the still zooms and pans too
+}
+
+// 3D model, ocean depth and forecast ------------------------------------------------------------------
+function initValue(pane, signal, resize, painters) {
+  const k = pane.dataset.sample;
+  const [label, min, max, first, step, format] = controls[k];
+  const screen = $(".screen", pane), canvas = $("canvas", pane), output = $("output", pane);
+  const turns = k === "mesh", span = max - min;
+  let position = first, value = first, draw = null, frame;
+  function paint() {
+    frame = null;
+    if (draw && screen.clientWidth) draw(value);
+  }
+  const request = () => (frame ||= requestAnimationFrame(paint));
+  function move(by) {
+    if (!draw) return;
+    position = turns ? (((position + by) % span) + span) % span : Math.max(min, Math.min(max, position + by));
+    const next = Math.round(position / step) * step;
+    if (next === value) return;
+    value = next;
+    describe();
+    request();
+  }
+  function describe() {
+    output.textContent = format(value);
+    screen.setAttribute("aria-valuenow", value);
+    screen.setAttribute("aria-valuetext", format(value));
+  }
+  function start(data) {
+    draw = turns ? meshRenderer(canvas, data) : rasterRenderer(canvas, k, data);
+    if (!draw) return; // no WebGL
+    // Only now can the value change. Before that this is a picture.
+    for (const [name, v] of Object.entries({ role: "slider", tabindex: 0, "aria-label": label, "aria-valuemin": min, "aria-valuemax": max }))
+      screen.setAttribute(name, v);
+    pane.classList.add("live");
+    describe();
+    canvas.hidden = false;
+    draw(value);
+    $(".still", screen).hidden = true;
+    bindSideways(screen, signal, (px) => move((px / 960) * span));
+    bindPointer(screen, signal, (dx, dy, pressed) => {
+      if (turns && pressed) {
+        draw.tilt(dy);
+        request();
+        move(dx);
+      } else move((dx / screen.clientWidth) * span * (turns ? 0.5 : 1));
+    });
+    bindKeys(screen, signal, (by) => {
+      if (isFinite(by)) move(by * step * (turns ? 5 : 1));
+      else move((by < 0 ? min : max) - position);
+    });
+    painters.set(canvas, paint);
+    resize.observe(canvas);
+  }
+  signal.addEventListener("abort", () => cancelAnimationFrame(frame));
+  let waiting = turns; // the 1.6 MB model opens the page as a picture and loads on first contact
+  return function open() {
+    if (!window.DecompressionStream) return;
+    if (waiting) {
+      waiting = false;
+      const area = pane.closest(".scene"), cues = ["pointermove", "pointerdown", "focusin", "keydown"];
+      const load = () => {
+        for (const cue of cues) area.removeEventListener(cue, load);
+        if (!signal.aborted) open();
+      };
+      for (const cue of cues) area.addEventListener(cue, load, { signal, passive: true });
+      return;
+    }
+    return unpack(k).then((data) => {
+      if (!signal.aborted && !draw) start(data);
+    }).catch(() => {}); // the still stays
+  };
+}
+
+// Returns open(pane), called each time a format is chosen.
 function initPreviews(signal) {
-  const painters = new Map();
+  const painters = new Map(), openers = new Map();
   const resize = new ResizeObserver((entries) => {
     for (const entry of entries) if (entry.contentRect.width) painters.get(entry.target)?.();
   });
   signal.addEventListener("abort", () => resize.disconnect());
-  for (const card of $$("#built .compare, #built .forecast")) bindPreviewScroll(card, signal);
+  watchWheel(signal);
   for (const pane of $$(".window .pane")) {
     const k = pane.dataset.sample;
-    if (k === "paris" || k === "photo") {
-      initZoom(pane, signal, resize, painters);
-      continue;
-    }
-    bindPreviewScroll(pane, signal);
-    if ($(".filter", pane)) {
-      attachRecords(pane, k);
-      continue;
-    }
-    const input = $("input", pane);
-    if (!input) continue;
-    let draw;
-    const canvas = $("canvas", pane);
-    const paint = (dx, dy) => {
-      const value = +input.value;
-      $("output", pane).textContent = controls[k][5](value);
-      input.setAttribute("aria-valuetext", controls[k][5](value));
-      if (!canvas || canvas.clientWidth) draw?.(value, dx, dy);
-    };
-    input.oninput = () => paint();
-    if (k === "pdf") {
-      const img = $("img", pane);
-      draw = (n) => {
-        img.src = "media/samples/rapid-" + n + ".jpg";
-        img.alt = "RapidAI4EO documentation, page " + n;
-        img.parentElement.scrollTop = 0;
-      };
-      for (let i = 2; i <= 7; i++) new Image().src = "media/samples/rapid-" + i + ".jpg";
-    } else {
-      const fallback = () => {
-        if (signal.aborted) return;
-        // The archived renderings have discrete steps and a different HRRR run.
-        const [label, prefix, min, max, initial, format] = {
-          mesh: ["Smithsonian · Rotate", "angle", 0, 35, 6, (i) => i * 10 + "°"],
-          elevation: ["GEBCO · Ocean depth", "depth", 0, 2, 1, (i) => controls.elevation[5](i * 2000)],
-          weather: ["Air temperature · 23 Oct 2026, 18 UTC", "hrrr", 0, 8, 1, (i) => "+" + i * 6 + " h"],
-        }[k];
-        $(".meta > span", pane).textContent = label;
-        $(".heat", pane)?.remove();
-        const img = new Image();
-        img.alt = label;
-        img.className = "backup";
-        canvas.replaceWith(img);
-        Object.assign(input, { min, max, step: 1, value: initial });
-        input.oninput = () => {
-          img.src = media + prefix + input.value + ".webp";
-          const caption = format(+input.value);
-          $("output", pane).textContent = caption;
-          input.setAttribute("aria-valuetext", caption);
-        };
-        input.dispatchEvent(new Event("input"));
-      };
-      if (!window.DecompressionStream) {
-        fallback();
-        continue;
-      }
-      unpack(k)
-        .then((data) => {
-          if (signal.aborted) return;
-          draw = k === "mesh" ? meshRenderer(canvas, data) : rasterRenderer(canvas, k, data);
-          if (!draw) {
-            fallback();
-            return;
-          }
-          painters.set(canvas, paint);
-          resize.observe(canvas);
-          paint();
-        })
-        .catch(fallback);
-      if (k === "mesh") {
-        let last;
-        canvas.onpointerdown = (e) => {
-          canvas.setPointerCapture(e.pointerId);
-          last = e;
-        };
-        canvas.onlostpointercapture = () => (last = null);
-        canvas.onpointermove = (e) => {
-          if (!last || last.pointerId !== e.pointerId) return;
-          const dx = e.clientX - last.clientX,
-            dy = e.clientY - last.clientY;
-          input.value = (+input.value + dx + 360) % 360;
-          last = e;
-          updateTrack(pane, input);
-          paint(dx, dy);
-        };
-      }
-    }
+    const init = controls[k] ? initValue : k === "paris" || k === "photo" ? initZoom : initList;
+    openers.set(pane, init(pane, signal, resize, painters));
   }
-  return (pane) => painters.get($("canvas", pane))?.();
+  const open = (pane) => openers.get(pane)?.();
+  // Reaching for the list is the cue to fetch what the next hover will show.
+  $(".formats").addEventListener("pointerenter", () => {
+    loadTables().catch(() => {});
+    for (const k in stills) new Image().src = stillURL(k);
+  }, { signal, once: true });
+  // The first format swaps its still for the model once the page itself has settled, or on the first touch.
+  const first = $(".window .pane"), start = () => open(first);
+  $(".window").addEventListener("pointerenter", start, { signal, once: true });
+  $(".window").addEventListener("focusin", start, { signal, once: true });
+  const { saveData, effectiveType = "4g" } = navigator.connection || {};
+  if (!saveData && effectiveType === "4g") {
+    const idle = () => (window.requestIdleCallback || setTimeout)(() => signal.aborted || start());
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { signal, once: true });
+  }
+  return open;
 }

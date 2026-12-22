@@ -23,3 +23,7 @@ IBM Plex Sans and IBM Plex Mono are distributed under the SIL Open Font License.
 | Image | FTW Matopiba 2018 JPEG. |
 | PDF | Seven pages of Planet RapidAI4EO documentation rendered locally by pdftoppm at 1,100 pixels on the long edge. |
 | ZIP | LILA BC 12 lakes. Read the central directory and inflate the start of data_12_lakes.csv to show 120 rows from Clear Pond. |
+
+## Tile request pictures
+
+`media/range/` (world, Europe, Japan and Andes) is made from the [GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29), GEBCO Compilation Group (2025), read from [ausantarctic/gebco](https://source.coop/ausantarctic/gebco) on Source. The grid is in the public domain; GEBCO asks to be credited. Elevations are shaded in Source's ink and bone by `tools/prepare-gebco.cjs`. Not for navigation.

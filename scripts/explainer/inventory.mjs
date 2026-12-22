@@ -4,7 +4,7 @@ import { inspect, cloudAddress } from "./datasets.mjs";
 
 const box = {};
 box.window = box;
-for (const name of ["presets", "snapshot", "content/use", "content/overview"]) {
+for (const name of ["cloud", "presets", "snapshot", "content/use", "content/overview"]) {
   vm.runInNewContext(fs.readFileSync(new URL("../../public/-/explainer/" + name + ".js", import.meta.url), "utf8"), box);
 }
 const presets = vm.runInNewContext("presets", box);

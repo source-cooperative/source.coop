@@ -6,8 +6,9 @@ CONTENT.overview = {
   // Rail labels, by scene id, in scene order.
   rail: {
     overview: "Overview",
+    gain: "What Source adds to a bucket",
     storage: "Bring data from anywhere",
-    product: "Product",
+    product: "Anatomy of a data product",
     people: "People and software",
     reuse: "Examples",
     more: "Explore Source",
@@ -16,7 +17,6 @@ CONTENT.overview = {
   opening: {
     title: "Source Cooperative",
     titleEnd: "Explained",
-    tagline: "Data publishing at any scale for everyone.",
     // The opening image for each saved product (context.js "preview"): compare() arguments.
     previews: {
       fields: ["media/fields/kansas.webp", "media/fields/boundaries.svg", "Satellite", "Fields", "Reveal predicted field boundaries in Kansas", 38, "fields"],
@@ -26,14 +26,121 @@ CONTENT.overview = {
     // Caption under the opening image, by the product's preview type.
     captions: { fields: "Kansas, USA · 2023", water: "Ethiopia · Predicted streams", planet: "France · 2018" },
     wire: "Publish",
-    next: "Where do my files go?",
+  },
+
+  // One frame: the raw listing of a bucket becomes the product's page on Source.
+  // The last six rows stay where they are and become the page's file list. Sizes and dates
+  // come from the public listings, read 22 Dec 2026. Narrow screens show more rows.
+  gain: {
+    title: "What Source adds to a bucket",
+    // In the order they appear. Each one lights up its part of the page.
+    items: [
+      ["url", "Stable URL"],
+      ["title", "Title and publisher"],
+      ["map", "Preview"],
+      ["usage", "Usage numbers"],
+    ],
+    example: "Example",
+    before: "Show the raw bucket",
+    requests: "Requests",
+    source: [
+      "source.coop:src/components/features/products/ProductMetaContent.tsx",
+      "source.coop:src/components/features/analytics/UsageCard.tsx",
+    ],
+    // Products with a saved listing, preview and usage. Any other product shows the first one, marked as an example.
+    products: {
+      "ftw/global-data-2e": {
+        images: ["media/fields/kansas.webp", "media/fields/boundaries.svg"],
+        caption: "Kansas, USA · 2023",
+        file: "vector/2023/fields-2023.pmtiles",
+        rows: [
+          ["AGENTS.md", 5582, "2026-12-04"],
+          ["README.md", 9020, "2026-12-04"],
+          ["assets/readme/change-matopiba-2018.jpg", 39455, "2026-10-07"],
+          ["assets/readme/change-matopiba-2025.jpg", 63121, "2026-10-07"],
+          ["catalog.json", 3178, "2026-12-04"],
+          ["ftw-logo.svg", 8430, "2026-10-07"],
+          ["index/raster-lite.parquet", 223008, "2026-12-04"],
+          ["index/raster.parquet", 20386279, "2026-12-04"],
+          ["index/vector.parquet", 56848, "2026-12-04"],
+          ["intermediate/outlines-compact/2017/01KFS_0_0.parquet", 968172, "2026-10-06"],
+          ["intermediate/outlines-compact/2017/04QDK_0_0.parquet", 863716, "2026-10-06"],
+          ["intermediate/outlines-compact/2017/04QEJ_0_0.parquet", 795547, "2026-10-06"],
+          ["vector/2023/README.md", 1752, "2026-11-25"],
+          ["vector/2023/cells-2023.pmtiles", 130553320, "2026-11-25"],
+          ["vector/2023/cells_a5r7_2023.parquet", 2152646, "2026-11-25"],
+          ["vector/2023/collection.json", 28559, "2026-12-01"],
+          ["vector/2023/fields-2023.pmtiles", 39741770184, "2026-11-25"],
+          ["vector/2023/zone=14/utm14.parquet", 3394634682, "2026-11-25"],
+        ],
+      },
+      "fika/waternet": {
+        images: ["media/previews/waternet.webp"],
+        caption: "Ethiopia · Predicted streams",
+        file: "pmtiles/1020018110.pmtiles",
+        // Requests per day, 25 Nov to 22 Dec 2026, from the product page.
+        totals: { requests: 30350, downloads: 2010, bytes: 2799940286880, countries: 28 },
+        requests: [150, 110, 250, 820, 10, 3190, 2730, 4620, 590, 310, 60, 60, 5480, 1880, 300, 190, 400, 4720, 1310, 230, 100, 70, 70, 140, 570, 1190, 770, 30],
+        start: "2026-11-25",
+        rows: [
+          ["README.md", 6467, "2026-09-30"],
+          ["pmtiles/1020000010.pmtiles", 1550663935, "2024-11-13"],
+          ["pmtiles/1020011530.pmtiles", 1656281793, "2024-11-13"],
+          ["pmtiles/1020018110.pmtiles", 2193763975, "2024-11-13"],
+          ["pmtiles/1020021940.pmtiles", 1725365755, "2024-11-13"],
+          ["pmtiles/1020027430.pmtiles", 2537684639, "2024-11-13"],
+          ["pmtiles/1020034170.pmtiles", 1469592908, "2024-11-13"],
+          ["pmtiles/1020035180.pmtiles", 475301049, "2024-11-13"],
+          ["pmtiles/1020040190.pmtiles", 739645206, "2024-11-13"],
+          ["pmtiles/2020000010.pmtiles", 1004750643, "2024-11-13"],
+          ["pmtiles/2020003440.pmtiles", 1386209100, "2024-11-13"],
+          ["raster/10_15.tif", 112922226, "2024-11-08"],
+          ["raster/12_17.tif", 198440653, "2024-11-08"],
+          ["raster/14_12.tif", 54412491, "2024-11-08"],
+          ["raster/15_29.tif", 282505488, "2024-11-08"],
+          ["raster/17_14.tif", 70456953, "2024-11-08"],
+          ["raster/18_24.tif", 365095479, "2024-11-08"],
+          ["raster/18_33.tif", 916968175, "2024-11-08"],
+        ],
+      },
+      "planet/rapidai4eo": {
+        images: ["media/planet/2018-07-12.png"],
+        caption: "France · 2018",
+        file: "imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif",
+        totals: { requests: 1556500, downloads: 1556380, bytes: 40815757680, countries: 14 },
+        requests: [0, 10, 1551350, 1610, 10, 20, 20, 1470, 10, 40, 70, 20, 0, 50, 150, 50, 30, 20, 40, 40, 130, 30, 20, 140, 50, 30, 90, 1000],
+        start: "2026-11-25",
+        rows: [
+          ["README.md", 4160, "2023-05-15"],
+          ["documentation.pdf", 247728, "2023-05-15"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-03.tif", 241544, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-08.tif", 240191, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-13.tif", 233293, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-18.tif", 235583, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-23.tif", 237319, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-05-28.tif", 238051, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-02.tif", 236975, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-07.tif", 234350, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-12.tif", 237523, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-17.tif", 237607, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-22.tif", 245217, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-06-27.tif", 242463, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-02.tif", 241994, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-07.tif", 235618, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif", 231692, "2022-08-22"],
+          ["imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-17.tif", 231917, "2022-08-22"],
+        ],
+      },
+    },
   },
 
   storage: {
     title: "Bring data from anywhere",
     local: { title: "On your computer", text: ["Upload files or a folder to Source.", "No bucket needed."] },
     cloud: { title: "In the cloud", text: "Connect your storage. Files stay in place." },
-    switchProvider: ". Show another cloud provider",
+    // Keys of PROVIDERS (cloud.js), in this order.
+    providers: ["gcs", "azure", "s3", "r2"],
+    compatible: "S3-compatible",
     catalog: "Source catalog",
     // Rows of the catalog, top to bottom. "preset" reuses a product from context.js.
     rows: [
@@ -43,42 +150,44 @@ CONTENT.overview = {
         product: "tyler/rle-files",
         publisher: "Tyler Erickson",
         title: "RLE Assessment Files",
-        cloud: "Google Cloud",
         provider: "gcs",
       },
     ],
     deep: { label: "Explore publishing options", href: "publish.html" },
   },
 
-  // The product window. Its seven parts come in three groups: what the publisher writes on Source,
-  // the objects in the bucket, and what Source adds.
+  // The product window. Its parts are either in the bucket or on Source, and each has one
+  // manager: "by" is a key of "managers". Docs: https://docs.source.coop/core-concepts
   anatomy: {
     title: "Anatomy of a data product",
     label: "Product features",
+    managed: "Managed by",
+    managers: { bucket: "Bucket owner", publisher: "Publisher", source: "Source" },
+    example: "Example",
     groups: [
       {
-        label: "Written on Source",
+        id: "bucket",
+        label: "In the bucket",
         parts: [
-          ["id", "Product ID"],
-          ["title", "Title"],
-          ["description", "Description"],
-          ["publisher", "Publisher"],
-          ["visibility", "Visibility"],
+          ["files", "Contents", "bucket"],
+          ["license", "License", "bucket"],
+        ],
+        source: ["source.coop:src/types/storage.ts", "data.source.coop:src/handlers.rs"],
+      },
+      {
+        id: "source",
+        label: "On Source",
+        parts: [
+          ["id", "Product ID", "publisher"],
+          ["title", "Title", "publisher"],
+          ["description", "Description", "publisher"],
+          ["publisher", "Publisher", "publisher"],
+          ["visibility", "Visibility", "publisher"],
+          ["analytics", "Analytics", "source"],
         ],
         source: [
           "source.coop:src/types/product.ts",
           "source.coop:src/components/features/products/ProductMetaContent.tsx",
-        ],
-      },
-      {
-        label: "In the bucket",
-        parts: [["files", "Contents"]],
-        source: ["source.coop:src/types/storage.ts", "data.source.coop:src/handlers.rs"],
-      },
-      {
-        label: "Added by Source",
-        parts: [["analytics", "Analytics"]],
-        source: [
           "data.source.coop:src/analytics.rs",
           "source.coop:src/components/features/analytics/UsageCard.tsx",
         ],
@@ -159,12 +268,13 @@ CONTENT.overview = {
   reuse: {
     title: "What people have already built",
     next: "Explore Source",
+    // Names and titles as on the Use data page (content/use.js, "built").
     items: [
       {
         id: "fika",
         name: "Fika",
         format: "PMTiles",
-        short: "Stream maps for footbridge planning",
+        short: "Footbridge planning in Ethiopia",
         href: "use.html#fika",
         preview: {
           compare: [
@@ -181,7 +291,7 @@ CONTENT.overview = {
         id: "earth-genome",
         name: "Earth Genome",
         format: "GeoTIFF",
-        short: "Annual satellite mosaics",
+        short: "The Ucayali River, Peru",
         href: "use.html#earth-genome",
         preview: {
           compare: [
@@ -198,7 +308,7 @@ CONTENT.overview = {
         id: "dynamical",
         name: "dynamical.org",
         format: "Zarr",
-        short: "A 48-hour weather forecast archive",
+        short: "NOAA’s 48-hour forecast",
         href: "use.html#dynamical",
         preview: {
           forecast: {

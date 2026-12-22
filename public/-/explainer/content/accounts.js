@@ -4,26 +4,23 @@ CONTENT.accounts = {
   rail: {
     accounts: "Accounts",
     roles: "Roles",
+    "your-roles": "Your roles",
     visibility: "Visibility",
     service: "Service accounts",
   },
-  details: "Details",
   accounts: {
     title: "Accounts",
-    steps: [
-      ["Individual", "Anyone can create an individual account."],
-      ["Organizations", "You can join multiple organizations to publish as a team."],
-      ["Roles", "You could be a Writer in one organization and an Owner in another."],
-    ],
     person: "You",
     type: "Individual account",
-    // The organizations are real. These memberships and roles are only an example.
+    // The organizations are real. These memberships are only an example: a signed-in person sees their own.
     examples: [
-      ["Planet", "Writer"],
-      ["Fields of The World", "Owner"],
+      { account: "planet", role: "Writer" },
+      { account: "ftw", role: "Owner" },
     ],
-    exampleLabel: "Example memberships",
-    detailTitle: "Individual accounts",
+    example: "Example",
+    diagramLabel: "Memberships",
+    more: (n) => "+ " + n + " more",
+    // What needs approval, under the drawing.
     columns: ["Action", "What you need"],
     rows: [
       ["Download public data", "No account"],
@@ -36,7 +33,6 @@ CONTENT.accounts = {
       ],
       ["Connect your own bucket", "Approval from Source", "bring-your-own-bucket"],
     ],
-    guide: ["Create an account", "create-an-account"],
     source: [
       "source.coop:src/types/shared.ts",
       "source.coop:src/lib/api/authz.ts",
@@ -72,7 +68,7 @@ CONTENT.accounts = {
           ["Edit product details", 3],
           ["See full analytics", 3],
           ["Invite members", 3],
-          ["Deactivate product", 3],
+          ["Deactivate product³", 3],
           ["Grant owner access", 4],
           ["Delete product", 4],
         ],
@@ -82,11 +78,11 @@ CONTENT.accounts = {
         hint: "organization-wide role only",
         abilities: [
           ["Create products", 3],
-          ["Manage data connections³", 3],
+          ["Manage data connections⁴", 3],
         ],
       },
     ],
-    note: "¹ Where restricted access is available. ² Requires writable storage. ³ Its own buckets need <code>create_data_connections</code>.",
+    note: "¹ Where restricted access is available. ² Requires writable storage. ³ Only Source can reactivate it. ⁴ Its own buckets need Source’s approval.",
     readOnly: "Read-only storage",
     next: "Who can see the data?",
     source: [
@@ -94,6 +90,24 @@ CONTENT.accounts = {
       "source.coop:src/lib/api/authz.ts",
       "source.coop:src/lib/operations/mirrors.ts",
     ],
+  },
+  // Signed-in people only: every role they hold, then an organization they are not in.
+  yourRoles: {
+    title: "Your roles",
+    columns: ["Account", "Role"],
+    // The lowest role that can do each, as in the table above.
+    abilities: [
+      ["Read restricted files", 1],
+      ["Upload files", 2],
+      ["Edit product details", 3],
+      ["Grant owner access", 4],
+    ],
+    personal: "Personal account",
+    outside: "Not a member",
+    // First one the person has no role in.
+    others: ["planet", "ftw", "fika", "tessera", "protomaps", "ctrees"],
+    names: { tessera: "Tessera", protomaps: "Protomaps", ctrees: "CTrees" },
+    next: "Who can see the data?",
   },
   visibility: {
     title: "Who can see the data?",
@@ -104,7 +118,7 @@ CONTENT.accounts = {
       ["Anyone with a link", true, true, false],
       ["Members", true, true, true],
     ],
-    note: "¹ Works where the product’s data connection allows it. None of Source’s own connections do today.",
+    note: "¹ Not on Source’s own storage today.",
     next: "Service accounts",
     source: [
       "source.coop:src/types/product.ts",
@@ -114,8 +128,8 @@ CONTENT.accounts = {
   },
   service: {
     title: "Service accounts",
-    line: "A service account lets a machine access data on your behalf.",
     rows: [
+      ["Used by", "Scripts, scheduled jobs and GitHub Actions"],
       ["Owner", "You or your organization"],
       ["Access", "Read only or read and write, per product"],
       ["Sign-in", "API key or GitHub Actions token"],

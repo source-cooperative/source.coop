@@ -1,7 +1,7 @@
 // Everything the Under the hood page says. pages/hood.js only draws it.
 // "source": files in Source's code an entry is based on ("repo:path" under github.com/source-cooperative).
 // Commits read: source.coop a96edb2 (8 Dec 2026), data.source.coop efa8915 (2 Dec 2026),
-// source-coop-cli ec9b20f (4 Dec 2026). See ATTRIBUTION.md.
+// source-coop-cli ec9b20f (4 Dec 2026). See README.md, “Data”.
 window.CONTENT = window.CONTENT || {};
 CONTENT.hood = {
   rail: {
@@ -10,32 +10,43 @@ CONTENT.hood = {
     code: "Guides",
   },
 
-  // The read this scene follows: the reader's own product, or, for the default walkthrough,
-  // a real product kept on Azure, so the first storage an engineer sees is not Amazon S3.
-  follow: "planet/rapidai4eo",
-
+  // GEBCO Compilation Group (2025), GEBCO 2025 Grid. See tools/prepare-gebco.cjs.
+  follow: "ausantarctic/gebco",
   request: {
-    title: "How a file reaches you",
-    path: "imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif",
-    image: "media/planet/2018-07-12.png",
-    reads: [
-      ["GeoTIFF header", "0-417", "418 B"],
-      ["Image tile", "418-231691", "231,274 B"],
+    title: "How Source serves a file",
+    listTitle: "How Source lists files",
+    access: "Checks access",
+    find: "Locates the file",
+    findList: "Locates the folder",
+    cloudRoot: "s3://us-west-2.opendata.source.coop/ausantarctic/gebco/",
+    fikaRoot: "s3://us-west-2.opendata.source.coop/fika/waternet/",
+    path: "GEBCO_2025.tif",
+    image: "media/range/world.webp",
+    size: 3263078317,
+    index: [0, 235282],
+    // Label, overview-4 tile column and row, offset and compressed length.
+    tiles: [
+      ["Europe", 5, 1, 10680081, 311805],
+      ["Japan", 9, 1, 11969630, 362126],
+      ["Andes", 3, 3, 17410776, 329080],
     ],
-    crops: [
-      [
-        "Full image",
-        "200 × 200 px · 3 m per pixel",
-        "Your tool reads the header to find the image tile. Source returns the requested bytes from Azure.",
-      ],
-      [
-        "Center crop",
-        "100 × 100 px · 300 m across",
-        "Your tool turns a bounding box into byte ranges. This file has one tile, so the tool reads it all and crops locally.",
-      ],
-    ],
-    other: "Your tool asks Source for the first kilobyte. Source checks access and forwards the range to storage.",
-    listing: "Your tool asks Source for up to ten objects. Source checks access before listing the files.",
+    planet: {
+      product: "planet/rapidai4eo",
+      // The file's own georeference: 43.5° N, 0.1° E.
+      place: "France",
+      cloudRoot: "https://radiantearth.blob.core.windows.net/mlhub/rapidai4eo/",
+      path: "imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif",
+      image: "media/planet/2018-07-12.webp",
+      index: [0, 418],
+      tile: [418, 231274],
+    },
+    guide:
+      "Your map reads the GeoTIFF index to find the tile’s byte range. Source forwards that range to storage and streams the bytes back. Your map draws the tile.",
+    single:
+      "Your map reads the index and requests the image’s only tile. Source streams those bytes from Azure.",
+    other:
+      "Your tool requests up to the first 1,024 bytes. Source forwards the range to storage and streams the response back.",
+    listing: "Source lists up to ten entries in the connected folder for your tool.",
     source: [
       "data.source.coop:src/lib.rs",
       "data.source.coop:src/source_api/registry.rs",
@@ -43,96 +54,62 @@ CONTENT.hood = {
       "data.source.coop:src/backend_auth.rs",
       "data.source.coop:src/analytics.rs",
     ],
-    next: "Source Architecture",
+    next: "Source architecture",
   },
 
   parts: {
-    title: "Source Architecture",
-    label: "Source website and data proxy",
+    title: "Source architecture",
+    label: "How the website and data proxy connect to storage",
     code: "Code",
     next: "Source guides",
-    defaultNote: "The catalog describes the product. The files live in cloud storage.",
-    notes: {
-      people: "Open a product page to browse files, read the README or preview data.",
-      web: "The website reads the catalog and uses the data proxy to preview files.",
-      catalog: "DynamoDB stores product descriptions, accounts, memberships and storage connections.",
-      login: "Ory handles sign-in. Source uses your identity to check permissions.",
-      api: "The API looks up the product and checks access against the catalog.",
-      analytics: "The proxy records requests. The website displays the counts.",
-      tools: "Tools can request a whole file or a range of bytes over HTTP.",
-      proxy: "The proxy checks access through the API and routes file requests to storage.",
-      storage: "Source can serve files from Azure, Google Cloud or Amazon S3.",
+    views: ["Overview", "Product page", "File request"],
+    nodes: {
+      browser: ["Browser", ""],
+      tools: ["Tools", "GDAL, DuckDB"],
+      web: ["source.coop", "Website & metadata API"],
+      proxy: ["data.source.coop", "S3-compatible data proxy"],
+      database: ["DynamoDB", "Product metadata"],
+      storage: ["Object storage", ""],
     },
-    // Each part: plain name, where it runs (shown on hover), and what the code calls it
-    // (shown by </>): [text, repo, path, "tree" for a folder], linked at the commit read.
-    items: {
-      people: { name: "People", where: "in a browser" },
-      tools: {
-        name: "Tools",
-        where: "AWS CLI, GDAL, Python",
-        code: ["S3 API", "data.source.coop", "src/lib.rs#L244"],
-        source: ["data.source.coop:src/lib.rs"],
-      },
-      web: {
-        name: "source.coop",
-        where: "Vercel",
-        code: ["src/app/", "source.coop", "src/app", "tree"],
-        source: ["source.coop:CONTRIBUTING.md", "source.coop:package.json"],
-      },
-      api: {
-        name: "API",
-        sub: "/api/v1",
-        where: "Vercel, same app",
-        code: ["src/app/api/v1/", "source.coop", "src/app/api/v1", "tree"],
-        source: ["source.coop:CONTRIBUTING.md"],
-      },
-      catalog: {
-        name: "Catalog",
-        holds: ["products", "accounts", "memberships", "data connections"],
-        where: "AWS DynamoDB, us-west-2",
-        code: ["DynamoDB, 7 tables", "source.coop", "deploy/lib/database-construct.ts#L40"],
-        source: ["source.coop:deploy/lib/database-construct.ts", "source.coop:CONTRIBUTING.md"],
-      },
-      login: {
-        name: "Sign-in",
-        where: "Ory, auth.source.coop",
-        code: ["@ory/nextjs", "source.coop", "package.json#L35"],
-        source: ["source.coop:package.json", "source.coop:CONTRIBUTING.md"],
-      },
-      analytics: {
-        name: "Analytics",
-        where: "Cloudflare",
-        code: ["Analytics Engine", "data.source.coop", "src/analytics.rs"],
-        source: ["data.source.coop:src/analytics.rs", "data.source.coop:wrangler.toml"],
-      },
-      proxy: {
-        name: "data.source.coop",
-        where: "Cloudflare Workers, in Rust",
-        code: ["source-data-proxy · src/lib.rs", "data.source.coop", "src/lib.rs"],
-        source: ["data.source.coop:src/lib.rs", "data.source.coop:wrangler.toml"],
-      },
-      storage: {
-        name: "Storage",
-        where: "Source’s buckets or the publisher’s",
-        code: ["DataProvider: s3, azure, gcs", "source.coop", "src/types/data-connection.ts#L31"],
-        source: ["source.coop:src/types/data-connection.ts"],
-      },
+    actions: {
+      web: ["Shows product details", "Looks up the data connection"],
+      proxy: ["", "Streams the file to your tool"],
+      list: "Returns the file list",
     },
-    providers: { azure: "Azure", gcs: "Google Cloud", s3: "Amazon S3" },
-    // The verb on each line, shown when its first part is hovered. Ids are "from>to".
-    // Lines only trickle down: a part shows what it uses, never what uses it.
-    lines: {
-      "people>web": { verb: "browse" },
-      "tools>proxy": { verb: "request", source: ["data.source.coop:src/lib.rs"] },
-      "web>proxy": { verb: "gets files via", source: ["source.coop:.env.example"] },
-      "web>analytics": { verb: "reads counts", source: ["source.coop:src/lib/clients/analytics/index.ts"] },
-      "web>login": { verb: "signs in with", source: ["source.coop:package.json"] },
-      "web>catalog": { verb: "metadata", source: ["source.coop:deploy/lib/api-stack.ts"] },
-      "api>catalog": { verb: "metadata", source: ["source.coop:deploy/lib/api-stack.ts"] },
-      "proxy>api": { verb: "looks up product", source: ["data.source.coop:src/source_api/registry.rs"] },
-      "proxy>analytics": { verb: "logs requests", source: ["data.source.coop:src/lib.rs"] },
-      "proxy>login": { verb: "trusts sign-ins", source: ["data.source.coop:wrangler.toml"] },
-      "proxy>storage": { verb: "read file", source: ["data.source.coop:src/source_api/registry.rs"] },
+    // The two service calls run in opposite directions. The proxy uses the
+    // API's product and connection records to resolve a path, including on reads from tools.
+    edges: {
+      browse: ["HTTPS", "Browser to website"],
+      records: ["", "Website and API to DynamoDB"],
+      preview: ["Preview files", "The website uses the data proxy for file previews"],
+      locate: ["Locate file", "The proxy asks the API where the files are stored"],
+      request: ["HTTP / S3", "Tools to data proxy"],
+      objects: ["", "Data proxy to object storage"],
+    },
+    // Ids in PROVIDERS (cloud.js). S3-compatible storage connects as S3 with its own endpoint.
+    providers: ["gcs", "azure", "s3"],
+    compatible: "S3-compatible",
+    // Code view uses the same nodes and service calls as the overview.
+    references: {
+      web: [
+        ["Next.js", "Website on Vercel", "source.coop", "src/app", "tree"],
+        ["API v1", "Metadata API", "source.coop", "src/app/api/v1", "tree"],
+        ["Sign-in", "Ory authentication", "source.coop", "src/lib/api/utils.ts"],
+      ],
+      database: [
+        ["Records", "DynamoDB product records", "source.coop", "deploy/lib/database-construct.ts#L134"],
+      ],
+      preview: [["Preview", "S3 client", "source.coop", "src/lib/clients/storage.ts"]],
+      proxy: [
+        ["Rust worker", "Data proxy on Cloudflare Workers", "data.source.coop", "src/lib.rs#L416"],
+        ["Analytics", "Cloudflare Analytics Engine", "data.source.coop", "src/analytics.rs"],
+      ],
+      locate: [
+        ["Lookup", "Product and data connection", "data.source.coop", "src/source_api/registry.rs#L174"],
+      ],
+      storage: [
+        ["Providers", "S3, Azure and Google Cloud", "source.coop", "src/types/data-connection.ts#L31"],
+      ],
     },
   },
 
@@ -158,4 +135,12 @@ CONTENT.hood = {
       ["Upload files from the command line", "https://docs.source.coop/upload-with-the-cli", "upload"],
     ],
   },
+
+  todos: [
+    "The proxy trusts Ory tokens from auth.source.coop at /.sts: is “Sign-in” the right plain word for that link?",
+    "Static S3 keys and Azure SAS tokens never reach the proxy: are they meant to, or should the form drop them?",
+    "Azure and Google Cloud workload identity fail closed in the proxy: is signed (private) Azure or GCS storage planned?",
+    "Reads have no rate limit in the code (only /.sts exchanges): is anything enforced at Cloudflare?",
+    "Production proxy answers v2.5.6, the clone read is 2.5.5: is the read path the same?",
+  ],
 };

@@ -19,17 +19,9 @@
     "sha": "1eb2904efd",
     "date": "2026-10-16"
   },
-  "source.coop:src/lib/accounts/service-accounts.ts": {
-    "sha": "f1701d7527",
-    "date": "2026-10-16"
-  },
-  "source.coop:src/types/account-trust.ts": {
-    "sha": "fb47477739",
-    "date": "2026-11-10"
-  },
   "source.coop:src/lib/operations/mirrors.ts": {
-    "sha": "834661c7dd",
-    "date": "2026-11-18"
+    "sha": "27b41b09cc",
+    "date": "2026-12-21"
   },
   "source.coop:src/types/product.ts": {
     "sha": "90924093e0",
@@ -38,6 +30,14 @@
   "source.coop:src/types/data-connection.ts": {
     "sha": "7e9c50ffb1",
     "date": "2026-11-17"
+  },
+  "source.coop:src/lib/accounts/service-accounts.ts": {
+    "sha": "f1701d7527",
+    "date": "2026-10-16"
+  },
+  "source.coop:src/types/account-trust.ts": {
+    "sha": "fb47477739",
+    "date": "2026-11-10"
   },
   "data.source.coop:src/lib.rs": {
     "sha": "13739f7766",
@@ -48,8 +48,8 @@
     "date": "2026-11-16"
   },
   "data.source.coop:src/source_api/cache.rs": {
-    "sha": "3abad5aa0f",
-    "date": "2026-11-16"
+    "sha": "a973e7a31a",
+    "date": "2026-12-21"
   },
   "data.source.coop:src/backend_auth.rs": {
     "sha": "262a963abc",
@@ -59,37 +59,25 @@
     "sha": "fe2aad2750",
     "date": "2026-11-16"
   },
-  "source.coop:CONTRIBUTING.md": {
-    "sha": "b9f23b3872",
-    "date": "2026-12-03"
-  },
-  "source.coop:package.json": {
-    "sha": "283fccd5e3",
-    "date": "2026-12-15"
+  "source.coop:src/lib/api/utils.ts": {
+    "sha": "f620e6e8ac",
+    "date": "2026-11-23"
   },
   "source.coop:deploy/lib/database-construct.ts": {
     "sha": "34d6b718c7",
     "date": "2026-10-26"
   },
-  "data.source.coop:wrangler.toml": {
-    "sha": "6a39ee08c8",
-    "date": "2026-12-18"
-  },
-  "source.coop:.env.example": {
-    "sha": "0cc9dc937c",
-    "date": "2026-10-13"
-  },
-  "source.coop:src/lib/clients/analytics/index.ts": {
-    "sha": "ab912bf2c8",
-    "date": "2026-12-07"
-  },
-  "source.coop:deploy/lib/api-stack.ts": {
-    "sha": "f057a4cf74",
-    "date": "2026-11-08"
+  "source.coop:src/lib/clients/storage.ts": {
+    "sha": "c40ec8976b",
+    "date": "2026-06-15"
   },
   "source.coop:src/components/features/products/ProductMetaContent.tsx": {
     "sha": "0388e76899",
     "date": "2026-12-07"
+  },
+  "source.coop:src/components/features/analytics/UsageCard.tsx": {
+    "sha": "a92c6992db",
+    "date": "2026-10-28"
   },
   "source.coop:src/types/storage.ts": {
     "sha": "4cbc853ae7",
@@ -99,29 +87,21 @@
     "sha": "b3c58fc0b9",
     "date": "2026-12-16"
   },
-  "source.coop:src/components/features/analytics/UsageCard.tsx": {
-    "sha": "a92c6992db",
-    "date": "2026-10-28"
-  },
   "source.coop:src/components/features/data-connections/DataConnectionForm.tsx": {
     "sha": "2090d98e75",
     "date": "2026-10-27"
   },
+  "source.coop:src/components/features/uploader/FetchCredentialsButton.tsx": {
+    "sha": "99f72a70c6",
+    "date": "2025-10-29"
+  },
+  "source.coop:src/components/features/products/object-browser/ProductContentsCard.tsx": {
+    "sha": "a92c6992db",
+    "date": "2026-10-28"
+  },
   "source.coop:src/lib/data-connections.ts": {
     "sha": "e1f9f43282",
     "date": "2026-10-16"
-  },
-  "source.coop:src/lib/operations/products.ts": {
-    "sha": "834661c7dd",
-    "date": "2026-11-18"
-  },
-  "source.coop:src/components/features/products/ProductCreationForm.tsx": {
-    "sha": "795f3eaf8b",
-    "date": "2026-12-07"
-  },
-  "source.coop:src/lib/clients/database/products.ts": {
-    "sha": "53b4d558bc",
-    "date": "2026-11-18"
   },
   "source.coop:src/components/features/analytics/UsagePanel.tsx": {
     "sha": "221b2cc59b",
@@ -130,6 +110,10 @@
   "source.coop:src/components/features/analytics/panels.tsx": {
     "sha": "221b2cc59b",
     "date": "2026-12-08"
+  },
+  "source.coop:src/lib/clients/analytics/index.ts": {
+    "sha": "ab912bf2c8",
+    "date": "2026-12-07"
   },
   "source.coop:src/lib/format.ts": {
     "sha": "221b2cc59b",
@@ -182,5 +166,9 @@
   "source-coop-cli:src/main.rs": {
     "sha": "12a6b166ac",
     "date": "2026-11-09"
+  },
+  "source-coop-cli:README.md": {
+    "sha": "151f653a86",
+    "date": "2026-12-05"
   }
 }
