@@ -457,9 +457,6 @@ body:not(.slides) #code {
   }
 }
 @media (max-width: 800px) {
-  #request .heading {
-    max-width: 510px;
-  }
   #request .heading h1 {
     font-size: clamp(21px, 5vw, 30px);
   }

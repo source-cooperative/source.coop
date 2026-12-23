@@ -186,9 +186,6 @@ body[data-page="use"] .gallery h3 a {
 
 /* Narrow screens: the names become one row above what they choose. */
 @media (max-width: 800px) {
-  body[data-page="use"] .heading {
-    max-width: 460px;
-  }
   .viewer {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;

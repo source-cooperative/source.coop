@@ -133,17 +133,18 @@ CONTENT.accounts = {
   },
   service: {
     title: "Service accounts",
-    // The drawing, left to right. Objects: tools/dither_objects.py.
-    flow: [
-      { name: "Sensor", image: "sensor", size: [55, 108] },
-      { name: "Service account", image: "key", size: [66, 82] },
-      { name: "Source", image: "source", size: [89, 89] },
+    // The drawing: what signs in, the account, then the products it can reach. The names are an example.
+    diagramLabel: "How a service account works",
+    from: [
+      { icon: "github", name: "GitHub Actions", detail: "One repository and branch", by: "Token" },
+      { icon: "server", name: "Server or instrument", detail: "Any scheduled job", by: "API key" },
     ],
-    rows: [
-      ["Owner", "You or your organization"],
-      ["Access per product", "Read only or read and write"],
-      ["Sign-in", "API key or GitHub Actions token"],
+    account: { name: "nightly-sync", type: "Service account", owner: "Owned by your-org" },
+    to: [
+      { icon: "folder", name: "Climate Data", detail: "your-org/climate-data", by: "Read and write" },
+      { icon: "folder", name: "Reference Data", detail: "your-org/reference-data", by: "Read" },
     ],
+    example: "Example",
     guide: ["Set up a service account", "automated-access"],
     source: [
       "source.coop:src/types/account.ts",

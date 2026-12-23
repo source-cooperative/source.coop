@@ -2530,11 +2530,9 @@ form input {
   }
 }
 @media (max-width: 800px) {
+  /* As wide as what is under it, or the title sits further in than the rest. */
   .scene .heading {
-    max-width: 540px;
-  }
-  :is(#reuse, #viewers) .heading {
-    max-width: 460px;
+    max-width: none;
   }
   .hold h2 {
     max-width: 510px;

@@ -39,11 +39,11 @@ function viewerRoles() {
 }
 
 // You, the organizations you belong to and your role in each: left to right, or as a list on narrow screens.
-const SHOWN = 4;
+const SHOWN = 2; // Someone in many organizations sees the ones they can do most in.
 const ACCOUNT_STEPS = 4;
 function accountsScene() {
   const a = CONTENT.accounts.accounts;
-  const own = viewerRoles();
+  const own = viewerRoles().sort((x, y) => y.rank - x.rank);
   const orgs = own.length
     ? own.map((r) => ({
         name: accountName(r.account),
@@ -99,7 +99,8 @@ function initAccounts(signal) {
       org.setAttribute("aria-hidden", String(index < 1));
       $(".assignment", org).setAttribute("aria-hidden", String(index < 2));
     }
-    $(".approvals", scene).inert = index < last;
+    // The table waits its turn in slides only.
+    $(".approvals", scene).inert = slides && index < last;
   }
   accountsView = {
     step(dir) {
@@ -112,14 +113,12 @@ function initAccounts(signal) {
   if (slides) return show(0);
   if (reduce.matches || Visits.has("accounts")) return show(last);
   show(0);
-  // The page draws once, in place, when the drawing comes into view. Slides use the same steps by key.
-  const timers = [];
+  // The page draws once, in one quick move, when the drawing comes into view. Slides go step by step, by key.
   const draw = () => {
     Visits.add("accounts");
-    for (let i = 1; i <= last; i++) timers.push(setTimeout(() => show(i), 400 * i));
+    show(last);
   };
   Dither.reach($(".membership", scene), draw, signal);
-  signal.addEventListener("abort", () => timers.forEach(clearTimeout));
 }
 
 // Product and organization permissions can highlight different columns.
@@ -245,18 +244,27 @@ function visibilityScene() {
     </div>${accountNext("service", v.next)}</section>`;
 }
 
+// What signs in, the service account and what it can reach: left to right, or top to bottom on narrow screens.
 function serviceScene() {
   const s = CONTENT.accounts.service;
+  const box = (end, side, i) =>
+    `<div class="organization" data-${side}="${i}">${icon(end.icon)}<div><b>${end.name}</b><span>${end.detail.replace(/\/(.+)/, "/<wbr><i>$1</i>")}</span></div></div>`;
+  const label = (end, side, i) => `<span class="assignment" data-${side}="${i}">${end.by}</span>`;
+  // Two lines into one, drawn for the left. CSS turns them round for the other side.
+  const lines = (side) => `<svg class="service-lines across" data-side="${side}" viewBox="0 0 100 240" preserveAspectRatio="none" aria-hidden="true">
+        <path data-${side}="0" d="M0 60H38Q50 60 50 76V104Q50 120 62 120H100"/><path data-${side}="1" d="M0 180H38Q50 180 50 164V136Q50 120 62 120H100"/></svg>
+      <svg class="service-lines down" data-side="${side}" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
+        <path data-${side}="0" d="M57 0V46Q57 60 67 60H110Q120 60 120 74V100"/><path data-${side}="1" d="M183 0V46Q183 60 173 60H130Q120 60 120 74V100"/></svg>`;
   return `<section class="scene compact" id="service"><div class="stage">
-    <div class="heading"><h2 id="service-title">${s.title}</h2></div>
-    <div class="machine">
-      <ol class="machine-flow">${s.flow
-        .map(({ name, image, size: [w, h] }) => `<li style="--w:${w};--h:${h}"><img src="media/service/${image}.png" alt="" width="${w}" height="${h}" loading="lazy"><b>${name}</b></li>`)
-        .join('<li class="machine-wire" aria-hidden="true"></li>')}</ol>
-      <div><table aria-labelledby="service-title"><tbody>
-        ${s.rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join("")}
-      </tbody></table>${accountGuide(s.guide)}</div>
+    <div class="heading"><h2>${s.title}</h2></div>
+    <div class="service-map" role="group" aria-label="${s.diagramLabel}">
+      ${lines("in")}
+      ${s.from.map((end, i) => box(end, "in", i) + label(end, "in", i)).join("")}
+      <div class="person">${icon("code")}<div><b>${s.account.name}</b><span>${s.account.type}</span><span>${s.account.owner}</span></div></div>
+      ${lines("out")}
+      ${s.to.map((end, i) => label(end, "out", i) + box(end, "out", i)).join("")}
     </div>
+    <div class="service-foot">${accountGuide(s.guide)}<span>${s.example}</span></div>
     </div></section>`;
 }
 

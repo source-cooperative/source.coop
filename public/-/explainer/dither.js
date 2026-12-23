@@ -14,7 +14,7 @@ const Dither = (() => {
       reuse: ".compare, .forecast",
     },
     use: { viewers: ".window", ways: ".source-tools, [data-lane=cloud] .copyline", built: ".compare, .forecast" },
-    accounts: { service: "img" },
+    accounts: { service: ".service-map" },
     publish: { where: ".publish-demo, .finder, .upload-page", measure: ".measure-win" },
     hood: { parts: ".part" },
   };
