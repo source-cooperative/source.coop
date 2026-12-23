@@ -2889,53 +2889,72 @@ form input {
   padding-right: 0;
 }
 .topic-art {
-  width: clamp(115px, min(12vw, 18svh), 186px);
-  aspect-ratio: 1.55;
-  display: grid;
-  align-items: center;
+  /* Whole screen pixels per dot, or the pattern blurs. */
+  --dot: 2px;
+  width: calc(90 * var(--dot));
+  height: calc(58 * var(--dot));
   justify-self: center;
 }
 .topic-art > * {
   width: 100%;
-}
-.mini-matrix,
-.mini-gallery {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   height: 100%;
+  object-fit: cover;
+}
+.topic-art .dots {
+  image-rendering: pixelated;
 }
 .mini-matrix {
-  place-items: center;
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   border-block: 1px solid;
-  background: linear-gradient(
-    to bottom,
-    transparent calc(33.33% - 0.5px),
-    var(--line) 33.33%,
-    transparent calc(33.33% + 0.5px),
-    transparent calc(66.67% - 0.5px),
-    var(--line) 66.67%,
-    transparent calc(66.67% + 0.5px)
-  );
+}
+.mini-matrix i {
+  display: grid;
+  place-items: center;
+}
+.mini-matrix i:nth-child(n + 4) {
+  border-top: 1px solid var(--line);
+}
+.mini-matrix i:nth-child(3n + 2) {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
 }
 .mini-matrix .icon {
-  width: 46%;
+  width: 36%;
   height: auto;
   stroke-width: 2.2;
 }
 .mini-matrix span {
   width: 24%;
   height: 1px;
-  background: var(--soft);
+  background: currentColor;
+  opacity: 0.68;
 }
-.mini-gallery {
-  gap: 2px;
+.mini-proxy {
+  display: grid;
+  grid-template-columns: 1fr calc(46 * var(--dot)) 1fr;
+  align-items: center;
+  gap: calc(3 * var(--dot));
 }
-.mini-gallery img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
+.mini-proxy i {
+  height: calc(2 * var(--dot));
+  background: repeating-linear-gradient(90deg, var(--ink) 0 calc(2 * var(--dot)), transparent 0 calc(5 * var(--dot)));
+}
+.mini-proxy div {
+  display: grid;
+  place-items: center;
   aspect-ratio: 1;
+  background: var(--ink);
+}
+.mini-proxy img {
+  width: 62%;
+  height: auto;
+}
+@media (max-height: 600px) {
+  .topic-art {
+    --dot: 1px;
+  }
 }
 .topics b {
   display: flex;
@@ -2982,7 +3001,7 @@ form input {
     padding: clamp(14px, 2.7svh, 28px) 0;
   }
   .topic-art {
-    width: clamp(66px, min(20vw, 13svh), 114px);
+    --dot: 1px;
   }
   .topics b {
     font-size: clamp(15px, 4.35vw, 22px);

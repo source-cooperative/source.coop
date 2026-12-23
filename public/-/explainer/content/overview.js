@@ -327,6 +327,6 @@ CONTENT.overview = {
 
   more: {
     title: "Explore Source",
-    artwork: { publish: "publish", use: "gallery", accounts: "permissions", hood: "request" },
+    artwork: { publish: "publish", use: "use", accounts: "permissions", hood: "request" },
   },
 };

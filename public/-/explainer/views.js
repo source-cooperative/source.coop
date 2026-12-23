@@ -446,33 +446,24 @@ function softwarePreview(p) {
  </div>`;
 }
 
+// Each picture is a detail of the page it opens. All four share one frame, .topic-art in style.css.
 function topicPreviews() {
+  // Reader, Writer and Owner across, read, write and delete down. Writer is picked, as a role is on Accounts & access.
+  const roles = [
+    [true, true, true],
+    [false, true, true],
+    [false, false, true],
+  ];
   const art = {
-    // The file and the two inputs in the storage view converge on a product page.
-    publish: `<svg viewBox="0 0 168 104" fill="none" stroke="currentColor" stroke-width="2">
-    <path d="M4 13h12l5 6h21v25H4zM4 24h38"/>
-    <path d="M10 62h19l9 9v24H10zM28 62v10h10M17 79h14m-14 7h10"/>
-    <path d="M48 30h5c19 0 10 23 32 23h18M45 79h8c19 0 10-26 32-26" />
-    <path class="flow-tip" d="m94 45 9 8-9 8"/>
-    <path fill="currentColor" d="M113 20h51v66h-51z"/>
-    <path stroke="var(--bone)" d="M113 35h51m-43-8h4m-4 19h27m-27 12h35m-35 8h35m-35 8h19"/>
-  </svg>`,
-    // Same topology as the request view. Tool, proxy and storage, with catalog above.
-    request: `<svg viewBox="0 0 168 104" fill="none" stroke="currentColor" stroke-width="2">
-    <path d="M40 77h24m40 0h24M84 33v24" />
-    <path d="M7 64h30v22H7zM2 91h40M69 4h30v28H69zM76 12h16m-16 6h16m-16 6h10"/>
-    <path fill="currentColor" d="M65 58h38v38H65z"/>
-    <path stroke="var(--bone)" d="M72 71h24l-6-6m6 18H72l6 6"/>
-    <ellipse cx="147" cy="64" rx="17" ry="6"/>
-    <path d="M130 64v25a17 6 0 0 0 34 0V64m-34 12a17 6 0 0 0 34 0"/>
-  </svg>`,
-    // Read, write and delete for readers, writers and owners, in that order.
-    permissions: `<div class="mini-matrix">${[true, false, false, true, true, false, true, true, true]
-      .map((allowed) => (allowed ? icon("tick") : "<span></span>"))
+    // A bucket listing turning into a product page. Drawn by tools/explore_art.py, one pixel per dot.
+    publish: `<img class="dots" alt="" src="media/listing-to-page.png" width="90" height="58" loading="lazy" decoding="async">`,
+    use: `<img alt="" src="media/river/2023.webp" width="960" height="846" loading="lazy" decoding="async">`,
+    permissions: `<div class="mini-matrix">${roles
+      .flat()
+      .map((allowed) => `<i>${allowed ? icon("tick") : "<span></span>"}</i>`)
       .join("")}</div>`,
-    gallery: `<div class="mini-gallery">${["waternet", "river", "kansas", "depth", "paris", "planet"]
-      .map((name) => `<img alt="" src="media/thumbs/${name}.webp" width="160" height="160" loading="lazy" decoding="async">`)
-      .join("")}</div>`,
+    // A request passing through Source.
+    request: `<div class="mini-proxy"><i></i><div><img alt="" src="assets/logos/source-logomark-efebea.svg" width="64" height="64"></div><i></i></div>`,
   };
   const cards = NAV.slice(1).map(([id, label]) => {
     const illustration = art[CONTENT.overview.more.artwork[id]];
