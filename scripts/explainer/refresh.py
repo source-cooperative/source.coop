@@ -17,9 +17,8 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import analytics
 
@@ -27,7 +26,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SNAPSHOT = ROOT / "public/-/explainer/snapshot.js"
 CACHE = ROOT / ".explainer-usage.json"
-PARIS = ZoneInfo("Europe/Paris")
 PARTS = ("usage", "cards", "metadata")
 PREFIX = "window.EXPLAINER_DATA = "
 
@@ -51,31 +49,19 @@ def review_previews(specs, rows, baseline):
     return found
 
 
-def check_usage(data):
-    days = [datetime.fromisoformat(data[key]).date() for key in ("start", "end")]
-    if days[1] - days[0] != timedelta(days=27) or data["products"] < 1:
-        raise ValueError("Not a 28-day figure")
-    for total, daily in (("bytes", "dailyBytes"), ("requests", "dailyRequests"), ("downloads", "dailyDownloads")):
-        if len(data[daily]) != 28 or min(data[daily]) < 0 or sum(data[daily]) != data[total]:
-            raise ValueError(f"Daily {total} do not match the total")
-    return {key: value for key, value in data.items() if key != "byProduct"}
-
-
-def usage(any_date):
-    def day(moment):
-        return moment.astimezone(PARIS).date()
-
+def usage(any_date, previous):
+    today = datetime.now(analytics.UTC).date()
     try:
-        cached = check_usage(json.loads(CACHE.read_text()))
+        cached = json.loads(CACHE.read_text())
+        if any_date or analytics.checked_day(cached) == today:
+            return analytics.completed_usage(cached.get("completed", cached), previous)
     except (OSError, ValueError, KeyError) as error:
         print(f"No usable cached figure: {error}", file=sys.stderr)
-        cached = None
-    if cached and (any_date or day(datetime.fromisoformat(cached["checked"])) == day(datetime.now(PARIS))):
-        return cached
     if any_date:
         raise ValueError("no cached figure")
     print("Reading every public product page. This takes about ten minutes.")
-    return check_usage(analytics.collect(progress=lambda i, n: print(f"  {i} of {n}", flush=True)))
+    raw = analytics.collect(progress=lambda i, n: print(f"  {i} of {n}", flush=True))
+    return analytics.completed_usage(raw, previous)
 
 
 def cards():
@@ -99,7 +85,7 @@ def main():
     # Usage first, so nothing below can hold it back.
     if args.write and "usage" in parts:
         try:
-            snapshot["platform"] = usage(args.cached)
+            snapshot["platform"] = usage(args.cached, snapshot["platform"])
         except Exception as error:
             failed.append(f"usage: {error}")
     if args.write and "cards" in parts:

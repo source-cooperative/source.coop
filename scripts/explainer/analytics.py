@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 UTC = timezone.utc
 METRICS = ("requests", "bytes", "fullDownloads")
+DAILY = (("bytes", "dailyBytes"), ("requests", "dailyRequests"), ("downloads", "dailyDownloads"))
 
 
 def get(path):
@@ -110,3 +111,38 @@ def collect(read=get, now=lambda: datetime.now(UTC), interval=0.85, progress=Non
                 checked=checked.isoformat(), products=len(ids), requests=requests,
                 bytes=size, downloads=downloads, dailyBytes=daily["bytes"],
                 dailyRequests=daily["requests"], dailyDownloads=daily["fullDownloads"])
+
+
+def checked_day(data):
+    return datetime.fromisoformat(data["checked"]).astimezone(UTC).date()
+
+
+def check_usage(data):
+    start, end = (datetime.fromisoformat(data[key]).date() for key in ("start", "end"))
+    if end - start != timedelta(days=27) or data["products"] < 1:
+        raise ValueError("Not a 28-day figure")
+    for total, daily in DAILY:
+        if len(data[daily]) != 28 or min(data[daily]) < 0 or sum(data[daily]) != data[total]:
+            raise ValueError(f"Daily {total} do not match the total")
+    return start, end
+
+
+def completed_usage(data, previous):
+    """Public cards include today. Carry forward just the missing date from a verified older window."""
+    start, end = check_usage(data)
+    today = checked_day(data)
+    result = {k: v for k, v in data.items() if k not in ("byProduct", "completed")}
+    if end == today - timedelta(days=1):
+        return result
+    if end != today:
+        raise ValueError("Unexpected usage dates")
+    first = start - timedelta(days=1)
+    old_start, old_end = check_usage(previous)
+    if not old_start <= first <= old_end or first >= checked_day(previous):
+        raise ValueError(f"No completed usage for {first}")
+    index = (first - old_start).days
+    result.update(start=first.isoformat(), end=(today - timedelta(days=1)).isoformat())
+    for total, daily in DAILY:
+        result[daily] = [previous[daily][index], *data[daily][:-1]]
+        result[total] = sum(result[daily])
+    return result

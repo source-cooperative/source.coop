@@ -2,7 +2,7 @@
 // asks the server for a newer one and passes it on as a "platformusage" event on window:
 //   detail { platform, state }, state "ready" | "updating" | "cached".
 // Without the endpoint (static hosting, file://) the saved figure stays and no event is sent.
-// 28 consecutive UTC days whose daily counts add up to the totals.
+// 28 completed UTC days whose daily counts add up to the totals.
 function validUsage(z) {
   const count = (n) => Number.isSafeInteger(n) && n >= 0;
   const adds = (days, total) =>
@@ -13,7 +13,7 @@ function validUsage(z) {
     day.test(z.start) &&
     day.test(z.end) &&
     Date.parse(z.end) - Date.parse(z.start) === 27 * 86400000 &&
-    Number.isFinite(Date.parse(z.checked)) &&
+    utcDay(z.end) === utcDay(z.checked) - 1 &&
     [z.products, z.requests, z.bytes, z.downloads].every(count) &&
     z.products > 0 &&
     adds(z.dailyBytes, z.bytes) &&
@@ -29,38 +29,25 @@ function validUsage(z) {
   let timer,
     loading = false,
     askedOn;
-  // Time left until the Paris date changes, including the 23 and 25 hour days.
-  function untilMidnight() {
-    const now = Date.now(),
-      today = paris(now);
-    let lo = now,
-      hi = now + 26 * 3600000;
-    while (hi - lo > 500) {
-      const mid = (lo + hi) / 2;
-      if (paris(mid) === today) lo = mid;
-      else hi = mid;
-    }
-    return hi - now + 1000;
-  }
   async function check() {
     // In slides, only the page on the stage shows the figure.
     if (loading || document.body.classList.contains("presenting")) return;
     loading = true;
     clearTimeout(timer);
-    askedOn = paris(Date.now());
-    let wait = untilMidnight();
+    askedOn = utcDay(Date.now());
+    let wait = (askedOn + 1) * 86400000 - Date.now() + 1000;
     try {
       const response = await fetch("/daily-usage.json", { cache: "no-store", signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw Error("No daily figure");
       const answer = await response.json();
-      // The local server wraps the figure as { summary, state }. A plain file is the figure itself.
-      const { byProduct, ...platform } = answer.summary || answer;
+      // Older local previews also use the raw product cards, which include today.
+      const platform = answer.summary?.completed ?? answer.summary ?? answer;
       if (!validUsage(platform)) throw Error("Incomplete daily figure");
       if (Date.parse(platform.checked) >= Date.parse(data.platform.checked)) data.platform = platform;
       const state =
         answer.state === "updating"
           ? "updating"
-          : paris(data.platform.checked) === askedOn
+          : utcDay(data.platform.checked) === askedOn
             ? "ready"
             : "cached";
       // A full collection takes several minutes. Look again until it is in.
@@ -68,7 +55,8 @@ function validUsage(z) {
       else if (state === "cached") wait = Math.min(wait, 3600000);
       dispatchEvent(new CustomEvent("platformusage", { detail: { platform: data.platform, state } }));
     } catch {
-      // Keep the figure on screen.
+      // Keep the saved figure while the next complete window is being collected.
+      wait = Math.min(wait, 3600000);
     } finally {
       loading = false;
       timer = setTimeout(check, wait);
@@ -76,7 +64,7 @@ function validUsage(z) {
   }
   // Timers stop while a laptop sleeps, so compare dates when the page is looked at again.
   const resume = () => {
-    if (askedOn && !document.hidden && paris(Date.now()) !== askedOn) check();
+    if (askedOn !== undefined && !document.hidden && utcDay(Date.now()) !== askedOn) check();
   };
   addEventListener("focus", resume);
   addEventListener("pageshow", resume);

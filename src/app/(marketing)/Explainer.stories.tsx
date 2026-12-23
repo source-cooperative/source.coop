@@ -63,7 +63,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Explore usage, publishing options and the parts of a data product. */
+/** Explore 28 days of usage, publishing options and the parts of a data product. */
 export const Overview: Story = { args: { page: "index" } };
 /** Step through the overview with the arrow keys. Escape returns to the current section. */
 export const Slides: Story = { args: { page: "index", slides: true } };

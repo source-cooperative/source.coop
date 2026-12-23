@@ -27,6 +27,29 @@ for (const [story, scene] of stories) {
   });
 }
 
+test("the overview shows 28 completed UTC days, including a zero on the last day", async ({ page }) => {
+  await page.route("**/daily-usage.json", route => route.fulfill({ status: 404 }));
+  await page.goto(base + "/index.html");
+  const chart = page.locator("#volume-chart");
+  await expect(page.locator(".volume-span")).toHaveText("over the last 28 days", { timeout: 2000 });
+  await expect(chart).toHaveAttribute("aria-valuemax", "28");
+  await page.evaluate(() => {
+    const platform = {
+      start: "2026-12-05", end: "2027-01-01", checked: "2027-01-02T00:05:00Z",
+      products: 1, bytes: 2700, requests: 27,
+      dailyBytes: [...Array(27).fill(100), 0], dailyRequests: [...Array(27).fill(1), 0],
+    };
+    window.dispatchEvent(new CustomEvent("platformusage", { detail: { platform, state: "ready" } }));
+  });
+  await expect(chart).toHaveAttribute("aria-label", /5 Dec – 1 Jan 2027/);
+  await expect(page.locator(".volume-span")).toHaveText("over the last 28 days");
+  await chart.focus();
+  await page.keyboard.press("End");
+  await expect(chart).toHaveAttribute("aria-valuenow", "28");
+  await expect(page.locator(".volume-day")).toHaveText("1 Jan");
+  await expect(page.locator("#volume-requests")).toHaveText("0");
+});
+
 test("Under the hood follows the selected product through one architecture diagram", async ({ page }) => {
   await page.goto(base + "/hood.html");
   await expect(page.locator("main .scene")).toHaveCount(1);

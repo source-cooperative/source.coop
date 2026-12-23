@@ -1,14 +1,7 @@
 // The opening chart, from dated public totals. Runs as soon as its HTML is there, before the
 // deferred scripts, so it uses nothing from them. It stays for as long as the page does.
-let parisDay; // Made when first asked for. It takes longer than drawing the chart.
-function paris(d) {
-  parisDay ??= new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-  return parisDay.format(new Date(d));
+function utcDay(d) {
+  return Math.floor(new Date(d).getTime() / 86400000);
 }
 
 function mountVolume() {
@@ -23,7 +16,6 @@ function mountVolume() {
   const style = VolumeInk.screens.indexOf("Bayer");
   let summary,
     days,
-    partial, // the last day was still running when the figure was made
     selected = -1,
     paint,
     described = false;
@@ -34,7 +26,7 @@ function mountVolume() {
   }
   function read(i) {
     const k = i < 0 ? last() : i;
-    const label = days[k] + (partial && k === last() ? " so far" : "");
+    const label = days[k];
     axis.classList.toggle("picked", i >= 0);
     // One day's numbers are on show, so the period no longer describes them.
     $(".volume-span").style.visibility = i >= 0 ? "hidden" : "";
@@ -119,15 +111,6 @@ function mountVolume() {
   });
   function update(z, state) {
     const previous = summary;
-    // Collected just after midnight UTC, the new day has nothing to draw yet. Totals are unaffected.
-    partial = !!z.dailyBytes.at(-1);
-    if (!partial)
-      z = {
-        ...z,
-        end: new Date(Date.parse(z.start) + 86400000 * (z.dailyBytes.length - 2)).toISOString().slice(0, 10),
-        dailyBytes: z.dailyBytes.slice(0, -1),
-        dailyRequests: z.dailyRequests.slice(0, -1),
-      };
     summary = z;
     chart.setAttribute("aria-valuemax", z.dailyBytes.length);
     days = z.dailyBytes.map((_, i) => shortDay(Date.parse(z.start) + 86400000 * i));
@@ -138,7 +121,7 @@ function mountVolume() {
     chart.setAttribute("aria-label", "Daily data served and requests in UTC, " + range[0] + " – " + range[1]);
     // Only seen on hover, so the first picture does not wait for it.
     if (previous) describe(state);
-    else setTimeout(() => described || describe(paris(z.checked) === paris(Date.now()) ? "ready" : "cached"));
+    else setTimeout(() => described || describe(utcDay(z.checked) === utcDay(Date.now()) ? "ready" : "cached"));
     read(selected);
     // Redrawn in place. If the chart is still sliding in, it carries on.
     if (paint && previous.checked !== z.checked) draw();
@@ -146,9 +129,10 @@ function mountVolume() {
   function describe(state) {
     const z = summary;
     described = true;
+    const checked = new Date(z.checked).toLocaleDateString("en-GB", { timeZone: "UTC", dateStyle: "medium" });
     details.textContent =
-      z.products + " public products · UTC days\n" + (partial ? "Final day partial · " : "") +
-      (state === "ready" ? "Updated " : "As of ") + paris(z.checked) + (state === "updating" ? " · Updating…" : "");
+      z.products + " public products · UTC days\n" +
+      (state === "ready" ? "Updated " : "As of ") + checked + (state === "updating" ? " · Updating…" : "");
   }
   // The saved figure first. load.js then reports a newer one, or that this is the latest it has.
   const { platform } = window.EXPLAINER_DATA;

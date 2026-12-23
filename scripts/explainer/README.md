@@ -24,9 +24,12 @@ Run these from the repository root with Node 22, Python 3.11 and curl.
   store metadata only. See [asset notes](../../public/-/explainer/ATTRIBUTION.md).
 - Add `--write` to update the saved snapshot, or `--write --only cards` for
   one part (`usage`, `cards`, `metadata`). A part that fails keeps its
-  previous values. `usage` reads 28 days from every public product page and
-  takes several minutes. Review the diff before committing. The walkthrough
-  never runs a catalog scan on a page request.
+  previous values. The Overview totals cover 28 completed UTC days.
+  `usage` reads every public product page, which takes several minutes.
+  Each card includes today, so the refresh takes its 27 completed days
+  and looks up the preceding date in the saved snapshot. If that date is
+  missing, it keeps the last complete figure. Review the diff before
+  committing. The walkthrough never runs a catalog scan on a page request.
 - `python3 -B scripts/explainer/test_refresh.py` tests the refresh offline.
 - `node scripts/explainer/check-sources.mjs --gh` uses an authenticated
   GitHub CLI to compare referenced source files with reviewed commits.
