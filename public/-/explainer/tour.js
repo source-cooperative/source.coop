@@ -2,7 +2,7 @@
 // Set by initOverview() for the slide keys, see page.step below.
 let anatomy = null;
 
-// The raw listing turns into the product page once, in about a second, the first time it is seen.
+// The raw listing turns into the product page once, in under half a second, the first time it is seen.
 // Hovering an addition points at it in the page.
 function mountGain(signal) {
   const root = $(".gain"),
@@ -66,20 +66,20 @@ function mountGain(signal) {
   function tick(now) {
     began ??= now;
     const t = now - began;
-    drawWash(ease((t - 120) / 430));
-    if (t > 240) appear("url");
-    if (t > 330) appear("title");
+    drawWash(ease(t / 260));
+    if (t > 50) appear("url");
+    if (t > 90) appear("title");
     // Wait for the picture rather than uncover an empty box.
-    if (t > 420 && (images.every((i) => i.complete) || t > 3000)) {
+    if (t > 130 && (images.every((i) => i.complete) || t > 3000)) {
       mapBegan ??= now;
       appear("map");
     }
-    if (mapBegan) drawVeil((now - mapBegan) / 420);
-    if (t > 540) {
+    if (mapBegan) drawVeil((now - mapBegan) / 240);
+    if (t > 170) {
       appear("usage");
-      drawUsage(VolumeInk.clamp((t - 540) / 420));
+      drawUsage(VolumeInk.clamp((t - 170) / 210));
     }
-    if (t > 970 && mapBegan && now - mapBegan > 430) finish();
+    if (t > 390 && mapBegan && now - mapBegan > 250) finish();
     else frame = requestAnimationFrame(tick);
   }
   const known = Visits.has("gain");
@@ -423,6 +423,10 @@ definePage("index", {
   step: (scene, dir) => (scene.id ?? scene) === "product" && !!anatomy?.step(dir),
   resetSteps(scene, dir) {
     if ((scene.id ?? scene) === "product") anatomy?.reset(dir);
+  },
+  // Fetches the pictures of a product the pointer is on in the picker, so they are there when it is chosen.
+  warm(p) {
+    for (const src of CONTENT.overview.gain.products[p.product]?.images || []) new Image().src = src;
   },
   // Links to these ids scroll to their whole scene.
   sceneAnchors: ["software", "catalog"],

@@ -185,7 +185,7 @@ function initConnection(c) {
   const entrance = new AbortController();
   const draw = () => {
     Visits.add("connection");
-    for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 450 * i));
+    for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 110 * i));
   };
   const finished = reduce.matches || Visits.has("connection");
   showStep(!slides && finished ? last : 0);

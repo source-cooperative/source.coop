@@ -2,8 +2,9 @@
 // Titles and text outside them never wait. A section seen before is drawn finished straight away.
 const Dither = (() => {
   const CELL = 4, // CSS pixels per dither dot
-    SWEEP = 520, // ms for one panel
-    STAGGER = 90; // ms between panels that arrive together
+    SWEEP = 280, // ms for one panel
+    STAGGER = 40, // ms between panels that arrive together
+    LATEST = 120; // ms before the last of them starts, so a section is complete within 0.4 s
   // The panels of each page, by section. Anything with its own build-up (the bucket scene, the
   // memberships, the connection, the range request) is left out and asks Visits itself.
   const PANELS = {
@@ -112,7 +113,7 @@ const Dither = (() => {
       list.forEach((p, i) => {
         near.unobserve(p);
         // The lines into the catalog arrive first.
-        if (p.matches(".dither-wait")) uncover(p, i * STAGGER + (p.matches(".target") ? 260 : 0), signal);
+        if (p.matches(".dither-wait")) uncover(p, Math.min(i * STAGGER + (p.matches(".target") ? 100 : 0), LATEST), signal);
       });
     };
     const near = new IntersectionObserver(

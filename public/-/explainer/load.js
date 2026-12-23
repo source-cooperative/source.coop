@@ -81,6 +81,8 @@ function validUsage(z) {
   addEventListener("focus", resume);
   addEventListener("pageshow", resume);
   document.addEventListener("visibilitychange", resume);
-  if (document.readyState === "complete") check();
-  else addEventListener("load", check, { once: true });
+  whenShown(() => {
+    if (document.readyState === "complete") check();
+    else addEventListener("load", check, { once: true });
+  });
 })();

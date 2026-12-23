@@ -15,15 +15,54 @@ menu.onclick = () => toggleMenu(menu.getAttribute("aria-expanded") !== "true");
 document.addEventListener("click", (e) => {
   if (!menu.contains(e.target)) toggleMenu(false);
 });
-// Fetch the next page's HTML while the pointer rests on its link, or on press, so a click waits for one
-// answer less. Chrome and Edge only. Other browsers skip it. No script of that page runs before the click.
-if (!slides) {
-  const rules = document.createElement("script");
+// Get the other pages ready, so that a click shows the next one straight away. Starts once this page has
+// loaded and the browser is idle, and not at all when the reader asked to save data.
+// - Chrome and Edge with a mouse, page opened by itself: they draw the pages in the nav out of sight and swap
+//   them in. On a phone they only fetch the HTML, to spare its memory.
+// - Everywhere else, and in a frame, where browsers ignore those rules: the files go into the browser's cache,
+//   once per tab. That needs the Cache-Control headers in next.config.js.
+const canRule = HTMLScriptElement.supports?.("speculationrules") && window.self === window.top;
+const canDraw = canRule && matchMedia("(hover: hover)").matches;
+let rules;
+function writeRules() {
+  rules = document.createElement("script");
   rules.type = "speculationrules";
+  const nav = [{ where: { selector_matches: "header nav a:not([aria-current])" }, eagerness: "immediate" }];
   const links = 'a[href*=".html"]:not([href*=":"], [href^="/"], [aria-current], [target])';
-  rules.textContent = JSON.stringify({ prefetch: [{ where: { selector_matches: links }, eagerness: "moderate" }] });
+  const others = [{ where: { selector_matches: links }, eagerness: "moderate" }];
+  rules.textContent = JSON.stringify(canDraw ? { prerender: nav, prefetch: others } : { prefetch: [...nav, ...others] });
   document.head.append(rules);
 }
+async function fetchAhead() {
+  try {
+    if (sessionStorage.getItem("source-explainer-fetched")) return;
+    sessionStorage.setItem("source-explainer-fetched", "1");
+  } catch {}
+  const have = new Set($$("script[src], link[rel=stylesheet]").map((el) => el.src || el.href));
+  const get = (url) => fetch(url, { priority: "low" }).then((r) => r.text());
+  for (const [id] of NAV) {
+    if (id === here) continue;
+    try {
+      const html = new DOMParser().parseFromString(await get(id + ".html"), "text/html");
+      const files = $$("script[src], link[rel=stylesheet]", html).map(
+        (el) => new URL(el.getAttribute("src") || el.getAttribute("href"), location.href).href,
+      );
+      await Promise.all(files.filter((url) => !have.has(url) && have.add(url)).map(get));
+    } catch {
+      return; // Offline.
+    }
+  }
+}
+if (!slides && location.protocol !== "file:" && !navigator.connection?.saveData)
+  whenShown(() => {
+    const ready = () => {
+      if (canRule) writeRules();
+      if (!canDraw) fetchAhead();
+    };
+    const idle = () => (window.requestIdleCallback || setTimeout)(ready);
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
 $("footer").innerHTML = `<div class="foot-inner">
   <div class="foot-bar">
     <div class="foot-source"><a href="${home}" aria-label="Source Cooperative overview"><img alt="Source Cooperative" src="${logo(true, true)}"></a>
@@ -67,6 +106,8 @@ function go(i, instant = false, dir = 1) {
     page.resetSteps?.(scenes[i], dir);
     fitSlide();
     tellStage();
+    // The next slide's pictures are there before it is.
+    if (scenes[i + dir] && !saveData) loadPictures(scenes[i + dir]);
   } else {
     stopJump();
     if (instant || reduce.matches) return scenes[i].scrollIntoView({ behavior: "instant" });
@@ -100,6 +141,44 @@ function jumpTo(scene) {
 function stopJump() {
   cancelAnimationFrame(jump);
   jump = 0;
+}
+// Pictures further down load at the first sign of a reader (a move, a touch, a scroll), one section
+// at a time from the one on screen. The browser's own lazy loading starts too late for a quick jump,
+// and all of them at once would hold up the next one. Pictures in a closed tab or view stay lazy.
+const loadPictures = (scene) =>
+  Promise.all(
+    $$('img[loading="lazy"], img[data-src]', scene).map((img) => {
+      if (img.closest("[hidden]:not(.scene)")) return;
+      img.loading = "eager";
+      if (img.dataset.src && !img.getAttribute("src")) img.src = img.dataset.src;
+      if (!img.complete) return new Promise((done) => (img.onload = img.onerror = done));
+    }),
+  );
+const saveData = !!navigator.connection?.saveData;
+let reading = false;
+async function loadAhead({ signal }) {
+  const from = Math.max(0, active);
+  for (const scene of [...scenes.slice(from), ...scenes.slice(0, from)]) {
+    if (signal.aborted) return;
+    await loadPictures(scene);
+  }
+}
+if (!slides && !saveData) {
+  const signs = ["pointermove", "touchstart", "wheel", "scroll", "keydown"];
+  const begin = () => {
+    for (const type of signs) window.removeEventListener(type, begin);
+    reading = true;
+    if (document.readyState === "complete") loadAhead(entrances);
+    else window.addEventListener("load", () => loadAhead(entrances), { once: true });
+  };
+  for (const type of signs) window.addEventListener(type, begin, { passive: true });
+  // The section a dot or link leads to goes first, while the pointer is still on its way to the click.
+  const aim = (e) => {
+    const link = e.target.closest?.('[data-go], main a[href^="#"]');
+    const scene = link && (scenes[link.dataset.go] || document.getElementById(link.hash?.slice(1))?.closest(".scene"));
+    if (scene) loadPictures(scene);
+  };
+  for (const type of ["pointerover", "focusin"]) document.addEventListener(type, aim, { passive: true });
 }
 function setActive(i) {
   active = i;
@@ -156,6 +235,8 @@ function wireScenes() {
     reveal.observe(s);
     if (!slides) Dither.arm(s, entrances.signal);
   });
+  // A new product redraws the page for someone already reading it.
+  if (reading) loadAhead(entrances);
   const section = document.getElementById(location.hash.slice(1))?.closest(".scene");
   const dest = scenes.indexOf(section);
   if (slides) {
@@ -210,6 +291,11 @@ function pickProduct() {
   const scene = scenes[active];
   const top = scene?.getBoundingClientRect().top;
   render();
+  // The pages drawn ahead show the old product. The browser only drops them if the rules are gone for a moment.
+  if (rules) {
+    rules.remove();
+    setTimeout(writeRules);
+  }
   const same = scene && document.getElementById(scene.id);
   if (!same) return;
   same.classList.add("seen");
@@ -220,7 +306,7 @@ function pickProduct() {
 function start() {
   initPicker(pickProduct);
   render();
-  if (page.followsIdentity) refreshViewer();
+  if (page.followsIdentity) whenShown(refreshViewer);
   if (slides) return startSlides();
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && $("header").classList.contains("open")) toggleMenu(false);
@@ -241,6 +327,13 @@ window.addEventListener("pageshow", (e) => {
     render();
   }
 });
+// Another product may have been picked since this page was drawn ahead of the click.
+if (document.prerendering)
+  whenShown(() => {
+    if (initialProduct().product === product.product) return;
+    product = initialProduct();
+    render();
+  });
 
 // ---------------------------------------------------------------------------------------------
 // Slides. A ?slides page draws nothing itself: it opens the same address again in a frame that is

@@ -340,7 +340,7 @@ body:not(.slides) #code {
 }
 @media (prefers-reduced-motion: no-preference) {
   .requests {
-    animation: range-in 0.25s both;
+    animation: range-in 0.12s both;
   }
 }
 @media (max-width: 800px) {
@@ -395,37 +395,37 @@ body:not(.slides) #code {
     opacity: 0;
   }
   .playing .client .ask span {
-    animation: range-in 0.28s 0.25s both;
+    animation: range-in 0.08s both;
   }
   .playing .client .ask i {
-    animation: range-line 0.4s 0.54s var(--ease) both;
+    animation: range-line 0.1s 0.02s var(--ease) both;
   }
   .playing .access-check {
-    animation: range-in 0.32s 1s both;
+    animation: range-in 0.08s 0.1s both;
   }
   .playing .connection-check {
-    animation: range-in 0.32s 1.65s both;
+    animation: range-in 0.08s 0.15s both;
   }
   .playing .backend .ask span {
-    animation: range-in 0.28s 2.15s both;
+    animation: range-in 0.08s 0.2s both;
   }
   .playing .backend .ask i {
-    animation: range-line 0.4s 2.45s var(--ease) both;
+    animation: range-line 0.1s 0.22s var(--ease) both;
   }
   .playing .range-file rect {
-    animation: range-outline 0.48s 2.86s ease both;
+    animation: range-outline 0.1s 0.28s ease both;
   }
   .playing .backend .answer i {
-    animation: range-line 0.38s 3.4s both;
+    animation: range-line 0.08s 0.34s both;
   }
   .playing .client .answer i {
-    animation: range-line 0.38s 3.82s both;
+    animation: range-line 0.08s 0.39s both;
   }
   .playing .range-window > * {
-    animation: range-unveil 0.58s 4.2s var(--ease) both;
+    animation: range-unveil 0.12s 0.44s var(--ease) both;
   }
   .playing .transfer-size {
-    animation: range-in 0.28s 4.8s both;
+    animation: range-in 0.08s 0.5s both;
   }
 }
 @media (max-width: 1000px) {
@@ -889,7 +889,7 @@ body:not(.slides) #code {
 }
 @media (prefers-reduced-motion: no-preference) {
   .architecture :is(.part, .flow, .service-calls) {
-    transition: opacity 0.25s ease;
+    transition: opacity 0.08s ease;
   }
   @keyframes arch-trace {
     from {
@@ -909,19 +909,19 @@ body:not(.slides) #code {
   }
   [data-route-view="1"] [data-edge="browse"] i,
   [data-route-view="2"] [data-edge="request"] i {
-    animation: arch-trace 0.28s both;
+    animation: arch-trace 0.08s both;
   }
   [data-route-view="1"] [data-edge="records"] i {
-    animation: arch-trace 0.28s 0.25s both;
+    animation: arch-trace 0.08s 0.06s both;
   }
   [data-route-view="2"] [data-edge="locate"] i {
-    animation: arch-lookup 0.28s 0.25s both;
+    animation: arch-lookup 0.08s 0.06s both;
   }
   [data-route-view="2"] [data-edge="records"] i {
-    animation: arch-trace 0.28s 0.5s both;
+    animation: arch-trace 0.08s 0.12s both;
   }
   [data-route-view="2"] [data-edge="objects"] i {
-    animation: arch-trace 0.28s 0.75s both;
+    animation: arch-trace 0.08s 0.18s both;
   }
 }
 /* Code replaces descriptions in place. Both layers share the same grid cells. */

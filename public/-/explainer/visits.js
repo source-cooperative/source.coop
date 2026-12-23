@@ -1,3 +1,8 @@
+// Chrome can draw a page out of sight before its link is clicked (app.js, writeRules). Nothing may start,
+// be counted or call a server until it is shown. Scroll observers, frames and animations wait by themselves.
+const whenShown = (run) =>
+  document.prerendering ? document.addEventListener("prerenderingchange", () => run(), { once: true }) : run();
+
 // Which sections this browser has already shown, so that each plays its entrance once.
 // Slides keep their own list, which starts again with every presentation.
 // ?replay forgets everything first: the next look at each section is a first one again.
@@ -20,10 +25,12 @@ const Visits = (() => {
     add(id) {
       if (list.has(name(id))) return;
       list.add(name(id));
-      try {
-        // Another tab may have added to it since.
-        store.setItem(key, JSON.stringify([...new Set([...(JSON.parse(store.getItem(key)) || []), ...list])]));
-      } catch {}
+      whenShown(() => {
+        try {
+          // Another tab may have added to it since.
+          store.setItem(key, JSON.stringify([...new Set([...(JSON.parse(store.getItem(key)) || []), ...list])]));
+        } catch {}
+      });
     },
   };
 })();

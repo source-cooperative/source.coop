@@ -194,9 +194,9 @@ main a:not(.solid):hover {
   color: var(--mute-on-dark);
   text-align: left;
   transition:
-    border-color 0.2s,
-    color 0.2s,
-    background 0.2s;
+    border-color 0.1s,
+    color 0.1s,
+    background 0.1s;
 }
 .provider-cards button[aria-pressed="true"] {
   border-color: var(--bone);
@@ -447,7 +447,7 @@ main a:not(.solid):hover {
   width: var(--mark-height);
   height: var(--mark-height);
   --mark-height: clamp(38px, 6svh, 58px);
-  transition: opacity 0.24s var(--ease);
+  transition: opacity 0.14s var(--ease);
 }
 .conn-picker button[aria-pressed="false"] .provider {
   opacity: 0.58;
@@ -482,15 +482,15 @@ main a:not(.solid):hover {
   stroke-dashoffset: 1;
   opacity: 0;
   transition:
-    opacity 0.16s,
-    stroke-dashoffset 0.28s ease-in;
+    opacity 0.12s,
+    stroke-dashoffset 0.14s ease-in;
 }
 .conn-branches .live.active {
   stroke-dashoffset: 0;
   opacity: 1;
   transition:
-    opacity 0.15s,
-    stroke-dashoffset 0.52s var(--ease);
+    opacity 0.12s,
+    stroke-dashoffset 0.22s var(--ease);
 }
 .conn-folder {
   position: relative;
@@ -561,7 +561,7 @@ main a:not(.solid):hover {
   margin-right: 12%;
   font-size: clamp(20px, 2.1vw, 30px);
   clip-path: inset(0);
-  transition: clip-path 0.4s var(--ease);
+  transition: clip-path 0.2s var(--ease);
 }
 .conn-wire::before,
 .conn-wire::after {
@@ -575,7 +575,7 @@ main a:not(.solid):hover {
 }
 .conn-result {
   min-width: 0;
-  transition: opacity 0.28s 0.24s;
+  transition: opacity 0.16s 0.06s;
 }
 .conn-result .titlebar {
   font-size: clamp(12px, 1vw, 14px);
@@ -620,7 +620,7 @@ main a:not(.solid):hover {
 }
 .conn-facts {
   width: 100%;
-  transition: opacity 0.3s;
+  transition: opacity 0.16s;
 }
 .conn-facts dl {
   display: grid;

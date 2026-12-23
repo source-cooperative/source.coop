@@ -52,7 +52,7 @@
   background: var(--ink);
   border-radius: 2px;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.12s;
 }
 .gain-items .on {
   color: var(--ink);
@@ -217,7 +217,7 @@
 }
 [data-gain-part] {
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.14s;
   border-radius: 3px;
 }
 [data-gain-part].on {
@@ -628,7 +628,7 @@
     stroke-dashoffset: 2;
   }
   .first.drawn .fork path {
-    animation: fork 0.45s both;
+    animation: fork 0.2s both;
   }
   @keyframes fork {
     to {

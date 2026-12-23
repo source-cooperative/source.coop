@@ -120,6 +120,8 @@ async function listFiles(path, signal) {
 async function lookup(path, signal) {
   const local = presets.find((p) => p.product === path);
   if (local) return local;
+  // The file list is the slowest answer and needs nothing from the others.
+  const listing = listFiles(path, signal).catch(() => []);
   const d = await api("products/" + path, signal);
   if (d.disabled || d.account_id + "/" + d.product_id !== path || d.visibility !== "public")
     throw Error("This walkthrough uses public, listed products only.");
@@ -127,7 +129,7 @@ async function lookup(path, signal) {
   const connection = mirror?.connection_id;
   const [info, files] = await Promise.all([
     valid(connection) ? api("data-connections/" + connection, signal).catch(() => null) : null,
-    listFiles(path, signal).catch(() => []),
+    listing,
   ]);
   const details = info?.details || {};
   const { provider, cloud } = cloudProvider(details);
@@ -190,6 +192,14 @@ function initPicker(onSelect) {
   accounts.className = "picker-accounts";
   intro.after(accounts);
   let controller;
+  // A product is looked up while the pointer rests on it, so a click waits for less.
+  const ready = new Map();
+  function prepare(id) {
+    if (ready.has(id)) return;
+    const view = lookup(id, new AbortController().signal);
+    ready.set(id, view);
+    view.catch(() => ready.delete(id));
+  }
   function button(parent, label, fn) {
     const b = document.createElement("button");
     b.type = "button";
@@ -204,7 +214,7 @@ function initPicker(onSelect) {
     onSelect();
   }
   for (const p of presets)
-    button(picks, p.short + (p.product === ftw ? " · default" : ""), () => finish(p));
+    button(picks, p.short + (p.product === ftw ? " · default" : ""), () => finish(p)).onpointerenter = () => page.warm?.(p);
 
   function showAccounts(viewer) {
     accounts.replaceChildren();
@@ -252,7 +262,7 @@ function initPicker(onSelect) {
     try {
       const path = parse(input);
       if (validProduct(path)) {
-        const view = await lookup(path, signal);
+        const view = await (ready.get(path) || lookup(path, signal));
         if (!signal.aborted) finish(view);
         return;
       }
@@ -277,6 +287,11 @@ function initPicker(onSelect) {
         const id = path + "/" + row.product_id;
         const option = button(results, row.title || row.product_id, () => browse(id));
         if (id === product.product) option.setAttribute("aria-current", "true");
+        let rest;
+        option.onpointerenter = (e) => {
+          if (e.pointerType === "mouse") rest = setTimeout(prepare, 80, id);
+        };
+        option.onpointerleave = option.onpointerdown = () => clearTimeout(rest);
       }
       const count = results.childElementCount;
       if (page.next_cursor)
@@ -298,6 +313,7 @@ function initPicker(onSelect) {
     accounts.replaceChildren();
     results.replaceChildren();
     query.value = "";
+    ready.clear();
   };
   $("#use").onclick = async () => {
     reset(standalone ? null : identity);

@@ -676,6 +676,7 @@ function initPreviews(signal) {
   $(".formats").addEventListener("pointerenter", () => {
     loadTables().catch(() => {});
     for (const k in stills) new Image().src = stillURL(k);
+    for (const file of ["matopiba.jpg", "rapid-1.webp"]) new Image().src = sampleDir + file;
   }, { signal, once: true });
   // The first format swaps its still for the model once the page itself has settled, or on the first touch.
   const first = $(".window .pane"), start = () => open(first);
@@ -684,8 +685,10 @@ function initPreviews(signal) {
   const { saveData, effectiveType = "4g" } = navigator.connection || {};
   if (!saveData && effectiveType === "4g") {
     const idle = () => (window.requestIdleCallback || setTimeout)(() => signal.aborted || start());
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { signal, once: true });
+    whenShown(() => {
+      if (document.readyState === "complete") idle();
+      else window.addEventListener("load", idle, { signal, once: true });
+    });
   }
   return open;
 }
