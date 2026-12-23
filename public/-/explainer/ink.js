@@ -8,7 +8,9 @@ const VolumeInk = (() => {
     return +(n / 1000 ** i).toFixed(i > 4 ? 2 : 1) + " " + ["B", "KB", "MB", "GB", "TB", "PB", "EB"][i];
   };
 
-  const shortDay = (v) => new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  // Written out: setting up the browser's own date formatting takes longer than drawing the chart.
+  const months = "Jan Feb Mar Apr May Jun Jul Aug Sept Oct Nov Dec".split(" ");
+  const shortDay = (v) => new Date(v).getUTCDate() + " " + months[new Date(v).getUTCMonth()];
   const pick = (x, n) => clamp(Math.floor(x * n), 0, n - 1);
   const bayer = [
     0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30,

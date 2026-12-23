@@ -1,4 +1,5 @@
-// Everything the overview says. views.js (overview) and tour.js only draw it.
+// Everything the overview says, except its opening, which is in index.html.
+// views.js (overview) and tour.js only draw it.
 // "source" names the files in Source's code a part is based on ("repo:path" under
 // github.com/source-cooperative). See scripts/explainer/check-sources.mjs.
 window.CONTENT = window.CONTENT || {};
@@ -12,11 +13,6 @@ CONTENT.overview = {
     people: "People and software",
     reuse: "Examples",
     more: "Explore Source",
-  },
-
-  opening: {
-    title: "Source Cooperative",
-    titleEnd: "Explained",
   },
 
   // One frame: the raw listing of a bucket becomes the product's page on Source.

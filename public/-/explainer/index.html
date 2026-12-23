@@ -10,26 +10,59 @@
     <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="volume.css" />
+    <link rel="stylesheet" href="pages/overview.css" />
+    <!-- The opening needs only these, visits.js and volume.js. Everything deferred comes after it. -->
+    <script src="snapshot.js"></script>
+    <script src="ink.js"></script>
     <script defer src="cloud.js"></script>
     <script defer src="presets.js"></script>
-    <script defer src="snapshot.js"></script>
     <script defer src="context.js"></script>
     <script defer src="content/overview.js"></script>
     <script defer src="views.js"></script>
     <script defer src="dither.js"></script>
-    <link rel="stylesheet" href="volume.css" />
-    <link rel="stylesheet" href="pages/overview.css" />
-    <script defer src="ink.js"></script>
     <script defer src="load.js"></script>
-    <script defer src="volume.js"></script>
     <script defer src="tour.js"></script>
     <script defer src="apply-data.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body data-page="index">
+    <script src="visits.js"></script>
     <a class="skip" href="#main">Skip to content</a>
-    <header></header>
-    <main tabindex="-1" id="main"></main>
+    <!-- Same as header() in app.js draws on the other pages. Written out so it shows straight away. -->
+    <header><a class="home-link" href="index.html" aria-label="Source Cooperative overview"><picture><source media="(max-width: 540px)" srcset="assets/logos/source-logomark-121a1b.svg"><img src="assets/logos/source-logo-horizontal-121a1b.svg" class="brand" alt="Source Cooperative"></picture></a><span class="here" aria-hidden="true">Overview</span>
+<nav aria-label="Explore Source"><a href="index.html" aria-current="page">Overview</a><a href="publish.html">Publish data</a><a href="use.html">Use data</a><a href="accounts.html">Accounts &amp; access</a><a href="hood.html">Under the hood</a></nav>
+<div class="tools"><button id="use">Use your data <span>⌄</span></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"></path></svg></button></div></header>
+    <main tabindex="-1" id="main">
+      <!-- The opening. volume.js fills in the numbers and the chart, app.js adds the other sections. -->
+      <section class="scene volume" id="overview">
+        <div class="volume-layout">
+          <div class="volume-copy">
+            <h1>Source <br />Cooperative <br />Explained</h1>
+            <div class="volume-numbers">
+              <button class="volume-stats" type="button" aria-controls="volume-details" aria-expanded="false">
+                <span><strong id="volume-bytes">—</strong>Data served</span>
+                <span><strong id="volume-requests">—</strong>Requests</span>
+              </button>
+              <p class="volume-span"></p>
+              <div id="volume-details" hidden></div>
+            </div>
+          </div>
+          <div class="volume-plot">
+            <div class="volume-bars">
+              <canvas id="volume-chart" role="slider" aria-label="Daily data served and requests in UTC" tabindex="0"
+                aria-valuemin="1" aria-valuemax="28" aria-valuenow="28"></canvas>
+            </div>
+            <div class="volume-axis" aria-hidden="true">
+              <div class="volume-range"><span></span><span></span></div>
+              <span class="volume-day"></span>
+            </div>
+          </div>
+        </div>
+        <a class="advance" href="#gain"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></svg> What Source adds to a bucket</a>
+      </section>
+      <script src="volume.js"></script>
+    </main>
     <footer></footer>
     <dialog id="picker" aria-labelledby="pick-title">
       <button class="close" aria-label="Close">×</button>

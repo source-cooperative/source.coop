@@ -217,9 +217,8 @@ function overview() {
     pp = T.people;
   // A product without readable files shows the example's, and says so.
   const shown = p.files.length ? p : presets[0];
-  // The opening is about all of Source, so it is the same for every product.
-  return `${volumeHero(T.opening, T.gain)}
-    ${gainScene(p)}
+  // The opening is about all of Source, not one product, so it is in index.html and stays.
+  return `${gainScene(p)}
     <section class="scene" id="storage"><div class="stage">
       <div class="heading"><h2>${s.title}</h2></div>
       <div class="branches">

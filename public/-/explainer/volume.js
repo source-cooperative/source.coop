@@ -1,36 +1,23 @@
-// Render the opening chart from dated public totals.
-function volumeHero(o, next) {
-  return `<section class="scene volume" id="overview">
- <div class="volume-layout">
-  <div class="volume-copy">
-   <h1>${o.title.split(" ").join(" <br>")} <br>${o.titleEnd}</h1>
-   <div class="volume-numbers">
-    <button class="volume-stats" type="button" aria-controls="volume-details" aria-expanded="false">
-     <span><strong id="volume-bytes">—</strong>Data served</span>
-     <span><strong id="volume-requests">—</strong>Requests</span>
-    </button>
-    <p class="volume-span"></p>
-    <div id="volume-details" hidden></div>
-   </div>
-  </div>
-  <div class="volume-plot">
-   <canvas id="volume-chart" role="slider" aria-label="Daily data served and requests in UTC" tabindex="0"
-     aria-valuemin="1" aria-valuemax="28" aria-valuenow="28"></canvas>
-   <div class="volume-axis" aria-hidden="true">
-    <div class="volume-range"><span></span><span></span></div>
-    <span class="volume-day"></span>
-   </div>
-  </div>
- </div>
- <a class="advance" href="#gain">${icon("down")} ${next.title}</a>
- </section>`;
+// The opening chart, from dated public totals. Runs as soon as its HTML is there, before the
+// deferred scripts, so it uses nothing from them. It stays for as long as the page does.
+let parisDay; // Made when first asked for. It takes longer than drawing the chart.
+function paris(d) {
+  parisDay ??= new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return parisDay.format(new Date(d));
 }
 
-function mountVolume(signal) {
+function mountVolume() {
+  const $ = (s) => document.querySelector(s);
   const { plot, vol, count, pick, shortDay } = VolumeInk;
   const chart = $("#volume-chart"),
     stats = $(".volume-stats"),
     details = $("#volume-details"),
+    bars = $(".volume-bars"),
     axis = $(".volume-axis"),
     day = $(".volume-day");
   const style = VolumeInk.screens.indexOf("Bayer");
@@ -39,8 +26,7 @@ function mountVolume(signal) {
     partial, // the last day was still running when the figure was made
     selected = -1,
     paint,
-    frame,
-    start = 0;
+    described = false;
   const last = () => days.length - 1;
   function detail(open) {
     details.hidden = !open;
@@ -64,53 +50,36 @@ function mountVolume(signal) {
   }
   // Under the middle of its bar, without leaving the chart.
   function placeDay() {
+    if (selected < 0) return;
     const room = axis.clientWidth - day.offsetWidth;
     const left = ((selected + 0.5) / days.length) * axis.clientWidth - day.offsetWidth / 2;
     day.style.left = VolumeInk.clamp(left, 0, Math.max(0, room)) + "px";
   }
   function select(i) {
     if (!summary || selected === i) return;
-    cancelAnimationFrame(frame);
     selected = i;
     read(i);
     paint?.(style, i);
   }
-  function animate(now) {
-    const progress = Math.min(1, (now - start) / 660);
-    paint(style, -1, progress);
-    if (progress < 1) frame = requestAnimationFrame(animate);
+  // The chart is drawn once, finished. The first time, CSS slides it up from its axis: the browser
+  // can do that on its own thread, so it stays smooth while the rest of the page is being built.
+  function rise() {
+    if (Visits.has("overview")) return;
+    Visits.add("overview");
+    bars.classList.add("rising");
+    chart.addEventListener("animationend", () => bars.classList.remove("rising"), { once: true });
   }
   function size() {
-    if (!summary || !chart.clientWidth || !chart.clientHeight || signal.aborted) return;
-    const initial = !paint;
+    if (!chart.clientWidth || !chart.clientHeight) return;
     if (paint && chart.width === chart.clientWidth && chart.height === chart.clientHeight) return;
-    cancelAnimationFrame(frame);
+    if (!paint) rise();
+    draw();
+  }
+  function draw() {
     paint = plot(chart, summary.dailyBytes, false);
-    if (initial && !reduce.matches && !Visits.has("overview") && selected === -1) {
-      Visits.add("overview");
-      start = performance.now();
-      animate(start);
-    } else paint(style, selected);
+    paint(style, selected);
     placeDay();
   }
-  const observer = new ResizeObserver(size);
-  observer.observe(chart);
-  reduce.addEventListener(
-    "change",
-    () => {
-      cancelAnimationFrame(frame);
-      paint?.(style, selected);
-    },
-    { signal },
-  );
-  signal.addEventListener(
-    "abort",
-    () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    },
-    { once: true },
-  );
   chart.onpointermove = chart.onpointerdown = (e) => {
     const r = chart.getBoundingClientRect();
     select(pick((e.clientX - r.left) / r.width, days.length));
@@ -144,14 +113,10 @@ function mountVolume(signal) {
   };
   stats.onblur = () => detail(false);
   stats.onclick = (e) => detail(e.pointerType === "mouse" || details.hidden);
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      if (e.target !== chart) select(-1);
-      if (!stats.contains(e.target)) detail(false);
-    },
-    { signal },
-  );
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target !== chart) select(-1);
+    if (!stats.contains(e.target)) detail(false);
+  });
   function update(z, state) {
     const previous = summary;
     // Collected just after midnight UTC, the new day has nothing to draw yet. Totals are unaffected.
@@ -167,23 +132,30 @@ function mountVolume(signal) {
     chart.setAttribute("aria-valuemax", z.dailyBytes.length);
     days = z.dailyBytes.map((_, i) => shortDay(Date.parse(z.start) + 86400000 * i));
     const range = [days[0], days[last()] + " " + z.end.slice(0, 4)];
-    $$(".volume-range span").forEach((el, i) => (el.textContent = range[i]));
+    document.querySelectorAll(".volume-range span").forEach((el, i) => (el.textContent = range[i]));
     $(".volume-span").textContent = "over the last " + days.length + " days";
     // The axis is hidden from screen readers, so the chart's name carries the range.
     chart.setAttribute("aria-label", "Daily data served and requests in UTC, " + range[0] + " – " + range[1]);
+    // Only seen on hover, so the first picture does not wait for it.
+    if (previous) describe(state);
+    else setTimeout(() => described || describe(paris(z.checked) === paris(Date.now()) ? "ready" : "cached"));
+    read(selected);
+    // Redrawn in place. If the chart is still sliding in, it carries on.
+    if (paint && previous.checked !== z.checked) draw();
+  }
+  function describe(state) {
+    const z = summary;
+    described = true;
     details.textContent =
       z.products + " public products · UTC days\n" + (partial ? "Final day partial · " : "") +
       (state === "ready" ? "Updated " : "As of ") + paris(z.checked) + (state === "updating" ? " · Updating…" : "");
-    read(selected);
-    if (!previous) size();
-    else if (previous.checked !== z.checked) {
-      cancelAnimationFrame(frame);
-      paint = null;
-      size();
-    }
   }
   // The saved figure first. load.js then reports a newer one, or that this is the latest it has.
-  const { platform } = live;
-  update(platform, paris(platform.checked) === paris(Date.now()) ? "ready" : "cached");
-  window.addEventListener("platformusage", ({ detail }) => update(detail.platform, detail.state), { signal });
+  const { platform } = window.EXPLAINER_DATA;
+  update(platform);
+  window.addEventListener("platformusage", ({ detail }) => update(detail.platform, detail.state));
+  size();
+  new ResizeObserver(size).observe(chart);
 }
+// The page around the slides has no opening of its own.
+if (!document.body.classList.contains("presenting")) mountVolume();

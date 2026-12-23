@@ -6,8 +6,8 @@ const slides = new URLSearchParams(location.search).has("slides");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 document.body.classList.toggle("slides", slides);
 const home = "index.html";
-$("header").innerHTML =
-  `<a class="home-link" href="${home}" aria-label="Source Cooperative overview"><picture><source media="(max-width: 540px)" srcset="${logo()}"><img src="${logo(false, true)}" class="brand" alt="Source Cooperative"></picture></a><span class="here" aria-hidden="true">${esc(navLabel(here))}</span>
+// The overview has its header in the HTML, so that it shows before this runs.
+if (!$("header").childElementCount) $("header").innerHTML = `<a class="home-link" href="${home}" aria-label="Source Cooperative overview"><picture><source media="(max-width: 540px)" srcset="${logo()}"><img src="${logo(false, true)}" class="brand" alt="Source Cooperative"></picture></a><span class="here" aria-hidden="true">${esc(navLabel(here))}</span>
 <nav aria-label="Explore Source">${NAV.map(
     ([id]) => `<a href="${id}.html" ${here === id ? 'aria-current="page"' : ""}>${esc(navLabel(id))}</a>`,
   ).join("")}</nav>
@@ -120,6 +120,7 @@ if (!slides) {
     window.addEventListener(type, () => jump && (stopJump(), syncDots()), { passive: true });
 }
 function wireScenes() {
+  document.body.classList.remove("arriving");
   sceneSizes?.disconnect();
   reveal?.disconnect();
   entrances.abort();
@@ -187,9 +188,12 @@ function initMedia() {
     };
   }
 }
+const written = new Set($$("main > *"));
 function render() {
   stopPage();
-  $("main").innerHTML = page.render();
+  // What the HTML itself holds (the overview's opening) stays.
+  for (const el of $$("main > *")) if (!written.has(el)) el.remove();
+  $("main").insertAdjacentHTML("beforeend", page.render());
   $("#use").innerHTML =
     product.product === ftw
       ? "Use your data <span>⌄</span>"

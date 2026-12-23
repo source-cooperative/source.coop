@@ -144,7 +144,6 @@ function initOverview() {
   const el = $;
   const lifecycle = new AbortController();
   const { signal } = lifecycle;
-  if ($("#volume-chart")) mountVolume(signal);
   mountGain(signal);
   const T = CONTENT.overview.anatomy;
   const C = {

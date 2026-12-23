@@ -70,6 +70,28 @@
   cursor: crosshair;
   touch-action: pan-y;
 }
+/* The first time, the bars slide up from the axis. */
+.volume-bars.rising {
+  overflow: hidden;
+}
+.rising #volume-chart {
+  animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rising #volume-chart {
+    animation: none;
+  }
+}
+/* Set by visits.js until app.js has taken over. */
+.arriving > main,
+.presenting #overview {
+  display: none;
+}
 #volume-chart:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;

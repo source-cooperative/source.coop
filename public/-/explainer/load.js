@@ -2,14 +2,6 @@
 // asks the server for a newer one and passes it on as a "platformusage" event on window:
 //   detail { platform, state }, state "ready" | "updating" | "cached".
 // Without the endpoint (static hosting, file://) the saved figure stays and no event is sent.
-const parisDay = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Paris",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-const paris = (d) => parisDay.format(new Date(d));
-
 // 28 consecutive UTC days whose daily counts add up to the totals.
 function validUsage(z) {
   const count = (n) => Number.isSafeInteger(n) && n >= 0;
