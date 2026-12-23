@@ -37,3 +37,15 @@ const Visits = (() => {
   document.body?.classList.toggle("presenting", slides && !onStage);
   document.body?.classList.toggle("arriving", !(slides && !onStage) && !["", "#overview", "#main"].includes(location.hash));
 }
+
+// The header is in the HTML too. A product chosen on an earlier page is named in it before it first
+// shows, so nothing moves when context.js has loaded.
+function nameChoice() {
+  try {
+    const chosen =
+      window.self === window.top || window.name === "source-stage"
+        ? JSON.parse(sessionStorage.getItem("source-explainer-product"))?.product
+        : window.frameElement.dataset.product;
+    if (chosen && chosen !== "ftw/global-data-2e") document.getElementById("use").firstChild.data = chosen.split("/")[0] + " ";
+  } catch {}
+}

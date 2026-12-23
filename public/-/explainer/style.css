@@ -924,9 +924,9 @@ td .icon {
   gap: 21px;
 }
 @media (max-width: 540px) {
+  /* Cuts the logo down to its mark, the first 384 of its 1426 units. */
   .home-link .brand {
     width: 34px;
-    object-fit: contain;
   }
 }
 /* Without room for the menu, the header names the page you are on. */
@@ -2543,6 +2543,7 @@ form input {
 @media (max-width: 430px) {
   .brand {
     height: 32px;
+    padding-left: 1px;
   }
   .tools {
     gap: 10px;

@@ -6,12 +6,6 @@ const slides = new URLSearchParams(location.search).has("slides");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 document.body.classList.toggle("slides", slides);
 const home = "index.html";
-// The overview has its header in the HTML, so that it shows before this runs.
-if (!$("header").childElementCount) $("header").innerHTML = `<a class="home-link" href="${home}" aria-label="Source Cooperative overview"><picture><source media="(max-width: 540px)" srcset="${logo()}"><img src="${logo(false, true)}" class="brand" alt="Source Cooperative"></picture></a><span class="here" aria-hidden="true">${esc(navLabel(here))}</span>
-<nav aria-label="Explore Source">${NAV.map(
-    ([id]) => `<a href="${id}.html" ${here === id ? 'aria-current="page"' : ""}>${esc(navLabel(id))}</a>`,
-  ).join("")}</nav>
-<div class="tools"><button id="use">Use your data <span>⌄</span></button><button id="menu" aria-label="Menu" aria-expanded="false">${icon("menu")}</button></div>`;
 const menu = $("#menu");
 function toggleMenu(open) {
   menu.setAttribute("aria-expanded", open);
@@ -21,6 +15,15 @@ menu.onclick = () => toggleMenu(menu.getAttribute("aria-expanded") !== "true");
 document.addEventListener("click", (e) => {
   if (!menu.contains(e.target)) toggleMenu(false);
 });
+// Fetch the next page's HTML while the pointer rests on its link, or on press, so a click waits for one
+// answer less. Chrome and Edge only. Other browsers skip it. No script of that page runs before the click.
+if (!slides) {
+  const rules = document.createElement("script");
+  rules.type = "speculationrules";
+  const links = 'a[href*=".html"]:not([href*=":"], [href^="/"], [aria-current], [target])';
+  rules.textContent = JSON.stringify({ prefetch: [{ where: { selector_matches: links }, eagerness: "moderate" }] });
+  document.head.append(rules);
+}
 $("footer").innerHTML = `<div class="foot-inner">
   <div class="foot-bar">
     <div class="foot-source"><a href="${home}" aria-label="Source Cooperative overview"><img alt="Source Cooperative" src="${logo(true, true)}"></a>
