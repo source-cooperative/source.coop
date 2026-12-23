@@ -15,10 +15,6 @@ function accountTable(columns, rows, label) {
   </table>`;
 }
 
-function accountNext(id, text) {
-  return `<a class="advance" href="#${id}">${icon("down")} ${text}</a>`;
-}
-
 const accountName = (id) => {
   const known = publisherName(id);
   return known === id ? CONTENT.accounts.yourRoles.names[id] || id : known;
@@ -84,7 +80,7 @@ function accountsScene() {
       ${orgs.length > n ? `<a class="membership-note" href="#your-roles">${a.more(orgs.length - n)}</a>` : ""}
     </div>
     <div class="tables approvals">${accountTable(a.columns, a.rows, "accounts-title")}</div>
-    </div>${accountNext("roles", a.next)}</section>`;
+    </div></section>`;
 }
 
 let accountsView;
@@ -205,7 +201,7 @@ function rolesScene() {
     <div class="heading"><h2>${r.title}</h2>${roleSelector(member)}</div>
     <div class="tables"><table class="matrix" aria-label="${r.title}">${roleTable(member)}</table>
       <p class="footnote">${r.notes.map((note) => `<span>${note}</span>`).join(" ")}</p>
-    </div></div>${identity ? accountNext("your-roles", CONTENT.accounts.yourRoles.title) : accountNext("visibility", r.next)}</section>`;
+    </div></div></section>`;
 }
 
 // All of a signed-in person's roles, next to an organization they are not in.
@@ -232,7 +228,7 @@ function yourRolesScene() {
         )
         .join("")}</tbody>
     </table></div>
-    </div>${accountNext("visibility", y.next)}</section>`;
+    </div></section>`;
 }
 
 function visibilityScene() {
@@ -242,7 +238,7 @@ function visibilityScene() {
     <dl class="visibility-levels">${v.levels.map(([name, description, note]) =>
       `<div><dt>${name}</dt><dd>${description}</dd>${note ? `<dd class="footnote">${note}</dd>` : ""}</div>`
     ).join("")}</dl>
-    </div>${accountNext("service", v.next)}</section>`;
+    </div></section>`;
 }
 
 // What signs in, the service account and what it can reach: left to right, or top to bottom on narrow screens.

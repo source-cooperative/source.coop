@@ -182,7 +182,6 @@ header,
 figcaption,
 .out,
 .deep,
-.advance,
 code,
 b,
 th,
@@ -212,7 +211,6 @@ header,
 nav,
 .tools,
 .links,
-.advance,
 .deep,
 .out,
 .titlebar,
@@ -325,7 +323,6 @@ nav a:hover {
   max-width: 80vw;
   overflow-wrap: anywhere;
 }
-.advance,
 .deep,
 .out,
 .links {
@@ -338,7 +335,6 @@ nav a:hover {
   gap: clamp(18px, 3vw, 56px);
   flex-wrap: wrap;
 }
-.advance,
 .deep,
 .out:not(.titlebar, .entry) {
   padding-block: 7px;
@@ -352,15 +348,11 @@ button.solid {
 .solid:hover {
   background: var(--ink-3);
 }
-.deep .icon,
-.advance .icon {
+.deep .icon {
   transition: transform 0.22s;
 }
 .deep:hover .icon {
   transform: translateX(4px);
-}
-.advance:hover .icon {
-  transform: translateY(4px);
 }
 .rail {
   position: fixed;
@@ -444,7 +436,7 @@ main > .scene:last-child {
   --head: 0px;
 }
 .slides > :is(header, footer, .closing, .rail, .skip),
-.slides .scene :is(.advance, .deep) {
+.slides .scene .deep {
   display: none;
 }
 body.slides:not(.presenting) {
@@ -2511,13 +2503,13 @@ form input {
   text-decoration-style: dotted;
   text-underline-offset: 4px;
 }
-.scene > :is(.advance, .deep, .out),
+.scene > :is(.deep, .out),
 .cta > .out:not(.solid) {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-thickness: 1px;
 }
-.scene > :is(.advance, .deep, .out):hover,
+.scene > :is(.deep, .out):hover,
 .cta > .out:not(.solid):hover {
   text-decoration-thickness: 2px;
 }
@@ -2542,7 +2534,7 @@ form input {
   .hold h2 {
     max-width: 164svh;
   }
-  .scene > :is(.advance, .deep, .out) {
+  .scene > :is(.deep, .out) {
     align-self: flex-start;
   }
   .scene:has(> .stage .gallery) .stage {

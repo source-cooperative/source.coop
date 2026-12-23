@@ -59,7 +59,6 @@ CONTENT.publish = {
         "source.coop:src/components/features/products/object-browser/ProductContentsCard.tsx",
       ],
     },
-    next: "Data connection",
   },
 
   // 2. Storage → Source product → the connection's facts. The first example is drawn when the page opens.
@@ -144,7 +143,6 @@ CONTENT.publish = {
     ],
     // One connection per product since source.coop#834. Private Azure and Google Cloud buckets fail closed.
     limitSource: ["source.coop:src/lib/operations/mirrors.ts", "data.source.coop:src/backend_auth.rs"],
-    next: "Analytics",
   },
 
   // 3. The analytics card everyone sees, then what Maintainers and Owners add.

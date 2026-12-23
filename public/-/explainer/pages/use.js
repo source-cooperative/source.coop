@@ -34,7 +34,7 @@ function viewersScene(V) {
         .join("")}</div>
       <div class="window">${V.items.map((v, i) => viewerPane(v, i, V)).join("")}</div>
     </div>
-  </div><a class="advance" href="#ways">${icon("down")} ${V.next}</a></section>`;
+  </div></section>`;
 }
 
 // 2. Access data ------------------------------------------------------------------------
@@ -116,7 +116,7 @@ function waysScene(W) {
       </div>
       ${cloud}
     </div>
-  </div><a class="advance" href="#built">${icon("down")} ${W.next}</a></section>`;
+  </div></section>`;
 }
 
 // 3. Use case examples -----------------------------------------------------------------------

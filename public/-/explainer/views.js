@@ -15,7 +15,6 @@ function icon(name) {
     unlock: "M6 11V7a6 6 0 0 1 12 0M3 11h18v11H3zM12 15v3",
     upload: "M12 16V2m-7 7 7-7 7 7M3 15v6h18v-6",
     up: "M5 19 19 5M6 5h13v13",
-    down: "M12 3v18m-7-7 7 7 7-7",
     folder: "M2 5h8l2 3h10v12H2zM2 11h20",
     laptop: "M4 16V4h16v12M1 17h22l-2 3H3z",
     browser: "M2 4h20v16H2zM2 9h20M5 6.5h.2m3 0h.2",
@@ -321,7 +320,6 @@ function overview() {
     <section class="scene" id="reuse">
       <div class="stage"><div class="heading"><h2>${T.reuse.title}</h2></div>
       ${gallery(T.reuse.items, false)}</div>
-      <a class="advance" href="#more">${icon("down")} ${T.reuse.next}</a>
     </section>
     <section id="more" class="scene" aria-labelledby="explore">
       <div class="stage"><div class="heading"><h2 id="explore">${T.more.title}</h2></div>

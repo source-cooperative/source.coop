@@ -19,6 +19,7 @@ for (const [story, scene] of stories) {
     await page.goto(`/iframe.html?id=marketing-explainer--${story}&viewMode=story`);
     const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
     await expect(guide.locator("#" + scene)).toBeVisible();
+    await expect(guide.locator('.scene > a[href^="#"]')).toHaveCount(0);
     await expect(guide.locator("header nav a")).toHaveCount(5);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(guide.locator("body")).toBeVisible();
@@ -327,7 +328,7 @@ test("only read-only connections explain how publishing works", async ({ page })
   await expect(connection.getByRole("tooltip")).toBeVisible();
 });
 
-test("Permissions compares roles and leads to the three visibility levels", async ({ page }) => {
+test("Permissions compares roles and the section dots navigate to Visibility", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/accounts.html#roles");
   const matrix = page.getByRole("table", { name: "Permissions" });
@@ -341,7 +342,7 @@ test("Permissions compares roles and leads to the three visibility levels", asyn
   await page.keyboard.press("Escape");
   await expect(matrix.getByRole("tooltip")).toBeHidden();
   await expect(matrix.getByRole("button", { name: "Maintainer" })).toHaveAttribute("aria-pressed", "true");
-  await page.locator("#roles").getByRole("link", { name: "Visibility" }).click();
+  await page.locator(".rail").getByRole("button", { name: "Visibility" }).click();
   const levels = page.locator("#visibility dt");
   await expect(levels).toHaveText(["Public", "Unlisted", "Restricted¹"]);
   await expect(levels.first()).toBeInViewport();

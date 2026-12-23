@@ -70,7 +70,7 @@ function whereScene(w) {
         .join("")}</div>
       <div class="publish-route">${w.order.map((id) => `<figure class="publish-demo" ${state(id)} role="${id === "local" ? "img" : "group"}" aria-label="${w[id].demo.label}">${previews[id](w[id].demo)}</figure>`).join("")}</div>
     </div>
-    </div><a class="advance" href="#connection">${icon("down")} ${w.next}</a></section>`;
+    </div></section>`;
 }
 
 // 2. Data connection. The files, the product they appear in, then the facts, each drawn in its final place.
@@ -102,7 +102,7 @@ function connectionScene(c) {
     <div class="conn-facts"><dl aria-live="polite"></dl>
       <p class="footnote">${c.note} ${ext(c.guide.label, c.guide.href)}</p>
     </div>
-    </div><a class="advance" href="#measure">${icon("down")} ${c.next}</a></section>`;
+    </div></section>`;
 }
 
 let connectionView;

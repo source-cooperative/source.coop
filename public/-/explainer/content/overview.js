@@ -253,7 +253,6 @@ CONTENT.overview = {
 
   reuse: {
     title: "What people build",
-    next: "Explore Source",
     // Names and titles as on the Use data page (content/use.js, "built").
     items: [
       {

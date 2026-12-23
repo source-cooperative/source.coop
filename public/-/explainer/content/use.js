@@ -134,7 +134,6 @@ CONTENT.use = {
         file: ["agentmorris/lila-wildlife", "adkres-invasive/data_12_lakes.zip", 158681914],
       },
     ],
-    next: "Access data",
     source: [
       "source.coop:src/components/features/products/object-browser/ObjectPreview.tsx",
       "source.coop:src/components/features/products/object-browser/ObjectPreviewExternal.tsx",
@@ -206,7 +205,6 @@ CONTENT.use = {
       source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
       cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
     },
-    next: "Case studies",
   },
 
   // 3. Three case studies on docs.source.coop.

@@ -3,7 +3,7 @@ main {
   /* Small grey text keeps a 4.5:1 contrast on the page's bone. */
   --soft: rgba(18, 26, 27, 0.68);
 }
-main :is(.advance, .out) {
+main .out {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;

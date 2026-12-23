@@ -115,9 +115,6 @@
 .volume-axis.picked .volume-range {
   visibility: hidden;
 }
-#overview > .advance {
-  align-self: flex-start;
-}
 @media (max-width: 680px), (max-aspect-ratio: 4/5) {
   .volume-layout {
     display: flex;
@@ -159,9 +156,6 @@
   }
   #volume-details {
     width: 100%;
-  }
-  #overview > .advance {
-    align-self: center;
   }
 }
 @media (max-width: 680px) and (orientation: landscape) {

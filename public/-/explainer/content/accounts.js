@@ -40,7 +40,6 @@ CONTENT.accounts = {
       "source.coop:src/types/membership.ts",
       "source.coop:src/lib/operations/memberships.ts",
     ],
-    next: "Permissions",
   },
   roles: {
     title: "Permissions",
@@ -89,7 +88,6 @@ CONTENT.accounts = {
       "⁴ Source must approve your bucket.",
     ],
     readOnly: "Read-only storage",
-    next: "Visibility",
     source: [
       "source.coop:src/types/membership.ts",
       "source.coop:src/lib/api/authz.ts",
@@ -112,7 +110,6 @@ CONTENT.accounts = {
     // First one the person has no role in.
     others: ["planet", "ftw", "fika", "tessera", "protomaps", "ctrees"],
     names: { tessera: "Tessera", protomaps: "Protomaps", ctrees: "CTrees" },
-    next: "Visibility",
   },
   visibility: {
     title: "Visibility",
@@ -121,7 +118,6 @@ CONTENT.accounts = {
       ["Unlisted", "Anyone with the link can access it."],
       ["Restricted¹", "Only members can access it.", "¹ Currently unavailable on Source-managed storage."],
     ],
-    next: "Service accounts",
     source: [
       "source.coop:src/types/product.ts",
       "source.coop:src/lib/api/authz.ts",
