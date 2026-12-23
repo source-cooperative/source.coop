@@ -64,8 +64,39 @@ function go(i, instant = false, dir = 1) {
     page.resetSteps?.(scenes[i], dir);
     fitSlide();
     tellStage();
-  } else
-    scenes[i].scrollIntoView({ behavior: instant || reduce.matches ? "instant" : "smooth", block: "start" });
+  } else {
+    stopJump();
+    if (instant || reduce.matches) return scenes[i].scrollIntoView({ behavior: "instant" });
+    setActive(i);
+    jumpTo(scenes[i]);
+  }
+}
+// A quick jump, the same time for any distance: the browser's own smooth scroll is slow on a long page.
+// The dot is already on the section we are going to, and scrolling by hand takes over.
+const jumpTime = 250;
+let jump = 0;
+function jumpTo(scene) {
+  const from = scrollY,
+    began = performance.now(),
+    margin = parseFloat(getComputedStyle(scene).scrollMarginTop) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+  const frame = (now) => {
+    const t = Math.min(1, Math.max(0, now - began) / jumpTime);
+    if (t === 1) {
+      scene.scrollIntoView({ behavior: "instant" });
+      jump = 0;
+      return syncDots();
+    }
+    // Measured on every frame, as sections can change height on the way.
+    const end = document.documentElement.scrollHeight - innerHeight;
+    const to = Math.min(end, scrollY + scene.getBoundingClientRect().top - margin);
+    scrollTo({ top: from + (to - from) * (1 - (1 - t) ** 3), behavior: "instant" });
+    jump = requestAnimationFrame(frame);
+  };
+  jump = requestAnimationFrame(frame);
+}
+function stopJump() {
+  cancelAnimationFrame(jump);
+  jump = 0;
 }
 function setActive(i) {
   active = i;
@@ -75,6 +106,7 @@ function setActive(i) {
 // Keep the dot on the section crossing the middle of the unobscured viewport.
 // The same position must give the same result from either scroll direction.
 function syncDots() {
+  if (jump) return;
   const middle = ($("header").offsetHeight + innerHeight) / 2;
   const index = Math.max(0, scenes.findLastIndex((scene) => scene.getBoundingClientRect().top <= middle));
   if (index !== active) setActive(index);
@@ -84,6 +116,8 @@ if (!slides) {
   window.addEventListener("scroll", syncDots, { passive: true });
   window.addEventListener("resize", syncDots);
   window.addEventListener("pageshow", syncDots);
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
+    window.addEventListener(type, () => jump && (stopJump(), syncDots()), { passive: true });
 }
 function wireScenes() {
   sceneSizes?.disconnect();
