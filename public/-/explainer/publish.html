@@ -9,6 +9,8 @@
     <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- No frame is drawn before the header is there, so it does not blink between pages. -->
+    <link rel="expect" href="#menu" blocking="render" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="pages/publish.css" />
     <script defer src="cloud.js"></script>
