@@ -608,6 +608,20 @@ body[data-page="use"] .gallery h3 a {
   text-underline-offset: 2px;
   white-space: nowrap;
 }
+.source-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+/* Reserve the second line when the sign-in note wraps, so switching tools keeps the page still. */
+.source-caption [hidden] {
+  display: inline !important;
+  visibility: hidden;
+}
+.source-caption .icon {
+  width: .85em;
+  height: .85em;
+}
 .source-tools {
   background: var(--ink);
   color: var(--bone);
@@ -621,7 +635,7 @@ body[data-page="use"] .gallery h3 a {
 .methods {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(14px, 1.5vw, 22px);
+  gap: 0 clamp(24px, 4%, 34px);
   padding-inline: var(--inset);
   border-bottom: 1px solid var(--light);
 }
@@ -704,11 +718,5 @@ body[data-page="use"] .gallery h3 a {
   .access-clouds { width: 100%; justify-content: space-between; gap: 6px; }
   .access-clouds button { gap: 6px; }
   .access-clouds img { width: 21px; }
-  .methods {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
-    gap: 0 6px;
-  }
-  .methods button { justify-self: start; }
+  .methods { justify-content: space-between; gap: 0 8px; }
 }

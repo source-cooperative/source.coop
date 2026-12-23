@@ -77,7 +77,7 @@ export const DataConnection: Story = { args: { page: "publish", section: "connec
 export const Analytics: Story = { args: { page: "publish", section: "measure" } };
 /** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
-/** Compare access methods and see which requests count toward Source Analytics. */
+/** Compare access methods. Select AWS CLI to see the setup link for restricted data. */
 export const AccessData: Story = { args: { page: "use", section: "ways" } };
 /** Check account requirements and compare product and organization roles. */
 export const Accounts: Story = { args: { page: "accounts" } };

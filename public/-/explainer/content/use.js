@@ -147,8 +147,7 @@ CONTENT.use = {
     command: "command",
     exampleLabel: "Example files by cloud provider",
     examples: window.EXPLAINER_DATA.clouds,
-    // Named as in the docs' "Data Access Methods" list (https://docs.source.coop/core-concepts),
-    // plus the Source CLI (https://docs.source.coop/upload-with-the-cli).
+    // Named as in the docs' "Data Access Methods" list (https://docs.source.coop/core-concepts).
     // `generic`: the command depends only on the file's address, so it is shown for any public product.
     methods: [
       {
@@ -177,6 +176,11 @@ CONTENT.use = {
       {
         name: "AWS CLI",
         description: "Download the file",
+        note: {
+          text: "For restricted data, sign in with the",
+          link: "Source CLI",
+          href: "https://docs.source.coop/upload-with-the-cli",
+        },
         command: (f) => "aws s3 cp " + f.s3 + " . --endpoint-url https://data.source.coop --no-sign-request",
         source: ["data.source.coop:src/lib.rs"],
       },
@@ -186,14 +190,6 @@ CONTENT.use = {
         // Reads the header with range requests: Driver GTiff, 200 × 200, LAYOUT=COG.
         command: (f) => "gdalinfo /vsicurl/" + f.url,
         source: ["data.source.coop:README.md"],
-      },
-      {
-        name: "Source CLI",
-        description: "View storage settings",
-        metadataOnly: true,
-        // Prints the product with its s3_uri and s3_endpoint, without signing in.
-        command: (f) => "source-coop product view " + f.product + " --json",
-        source: ["source-coop-cli:src/main.rs"],
       },
     ],
     addresses: {

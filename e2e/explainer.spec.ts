@@ -167,23 +167,31 @@ test("Access data keeps the selected Source tool when switching cloud providers"
   expect(await command.getAttribute("data-copy")).not.toBe(initialCommand);
 });
 
-test("the metadata command is excluded from usage across cloud providers", async ({ page }) => {
+test("only AWS CLI shows the restricted access link below the command", async ({ page }) => {
   await page.goto(base + "/use.html#ways");
   const ways = page.locator("#ways");
-  const note = ways.locator("[data-lane=source] figcaption");
-  await ways.getByRole("button", { name: "Source CLI", exact: true }).focus();
-  await expect(note).toHaveText("Source permissions · Not counted in Source Analytics");
+  const aws = ways.getByRole("button", { name: "AWS CLI", exact: true });
+  const link = ways.locator("figcaption").getByRole("link", { name: "Source CLI" });
+  await expect(ways.getByRole("button", { name: "Source CLI", exact: true })).toHaveCount(0);
+  await expect(link).toBeHidden();
+  await aws.hover();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://docs.source.coop/upload-with-the-cli");
+  await link.hover();
+  await expect(ways.getByRole("button", { name: "Copy AWS CLI command" })).toHaveAttribute("data-copy", /^aws s3 cp .* --no-sign-request$/);
   await ways.getByRole("button", { name: "Google Cloud" }).focus();
-  await expect(note).toHaveText("Source permissions · Not counted in Source Analytics");
-  await ways.getByRole("button", { name: "curl", exact: true }).focus();
-  await expect(note).toHaveText("Source permissions · Counted in Source Analytics");
+  await expect(link).toBeVisible();
+  await ways.getByRole("button", { name: "GDAL", exact: true }).hover();
+  await expect(link).toBeHidden();
+  await aws.press("Enter");
+  await expect(link).toBeFocused();
 });
 
 test("access captions link to the permissions and analytics sections", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/use.html#ways");
   const notes = page.locator("#ways figcaption");
-  await expect(notes.first()).toHaveText("Source permissions · Counted in Source Analytics");
+  await expect(notes.first()).toHaveText("Source permissions · Counted in Source Analytics", { useInnerText: true });
   await expect(notes.getByRole("link", { name: "Source Analytics" })).toHaveCount(2);
   await notes.getByRole("link", { name: "Source permissions" }).click();
   await expect(page.locator("#roles h2")).toBeInViewport();

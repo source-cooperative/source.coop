@@ -79,6 +79,10 @@ function waysScene(W) {
     ${files.map((f,i) => `<button data-cloud="${i}" aria-pressed="${!i}">${badge(f)}${esc(f.cloud)}</button>`).join("")}
   </div>` : "";
   const tile = (f) => ext(`${icon("file")}<span><b>${esc(f.name)}</b><small>${esc(f.product)}${f.size ? " · " + units(f.size) : ""}</small></span>`, f.page, "tile");
+  const tabs = methods.map((m, i) =>
+    `<button data-pick="${i}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("");
+  const notes = methods.map(({ note }, i) => note ?
+    `<span data-pane="${i}" ${i ? "hidden" : ""}>${esc(note.text)} <a href="${esc(note.href)}" target="_blank" rel="noopener">${esc(note.link)} ${icon("up")}</a></span>` : "").join("");
   const source = methods.map((m, i) => {
     const label = m.address || m.name + " " + W.command;
     return `<div data-pane="${i}" ${i ? "hidden" : ""}>${examples((f) => accessLine(m.command(f), label, m.address))}</div>`;
@@ -101,11 +105,13 @@ function waysScene(W) {
         <h3><img src="${logo()}" alt="" width="24" height="24">${A.viaSource}</h3>
         <figure>
           <div class="source-tools">
-            <div class="methods" role="group" aria-label="${A.viaSource}">${methods.map((m, i) =>
-              `<button data-pick="${i}" data-usage="${m.metadataOnly ? A.cloud.excluded : A.counted}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("")}</div>
+            <div class="methods" role="group" aria-label="${A.viaSource}">${tabs}</div>
             <div class="commands" aria-live="polite">${source}</div>
           </div>
-          <figcaption class="footnote"><a href="accounts.html#roles">${A.permissions}</a> · <span class="usage-label">${A.counted}</span> ${analytics}</figcaption>
+          <figcaption class="footnote source-caption">
+            <span><a href="accounts.html#roles">${A.permissions}</a> · ${A.counted} ${analytics}</span>
+            ${notes}
+          </figcaption>
         </figure>
       </div>
       ${cloud}
@@ -159,7 +165,6 @@ function initUse() {
       if (buttons[i].getAttribute("aria-pressed") === "true") return;
       buttons.forEach((b, index) => b.setAttribute("aria-pressed", String(index === i)));
       panes.forEach((p) => (p.hidden = +p.dataset[target] !== i));
-      if (list === ".methods") $(".usage-label", section).textContent = buttons[i].dataset.usage;
       if (sceneId === "viewers") {
         openPreview(panes[i]);
         const tab = buttons[i],
@@ -178,6 +183,9 @@ function initUse() {
           type,
           (e) => {
             if (type !== "pointermove" || e.pointerType === "mouse") select(i);
+            // Tab focuses the next method, so keyboard activation can jump to the selected note.
+            if (list === ".methods" && type === "click" && e.detail === 0)
+              $(".source-caption [data-pane]:not([hidden]) a", section)?.focus();
           },
           { signal },
         );
