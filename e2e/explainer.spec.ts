@@ -76,6 +76,47 @@ test.describe("Icechunk on touch screens", () => {
   });
 });
 
+test("the New Year marker follows January 1 and expires even on a saved chart", async ({ page }) => {
+  await page.route("**/daily-usage.json", route => route.fulfill({ status: 404 }));
+  await page.clock.install({ time: new Date("2027-01-29T23:59:30Z") });
+  await page.goto(base + "/index.html");
+  const marker = page.locator(".volume-new-year");
+  const update = (start: string, end: string) => page.evaluate(({ start, end }) => {
+    const checked = new Date(Date.parse(end) + 86400000).toISOString();
+    const platform = {
+      start, end, checked, products: 1, bytes: 2800, requests: 28,
+      dailyBytes: Array(28).fill(100), dailyRequests: Array(28).fill(1),
+    };
+    window.dispatchEvent(new CustomEvent("platformusage", { detail: { platform, state: "ready" } }));
+  }, { start, end });
+  await update("2026-12-04", "2026-12-31");
+  await expect(marker).toBeHidden();
+  for (const [start, end] of [["2026-12-05", "2027-01-01"], ["2027-01-01", "2027-01-28"]]) {
+    await update(start, end);
+    await expect(marker).toBeVisible();
+    const x = await marker.evaluate(el => parseFloat(getComputedStyle(el, "::after").left));
+    await page.locator("#volume-chart").hover({ position: { x, y: 10 } });
+    await expect(page.locator(".volume-day")).toHaveText("1 Jan");
+  }
+  await page.clock.fastForward(31000);
+  await expect(marker).toBeHidden();
+});
+
+test("Storybook shows the New Year marker on a short screen", async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 400 });
+  await page.goto("/iframe.html?id=marketing-explainer--new-year&viewMode=story");
+  const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
+  await expect(guide.getByText("Happy New Year!")).toBeVisible();
+  const marker = guide.locator(".volume-new-year");
+  const line = await marker.evaluate(el => {
+    const { width, left } = getComputedStyle(el, "::after");
+    return { width, left };
+  });
+  expect(line.width).toBe("1px");
+  await guide.locator("#volume-chart").hover({ position: { x: parseFloat(line.left), y: 10 } });
+  await expect(guide.locator(".volume-day")).toHaveText("1 Jan");
+});
+
 test("the overview shows 28 completed UTC days, including a zero on the last day", async ({ page }) => {
   await page.route("**/daily-usage.json", route => route.fulfill({ status: 404 }));
   await page.goto(base + "/index.html");

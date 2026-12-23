@@ -14,6 +14,8 @@ function mountVolume() {
     axis = $(".volume-axis"),
     day = $(".volume-day");
   const style = VolumeInk.screens.indexOf("Bayer");
+  const greeting = $(".volume-new-year");
+  let greetingTimer;
   let summary,
     days,
     selected = -1,
@@ -47,6 +49,22 @@ function mountVolume() {
     const left = ((selected + 0.5) / days.length) * axis.clientWidth - day.offsetWidth / 2;
     day.style.left = VolumeInk.clamp(left, 0, Math.max(0, room)) + "px";
   }
+  // Only a completed January 1 gets a marker. Follow it as the window rolls.
+  function placeNewYear() {
+    const i = days.indexOf("1 Jan");
+    clearTimeout(greetingTimer);
+    // A saved chart can outlive its 28-day window.
+    const now = Date.now();
+    const age = utcDay(now) - (utcDay(summary.start) + i);
+    greeting.hidden = i < 0 || age < 1 || age > days.length;
+    if (greeting.hidden) return;
+    greetingTimer = setTimeout(placeNewYear, (utcDay(now) + 1) * 86400000 - now);
+    const values = summary.dailyBytes;
+    const center = ((i + 0.5) / days.length) * chart.width;
+    const height = Math.round((chart.height * values[i]) / Math.max(1, ...values));
+    greeting.style.setProperty("--center", Math.floor(center) + "px");
+    greeting.style.setProperty("--top", chart.height - height + "px");
+  }
   function select(i) {
     if (!summary || selected === i) return;
     selected = i;
@@ -71,6 +89,7 @@ function mountVolume() {
     paint = plot(chart, summary.dailyBytes, false);
     paint(style, selected);
     placeDay();
+    placeNewYear();
   }
   chart.onpointermove = chart.onpointerdown = (e) => {
     const r = chart.getBoundingClientRect();

@@ -2,10 +2,22 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 type Page = "index" | "publish" | "use" | "accounts" | "hood";
 
-type Example = "picker" | "roles" | "upload" | "icechunk";
+type Example = "picker" | "roles" | "upload" | "icechunk" | "newYear";
 
 // Only Storybook supplies a fictional membership. No sign-in or API calls in the frame.
 function preview(frame: HTMLIFrameElement, example: Example) {
+  if (example === "newYear") {
+    const view = frame.contentWindow as (Window & typeof globalThis & {
+      EXPLAINER_DATA: { platform: object };
+    }) | null;
+    if (!view?.EXPLAINER_DATA) return;
+    // Keep the example clock and dates inside this Storybook frame.
+    const checked = "2027-01-11T00:05:00Z";
+    view.Date.now = () => Date.parse(checked);
+    const platform = { ...view.EXPLAINER_DATA.platform, start: "2026-12-14", end: "2027-01-10", checked };
+    view.dispatchEvent(new CustomEvent("platformusage", { detail: { platform, state: "ready" } }));
+    return;
+  }
   if (example === "icechunk") {
     const doc = frame.contentDocument;
     const index = doc?.querySelector('[data-sample="ocean"]')?.getAttribute("data-pane");
@@ -71,6 +83,8 @@ type Story = StoryObj<typeof meta>;
 
 /** Explore 28 days of analytics, publishing options and the parts of a data product. */
 export const Overview: Story = { args: { page: "index" } };
+/** Sample dates show how the greeting follows January 1 across the chart. */
+export const NewYear: Story = { args: { page: "index", example: "newYear" } };
 /** Hover over a label or tap it to highlight the matching part of the product page. */
 export const WhatSourceAdds: Story = { args: { page: "index", section: "gain" } };
 /** Step through the overview with the arrow keys. Escape returns to the current section. */
