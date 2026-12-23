@@ -33,11 +33,16 @@ function preview(frame: HTMLIFrameElement, example: Example) {
   }
 }
 
-function Explainer({ page, slides = false, example }: { page: Page; slides?: boolean; example?: Example }) {
+function Explainer({ page, slides = false, example, section }: {
+  page: Page;
+  slides?: boolean;
+  example?: Example;
+  section?: "roles" | "measure";
+}) {
   return (
     <iframe
       title="Source Cooperative explained"
-      src={`/-/explainer/${page}.html${slides ? "?slides" : ""}${example === "roles" ? "#roles" : ""}`}
+      src={`/-/explainer/${page}.html${slides ? "?slides" : ""}${section ? "#" + section : ""}`}
       onLoad={event => {
         if (example) preview(event.currentTarget, example);
       }}
@@ -66,6 +71,8 @@ export const Slides: Story = { args: { page: "index", slides: true } };
 export const Publish: Story = { args: { page: "publish" } };
 /** See how to upload from your computer through the product page. */
 export const Upload: Story = { args: { page: "publish", example: "upload" } };
+/** Compare public analytics with the details available to maintainers and owners. */
+export const Analytics: Story = { args: { page: "publish", section: "measure" } };
 /** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
 /** Check account requirements and compare product and organization roles. */
@@ -76,4 +83,4 @@ export const UnderTheHood: Story = { args: { page: "hood" } };
 /** Browse public products with example memberships. Select an organization to see its saved dataset. */
 export const YourData: Story = { args: { page: "index", example: "picker" } };
 /** Compare a Reader's organization role with their Maintainer role on a single product. */
-export const YourRoles: Story = { args: { page: "accounts", example: "roles" } };
+export const YourRoles: Story = { args: { page: "accounts", example: "roles", section: "roles" } };

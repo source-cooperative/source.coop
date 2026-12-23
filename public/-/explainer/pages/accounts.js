@@ -203,7 +203,7 @@ function rolesScene() {
   return `<section class="scene compact" id="roles"><div class="stage">
     <div class="heading"><h2>${r.title}</h2>${roleSelector(member)}</div>
     <div class="tables"><table class="matrix" aria-label="${r.caption}">${roleTable(member)}</table>
-      <p class="note">${r.note}</p>
+      <p class="footnote">${r.notes.map((note) => `<span>${note}</span>`).join(" ")}</p>
     </div></div>${identity ? accountNext("your-roles", CONTENT.accounts.yourRoles.title) : accountNext("visibility", r.next)}</section>`;
 }
 
@@ -241,7 +241,7 @@ function visibilityScene() {
     <div class="tables"><table aria-label="${v.caption}">
       <thead><tr><th scope="col">${v.caption}</th>${v.levels.map((name) => `<th scope="col"><span>${name}</span></th>`).join("")}</tr></thead>
       <tbody>${v.rows.map(([label, ...row]) => `<tr><th scope="row">${label}</th>${row.map((value) => `<td>${cellMark(value)}</td>`).join("")}</tr>`).join("")}</tbody>
-    </table><p class="note">${v.note}</p></div>
+    </table><p class="footnote">${v.note}</p></div>
     </div>${accountNext("service", v.next)}</section>`;
 }
 

@@ -213,8 +213,7 @@ CONTENT.use = {
       viaSource: "Via Source",
       counted: "Counted",
       excluded: "Not counted",
-      // bucket: when the provider is not one we know.
-      cloud: { name: (bucket) => "Straight from the " + bucket, bucket: "cloud bucket", address: "Cloud address" },
+      cloud: { name: (provider) => "Direct from " + provider, address: "Cloud address" },
       source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
       cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
     },

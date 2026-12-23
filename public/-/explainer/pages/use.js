@@ -53,7 +53,6 @@ function wayFiles(W) {
       ...f,
       saved,
       cloud: known?.name || f.cloud,
-      bucket: known?.bucket || W.addresses.cloud.bucket,
       logo: known?.logo,
       name: f.path.split("/").pop(),
       cloudUrl: f.root ? f.root + key : null,
@@ -86,7 +85,7 @@ function waysScene(W) {
   }).join("");
   const cloud = files[0].cloudUrl ? `
     <tr class="access-route" data-lane="cloud">
-      <th scope="row"><h3>${examples(badge, "span")}${examples((f) => A.cloud.name(esc(f.bucket)), "span")}</h3></th>
+      <th scope="row"><h3>${examples(badge, "span")}${examples((f) => A.cloud.name(esc(f.cloud)), "span")}</h3></th>
       <td>${examples((f) => esc(f.cloud))}</td>
       <td><span aria-hidden="true">—</span><span class="sr">${A.excluded}</span></td>
       <td>${examples((f) => accessLine(f.cloudUrl, A.cloud.address, true))}</td>

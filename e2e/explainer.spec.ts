@@ -39,6 +39,26 @@ test("the publishing guide follows the selected location", async ({ page }) => {
   await expect(guide.getByRole("link", { name: "Apply to publish" })).toHaveAttribute("href", /^https:\/\/forms\.gle\//);
 });
 
+test("the analytics note stays below the chart for both audiences", async ({ page }) => {
+  await page.goto("/iframe.html?id=marketing-explainer--analytics&viewMode=story");
+  const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
+  const chart = guide.locator("#measure figure");
+  const note = chart.locator("figcaption");
+  await expect(chart).toBeInViewport();
+  await expect(note).toHaveText("Direct bucket requests aren’t counted.");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const role of ["anyone", "manager"]) {
+      await guide.locator(`#measure [data-role="${role}"]`).focus();
+      await expect(chart.locator(`[data-view="${role}"]`)).toBeVisible();
+      await expect(note).toBeVisible();
+      expect(await note.evaluate(el =>
+        el.getBoundingClientRect().top >= el.previousElementSibling!.getBoundingClientRect().bottom
+      )).toBe(true);
+    }
+  }
+});
+
 test("the active dot follows the section at the viewport midpoint in both directions", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base + "/index.html");

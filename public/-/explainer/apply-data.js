@@ -23,6 +23,5 @@ if (here === "index") {
 }
 if (here === "publish" && live.tessera) {
   const {days, totals} = live.tessera;
-  const date = new Date(days.at(-1)[0]).toLocaleDateString("en-GB",{dateStyle:"medium",timeZone:"UTC"});
-  Object.assign(CONTENT.publish.measure, {days,totals,read:"Read " + date});
+  Object.assign(CONTENT.publish.measure, {days, totals});
 }

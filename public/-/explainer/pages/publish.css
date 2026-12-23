@@ -641,12 +641,15 @@ main a:not(.solid):hover {
   overflow-wrap: anywhere;
 }
 .conn-facts p {
-  font-size: var(--ui);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0.8em;
 }
 .conn-facts p .out {
+  color: var(--ink);
+  font-size: inherit;
   display: inline-flex;
   padding-block: 0;
-  margin-left: 0.4em;
 }
 #connection[data-step="0"] .conn-result,
 #connection:not([data-step="2"]) .conn-facts {
@@ -712,11 +715,6 @@ main a:not(.solid):hover {
     grid-template-columns: 1.4fr 1fr;
     gap: 0.7em 1.2em;
   }
-  .conn-facts p {
-    font-size: 14px;
-    line-height: 1.45;
-    margin-top: 0.4em;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .conn-wire,
@@ -729,15 +727,11 @@ main a:not(.solid):hover {
 }
 
 /* 3. Analytics: the card on the product page, and the full page for Maintainers and Owners. */
-.measure-side {
-  align-self: center;
-}
-.role-picker {
-  margin-bottom: clamp(14px, 3svh, 32px);
-}
-.measure-note {
-  font-size: var(--body);
-  max-width: 34ch;
+.measure-chart figcaption {
+  position: static;
+  margin-top: 8px;
+  font-family: var(--sans);
+  text-align: left;
 }
 .measure-win {
   font: clamp(12px, 0.98vw, 15px) / 1.4 var(--mono);
@@ -945,15 +939,6 @@ main a:not(.solid):hover {
     margin-top: 0.25em;
   }
 }
-.measure-read {
-  grid-column: 2;
-  min-height: 1lh; /* empty for Maintainers, without moving the choices */
-  justify-self: end;
-  margin-top: 10px;
-  font: var(--small) var(--mono);
-  color: var(--soft);
-}
-
 /* Narrow screens: one column, choices side by side. */
 @media (max-width: 800px) {
   .publish-layout {
@@ -988,20 +973,6 @@ main a:not(.solid):hover {
   }
   .publish-route {
     grid-area: auto;
-  }
-  .measure-read {
-    grid-column: 1;
-    margin-top: -10px;
-  }
-  .measure-side {
-    display: contents;
-  }
-  .role-picker {
-    order: -1;
-    margin-bottom: 0;
-  }
-  .measure-note {
-    order: 3;
   }
   .usage-stats {
     grid-template-columns: 1fr 1fr;
@@ -1058,10 +1029,7 @@ main a:not(.solid):hover {
     flex: none;
     height: clamp(96px, 20svh, 160px);
   }
-  .publish-layout:has(.measure-win) {
+  .measure-layout {
     align-items: start;
-  }
-  .measure-side {
-    align-self: start;
   }
 }

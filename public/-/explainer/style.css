@@ -63,6 +63,11 @@ body {
   color: var(--ink);
   font: var(--body) / 1.55 var(--sans);
 }
+.footnote {
+  font-size: clamp(13px, 0.98vw, 14px);
+  line-height: 1.45;
+  color: var(--soft);
+}
 a,
 button,
 input {
@@ -944,6 +949,8 @@ header .here {
   }
   header .here {
     font-size: 12px;
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 dialog {

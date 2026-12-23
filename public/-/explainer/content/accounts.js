@@ -28,10 +28,10 @@ CONTENT.accounts = {
       ["Publish a product", "Publishing access", "create-a-data-product"],
       [
         "Create an organization",
-        "Approval from Source",
+        "Source approval",
         "create-an-account#creating-an-organizational-account",
       ],
-      ["Connect a bucket", "Approval from Source", "bring-your-own-bucket"],
+      ["Connect a bucket", "Source approval", "bring-your-own-bucket"],
     ],
     source: [
       "source.coop:src/types/shared.ts",
@@ -82,7 +82,12 @@ CONTENT.accounts = {
         ],
       },
     ],
-    note: "¹ Where restricted access is available. ² Requires writable storage. ³ Only Source can reactivate it. ⁴ Connecting a bucket requires Source’s approval.",
+    notes: [
+      "¹ Where restricted access is available.",
+      "² Requires writable storage.",
+      "³ Only Source can reactivate a product.",
+      "⁴ Source must approve your bucket.",
+    ],
     readOnly: "Read-only storage",
     next: "Who can see the data?",
     source: [

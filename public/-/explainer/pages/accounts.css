@@ -178,16 +178,12 @@ a.membership-note {
 }
 
 /* Original full-width comparisons. */
-.note {
-  font-size: clamp(13px, 0.98vw, 16px);
-  color: var(--soft);
-}
-.tables .note {
-  margin-top: 12px;
+.tables .footnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1.25em;
+  margin-top: 10px;
   text-align: left;
-}
-.note code {
-  font-size: 0.92em;
 }
 
 .no {
@@ -366,8 +362,7 @@ a.membership-note {
   #roles th:first-child {
     width: 46%;
   }
-  #roles tr.group th,
-  .tables .note {
+  #roles tr.group th {
     font-size: 12px;
   }
 }

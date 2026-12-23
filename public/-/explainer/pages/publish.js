@@ -100,7 +100,7 @@ function connectionScene(c) {
       <div class="conn-result"></div>
     </div>
     <div class="conn-facts"><dl aria-live="polite"></dl>
-      <p>${c.note} ${ext(c.guide.label, c.guide.href)}</p>
+      <p class="footnote">${c.note} ${ext(c.guide.label, c.guide.href)}</p>
     </div>
     </div><a class="advance" href="#measure">${icon("down")} ${c.next}</a></section>`;
 }
@@ -223,51 +223,50 @@ function measureScene(m) {
   return `<section class="scene compact" id="measure"><div class="stage">
     <div class="heading"><h2>${m.title}</h2></div>
     <div class="publish-layout measure-layout">
-      <div class="measure-side">
-        <div class="path-picker role-picker" role="group" aria-label="${m.switchLabel}">${m.roles
-          .map(
-            ([id, label], i) =>
-              `<button type="button" data-role="${id}" aria-pressed="${i === 0}">${label}</button>`,
-          )
-          .join("")}</div>
-        <p class="measure-note">${m.note}</p>
-      </div>
-      <div class="product measure-win">
-        <div class="titlebar"><span class="usage-title">source.coop/${m.product.product}</span><span class="usage-mock" hidden>${f.notice}</span></div>
-        <div class="measure-views">
-          <div class="inside" data-view="anyone">
-            <div class="panel usage">
-              <div class="panel-title"><span>${m.card.title}</span><span>${m.card.window}</span></div>
-              <div class="stats usage-stats">${statsFor(m, m.totals)}</div>
-              <div class="usage-chart">
-                <div class="usage-caption"><i></i><span>${m.card.chart(m.days.length)}</span></div>
-                <div class="bars" aria-hidden="true">${m.days.map((d) => `<i style="--h:${Math.max(1.5, (d[1] / max) * 100).toFixed(2)}%"></i>`).join("")}</div>
-                <div class="bars-input" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${m.days.length - 1}" aria-valuenow="${m.days.length - 1}" aria-label="${m.card.chartLabel}"></div>
-                <div class="usage-range"><span>${pubDate(m.days[0][0])}</span><span>${pubDate(m.days.at(-1)[0])}</span></div>
+      <div class="path-picker role-picker" role="group" aria-label="${m.switchLabel}">${m.roles
+        .map(
+          ([id, label], i) =>
+            `<button type="button" data-role="${id}" aria-pressed="${i === 0}">${label}</button>`,
+        )
+        .join("")}</div>
+      <figure class="measure-chart">
+        <div class="product measure-win">
+          <div class="titlebar"><span class="usage-title">source.coop/${m.product.product}</span><span class="usage-mock" hidden>${f.notice}</span></div>
+          <div class="measure-views">
+            <div class="inside" data-view="anyone">
+              <div class="panel usage">
+                <div class="panel-title"><span>${m.card.title}</span><span>${m.card.window}</span></div>
+                <div class="stats usage-stats">${statsFor(m, m.totals)}</div>
+                <div class="usage-chart">
+                  <div class="usage-caption"><i></i><span>${m.card.chart(m.days.length)}</span></div>
+                  <div class="bars" aria-hidden="true">${m.days.map((d) => `<i style="--h:${Math.max(1.5, (d[1] / max) * 100).toFixed(2)}%"></i>`).join("")}</div>
+                  <div class="bars-input" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${m.days.length - 1}" aria-valuenow="${m.days.length - 1}" aria-label="${m.card.chartLabel}"></div>
+                  <div class="usage-range"><span>${pubDate(m.days[0][0])}</span><span>${pubDate(m.days.at(-1)[0])}</span></div>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="inside off" data-view="manager" inert>
-            <div class="panel usage full">
-              <div class="panel-title"><span>${lockIcon}${f.tab}</span><span class="windows" role="group" aria-label="Time period">${f.windows.map((w) => `<button data-period="${w}" aria-pressed="${w === f.chosen}">${w}</button>`).join("")}</span></div>
-              <div class="full-body">
-                ${f.tabs
-                  .map(
-                    ([tab, labels], t) => `<div class="slots"><strong>${tab}</strong>${labels
-                      .map(
-                        (label, i) =>
-                          `<div class="slot"><span>${label}</span><b>${sample.stats[i + (t ? f.tabs[0][1].length : 0)]}</b></div>`,
-                      )
-                      .join("")}</div>`,
-                  )
-                  .join("")}
-                ${f.groups.map(([label, names], g) => `<div class="ranking"><strong>${label}</strong>${names.map((name, i) => `<div><span>${name}</span><i style="--share:${sample.shares[g][i]}%"></i><b>${sample.shares[g][i]}%</b></div>`).join("")}</div>`).join("")}
+            <div class="inside off" data-view="manager" inert>
+              <div class="panel usage full">
+                <div class="panel-title"><span>${lockIcon}${f.tab}</span><span class="windows" role="group" aria-label="Time period">${f.windows.map((w) => `<button data-period="${w}" aria-pressed="${w === f.chosen}">${w}</button>`).join("")}</span></div>
+                <div class="full-body">
+                  ${f.tabs
+                    .map(
+                      ([tab, labels], t) => `<div class="slots"><strong>${tab}</strong>${labels
+                        .map(
+                          (label, i) =>
+                            `<div class="slot"><span>${label}</span><b>${sample.stats[i + (t ? f.tabs[0][1].length : 0)]}</b></div>`,
+                        )
+                        .join("")}</div>`,
+                    )
+                    .join("")}
+                  ${f.groups.map(([label, names], g) => `<div class="ranking"><strong>${label}</strong>${names.map((name, i) => `<div><span>${name}</span><i style="--share:${sample.shares[g][i]}%"></i><b>${sample.shares[g][i]}%</b></div>`).join("")}</div>`).join("")}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-      <p class="measure-read">${m.read}</p>
+        <figcaption class="footnote">${m.note}</figcaption>
+      </figure>
     </div>
     </div></section>`;
 }
@@ -348,7 +347,6 @@ function initPublish() {
     const manager = b.dataset.role === "manager";
     $(".usage-title").textContent = "source.coop/" + (manager ? M.full.product : M.product.product);
     $(".usage-mock").hidden = !manager;
-    $(".measure-read").textContent = manager ? "" : M.read;
   });
   const periods = $$(".windows button");
   choose(periods, (b) => {

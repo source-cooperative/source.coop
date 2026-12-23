@@ -222,7 +222,7 @@ CONTENT.publish = {
       ],
     },
     // Only requests through the data proxy are logged.
-    note: "Only requests through Source count.",
+    note: "Direct bucket requests aren’t counted.",
     noteSource: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs"],
   },
 };
