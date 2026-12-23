@@ -33,10 +33,54 @@ for (const [story, scene] of stories) {
   });
 }
 
+test("Analytics uses the same plain selection outline as Contents", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/index.html#product");
+  const tour = page.locator("#product .tour");
+  const selected = tour.locator(".panel.is-sel");
+  await tour.getByRole("button", { name: "Contents" }).click();
+  const outline = await selected.evaluate(el => getComputedStyle(el).boxShadow);
+  expect(outline).not.toBe("none");
+  await tour.getByRole("button", { name: "Analytics" }).click();
+  await expect(selected).toHaveAttribute("data-part", "analytics");
+  await expect(selected).toHaveCSS("box-shadow", outline);
+  await expect(selected).toHaveCSS("background-image", "none");
+});
+
+test("Icechunk plots temperatures on a zoomable map and Parquet keeps its table", async ({ page }) => {
+  await page.goto("/iframe.html?id=marketing-explainer--icechunk&viewMode=story");
+  const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
+  const ocean = guide.getByRole("article", { name: "Icechunk" });
+  const points = ocean.getByRole("img", { name: /NOAA sea surface temperature/ }).locator("circle");
+  await expect(points).toHaveCount(160);
+  await points.last().hover();
+  await expect(ocean.locator(".reading")).toHaveText("2.3 °C");
+  await ocean.getByRole("button", { name: "Zoom in" }).click();
+  await expect(ocean.getByRole("button", { name: /Reset view/ })).toHaveText("125%");
+  await guide.getByRole("button", { name: "Parquet", exact: true }).click();
+  await expect(guide.getByRole("table")).toBeVisible();
+  await guide.getByRole("button", { name: "Cloud-optimized GeoTIFF" }).click();
+  await expect(guide.locator('[data-sample="elevation"] .code-link code')).toHaveText(".tif");
+});
+
+test.describe("Icechunk on touch screens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("a temperature stays visible after tapping a point", async ({ page }) => {
+    await page.goto(base + "/use.html");
+    await page.getByRole("button", { name: "Icechunk" }).tap();
+    const ocean = page.getByRole("article", { name: "Icechunk" });
+    await ocean.locator(".ocean-map circle").last().tap();
+    await expect(ocean.locator(".reading")).toBeVisible();
+    await ocean.getByRole("button", { name: "Zoom in" }).tap();
+    await expect(ocean.locator(".reading")).toBeHidden();
+  });
+});
+
 test("the overview shows 28 completed UTC days, including a zero on the last day", async ({ page }) => {
   await page.route("**/daily-usage.json", route => route.fulfill({ status: 404 }));
   await page.goto(base + "/index.html");
   const chart = page.locator("#volume-chart");
+  await expect(page.locator("#gain").getByRole("button", { name: "Analytics" })).toBeVisible();
   await expect(page.locator(".volume-span")).toHaveText("over the last 28 days", { timeout: 2000 });
   await expect(chart).toHaveAttribute("aria-valuemax", "28");
   await page.evaluate(() => {

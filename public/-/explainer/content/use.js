@@ -41,7 +41,7 @@ CONTENT.use = {
       {
         name: "Cloud-optimized GeoTIFF",
         sample: "elevation",
-        exts: ".tif .tiff",
+        exts: ".tif",
         code: "external",
         file: ["ausantarctic/gebco", "GEBCO_2025.tif", 3263078317],
       },

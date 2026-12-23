@@ -1,9 +1,8 @@
 // Real extracts of public files, and the viewers that draw them.
-// samples.js (text and tables) loads after the first paint. The four big ones are gzipped .bin files, each
+// samples.js (text, tables and observations) loads after the first paint. The four big ones are gzipped .bin files, each
 // loaded when its format opens. Until then, and if it never arrives, a still of the same view stays in place.
 const sampleDir = "media/samples/";
 const tableSpecs = {
-  ocean: ["Sea surface · NOAA", ["Time (UTC)", "Longitude", "Latitude", "Temp °C"]],
   fields: ["Field boundaries", ["Field ID", "Area m²", "Perimeter m", "Score"]],
   scenes: ["Maxar imagery", ["Platform", "Collection", "Date", "GSD m", "Cloud %"]],
   ports: ["Inland ports", ["Port ID", "ISO3", "Longitude", "Latitude"]],
@@ -21,6 +20,7 @@ const sampleCaptions = {
   paris: "Paris",
   elevation: "GEBCO · Ocean depth",
   weather: "Air temperature · 27 May 18:00 UTC",
+  ocean: "Sea surface temperature · 1 Jan 2012",
   photo: "Matopiba · 2018",
   pdf: "RapidAI4EO",
   md: "README · Text excerpt",
@@ -31,6 +31,7 @@ const sampleCaptions = {
 // Pixel sizes of the stills.
 const stills = { mesh: [720, 720], paris: [1536, 1024], elevation: [675, 337], weather: [150, 133] };
 const stillURL = (k) => sampleDir + k + ".webp";
+const oceanColors = ["#558bff", "#49dbe9", "#fff4a8", "#ff974d", "#ff4949"];
 
 function previewBody(k) {
   const filter = `<input class="filter" type="search" placeholder="Filter rows" aria-label="Filter ${esc(tableSpecs[k]?.[0] || sampleCaptions[k])}">`;
@@ -47,12 +48,19 @@ function previewBody(k) {
       `<img ${i ? "data-src" : 'loading="lazy" src'}="${sampleDir}rapid-${i + 1}.webp" width="778" height="1100" alt="RapidAI4EO documentation, page ${i + 1}">`).join("")}</div>`;
   if (k === "photo")
     return `<img src="${sampleDir}matopiba.jpg" loading="lazy" width="800" height="450" alt="Satellite image of Matopiba in 2018" class="photo" draggable="false">`;
+  if (k === "ocean")
+    return `<div class="ocean-map">
+      <img src="${stillURL("elevation")}" loading="lazy" width="675" height="337" alt="" draggable="false">
+      <svg viewBox="0 0 675 337" role="img" aria-label="NOAA sea surface temperature observations around the world on 1 January 2012"></svg>
+    </div>
+    <span class="heat" hidden>0°C <i style="background:linear-gradient(90deg,${oceanColors.join(",")})"></i> 32°C</span>
+    <span class="reading" hidden></span>`;
   // The first format is on screen at once. The others are hidden, so their stills wait.
   const [w, h] = stills[k];
   return `<img class="still" src="${stillURL(k)}" ${k === "mesh" ? "" : 'loading="lazy" '}width="${w}" height="${h}" alt="${name}" draggable="false"><canvas aria-hidden="true" hidden></canvas>${k === "weather" ? '<span class="heat">15°C <i></i> 33°C</span><span class="reading" hidden></span>' : ""}`;
 }
 function previewFooter(k) {
-  if (k === "paris" || k === "photo")
+  if (k === "paris" || k === "photo" || k === "ocean")
     return `<span>${sampleCaptions[k]}</span>
       <span class="zoom-hint">Scroll to zoom · Drag to pan</span>
       <div class="zoom-tools" role="group" aria-label="Zoom">
@@ -463,6 +471,55 @@ function rasterRenderer(canvas, k, data) {
 }
 
 // Maps and photos -----------------------------------------------------------------------------------
+function initOcean(screen, signal) {
+  const points = $("svg", screen), reading = $(".reading", screen);
+  // Give a fingertip a wider target without covering neighboring measurements.
+  function nearest(e) {
+    const matrix = points.getScreenCTM();
+    let best = 16, match;
+    for (const point of points.children) {
+      const { x, y } = new DOMPoint(point.cx.baseVal.value, point.cy.baseVal.value).matrixTransform(matrix);
+      const distance = Math.hypot(x - e.clientX, y - e.clientY);
+      if (distance < best) {
+        best = distance;
+        match = point;
+      }
+    }
+    return match;
+  }
+  function inspect(e) {
+    if (e.type === "pointerover" && e.pointerType !== "mouse") return;
+    const point = e.pointerType === "touch" ? nearest(e) : e.target;
+    const temperature = point?.dataset.temp;
+    reading.hidden = !temperature;
+    if (!temperature) return;
+    const r = screen.getBoundingClientRect();
+    reading.textContent = temperature + " °C";
+    reading.style.left = Math.min(r.width - reading.offsetWidth - 6, e.clientX - r.left + 10) + "px";
+    reading.style.top = Math.max(6, e.clientY - r.top - 36) + "px";
+  }
+  screen.addEventListener("pointerover", inspect, { signal });
+  screen.addEventListener("pointerdown", inspect, { signal });
+  screen.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") reading.hidden = true;
+  }, { signal });
+  return () => loadTables().then(({ ocean }) => {
+    if (signal.aborted || points.childElementCount) return;
+    // GEBCO is a global lon/lat grid. Show only measured points, all from the same UTC instant.
+    points.innerHTML = ocean.map(([, lon, lat, temp]) => {
+      const x = (lon + 180) * 675 / 360, y = (90 - lat) * 337 / 180;
+      const t = Math.max(0, Math.min(32, temp)) / 8, i = Math.min(3, Math.floor(t));
+      const color = `color-mix(in srgb, ${oceanColors[i]}, ${oceanColors[i + 1]} ${(t - i) * 100}%)`;
+      return `<circle cx="${x}" cy="${y}" fill="${color}" data-temp="${temp.toFixed(1)}"/>`;
+    }).join("");
+    $(".heat", screen).hidden = false;
+    $(".missing", screen)?.remove();
+  }).catch(() => {
+    if (!signal.aborted && !$(".missing", screen))
+      screen.insertAdjacentHTML("beforeend", '<span class="missing">Temperature readings unavailable</span>');
+  });
+}
+
 // Keep the point under the cursor (or between two fingertips) still while zooming.
 // The map fills the window. The photo starts with its entire extent visible.
 function initZoom(pane, signal, resize, painters) {
@@ -472,6 +529,7 @@ function initZoom(pane, signal, resize, painters) {
   const initial = map ? 1.45 : 1, most = 4;
   let zoom = initial, x = 0, y = 0, frame;
   const image = $("img", screen);
+  const ocean = $(".ocean-map", screen);
   let drawMap;
   const clamp = (v, limit) => Math.max(-limit, Math.min(limit, v));
 
@@ -484,12 +542,17 @@ function initZoom(pane, signal, resize, painters) {
     reset.setAttribute("aria-label", "Reset view, currently " + label);
     out.disabled = zoom === 1;
     into.disabled = zoom === most;
-    const sw = image.width, sh = image.height;
+    const sw = ocean ? 675 : image.width, sh = ocean ? 337 : image.height;
     const scale = (map ? Math.max : Math.min)(w / sw, h / sh) * zoom;
     x = clamp(x, Math.max(0, (sw * scale - w) / 2));
     y = clamp(y, Math.max(0, (sh * scale - h) / 2));
     if (drawMap) drawMap(w, h, scale, x, y);
-    else image.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
+    else (ocean || image).style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
+    if (ocean) {
+      // Keep measurements distinct as the map zooms in.
+      ocean.style.setProperty("--point-radius", (w < 500 ? 3.5 : 5) / scale + "px");
+      $(".reading", screen).hidden = true;
+    }
   }
   function change(factor, cx = 0, cy = 0, dx = 0, dy = 0) {
     const next = Math.max(1, Math.min(most, zoom * factor));
@@ -575,6 +638,7 @@ function initZoom(pane, signal, resize, painters) {
   painters.set(screen, paint);
   resize.observe(screen);
   signal.addEventListener("abort", () => cancelAnimationFrame(frame));
+  if (ocean) return initOcean(screen, signal);
   if (!map) return () => {};
   return () => unpack("paris").then((data) => {
     if (signal.aborted || drawMap) return;
@@ -668,7 +732,7 @@ function initPreviews(signal) {
   watchWheel(signal);
   for (const pane of $$(".window .pane")) {
     const k = pane.dataset.sample;
-    const init = controls[k] ? initValue : k === "paris" || k === "photo" ? initZoom : initList;
+    const init = controls[k] ? initValue : $(".zoom-tools", pane) ? initZoom : initList;
     openers.set(pane, init(pane, signal, resize, painters));
   }
   const open = (pane) => openers.get(pane)?.();

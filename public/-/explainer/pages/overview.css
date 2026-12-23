@@ -453,10 +453,6 @@
     0 0 0 5px var(--ink),
     0 0 0 6px var(--bone);
 }
-.win .from-source.is-sel {
-  background-image: radial-gradient(rgba(239, 235, 234, 0.17) 0.8px, transparent 0.9px);
-  background-size: 4px 4px;
-}
 
 .key {
   transition: opacity 0.12s;

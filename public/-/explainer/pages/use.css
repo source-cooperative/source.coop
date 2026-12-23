@@ -281,6 +281,52 @@ body[data-page="use"] .gallery h3 a {
 .pane:has(.zoom-tools) .screen > * {
   pointer-events: none;
 }
+.ocean-map {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-area: 1/1;
+}
+.ocean-map > * {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ocean-map img {
+  filter: grayscale(85%) brightness(65%);
+}
+.ocean-map svg {
+  position: relative;
+}
+.ocean-map circle {
+  r: var(--point-radius, 3.5px);
+  pointer-events: auto;
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ocean-map circle:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+.ocean-map ~ .missing {
+  grid-area: 1/1;
+  place-self: center;
+  position: relative;
+  background: var(--ink);
+}
+[data-sample="ocean"] {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  [data-sample="ocean"] .zoom-hint {
+    display: none;
+  }
+  [data-sample="ocean"] .meta > span:first-of-type {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
 .meta:has(.zoom-tools) {
   padding-block: 6px;
   column-gap: 14px;

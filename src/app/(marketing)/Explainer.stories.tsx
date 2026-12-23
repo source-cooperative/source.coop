@@ -2,10 +2,16 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 type Page = "index" | "publish" | "use" | "accounts" | "hood";
 
-type Example = "picker" | "roles" | "upload";
+type Example = "picker" | "roles" | "upload" | "icechunk";
 
 // Only Storybook supplies a fictional membership. No sign-in or API calls in the frame.
 function preview(frame: HTMLIFrameElement, example: Example) {
+  if (example === "icechunk") {
+    const doc = frame.contentDocument;
+    const index = doc?.querySelector('[data-sample="ocean"]')?.getAttribute("data-pane");
+    doc?.querySelector<HTMLButtonElement>(`.formats [data-pick="${index}"]`)?.click();
+    return;
+  }
   if (example === "upload") {
     frame.contentDocument?.querySelector<HTMLButtonElement>('#where [data-path="local"]')?.click();
     return;
@@ -63,7 +69,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Explore 28 days of usage, publishing options and the parts of a data product. */
+/** Explore 28 days of analytics, publishing options and the parts of a data product. */
 export const Overview: Story = { args: { page: "index" } };
 /** Hover over a label or tap it to highlight the matching part of the product page. */
 export const WhatSourceAdds: Story = { args: { page: "index", section: "gain" } };
@@ -79,6 +85,8 @@ export const DataConnection: Story = { args: { page: "publish", section: "connec
 export const Analytics: Story = { args: { page: "publish", section: "measure" } };
 /** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
+/** Zoom in on NOAA sea surface temperatures from an Icechunk store. */
+export const Icechunk: Story = { args: { page: "use", example: "icechunk" } };
 /** Compare access methods. Select AWS CLI to see the setup link for restricted data. */
 export const AccessData: Story = { args: { page: "use", section: "ways" } };
 /** See how one person can be a Writer in Org A and an Owner in Org B. */

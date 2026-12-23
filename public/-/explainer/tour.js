@@ -333,7 +333,6 @@ function initOverview() {
     buttons.push(part.button);
     wire(part.button, part);
     const region = win.querySelector('[data-part="' + part.id + '"]');
-    region.classList.add("from-" + part.by);
     wire(region, part);
   });
   T.groups.forEach((g, group) => {

@@ -25,7 +25,7 @@ CONTENT.overview = {
       ["url", "Stable URL"],
       ["title", "Title and publisher"],
       ["map", "Preview"],
-      ["usage", "Usage"],
+      ["usage", "Analytics"],
     ],
     example: "Example",
     requests: "Requests",
