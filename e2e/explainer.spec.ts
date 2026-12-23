@@ -114,6 +114,21 @@ test("hover switches cloud addresses and keyboard focus follows it", async ({ pa
   await expect(address).toHaveAttribute("data-copy", /^s3:\/\//);
 });
 
+test("Permissions compares roles and leads to the three visibility levels", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/accounts.html#roles");
+  const matrix = page.getByRole("table", { name: "Permissions" });
+  await expect(matrix.getByText("Product", { exact: true })).toBeVisible();
+  await expect(matrix.getByText("Organization", { exact: true })).toBeVisible();
+  await matrix.getByRole("button", { name: "Writer" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(matrix.getByRole("button", { name: "Maintainer" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#roles").getByRole("link", { name: "Visibility" }).click();
+  const levels = page.locator("#visibility dt");
+  await expect(levels).toHaveText(["Public", "Unlisted", "Restricted¹"]);
+  await expect(levels.first()).toBeInViewport();
+});
+
 test("product access never promotes the organization role", async ({ page }) => {
   const account_id = "alex";
   const member = { account_id, state: "member", membership_account_id: "ftw" };
@@ -129,16 +144,16 @@ test("product access never promotes the organization role", async ({ page }) => 
   } }));
   await page.goto(base + "/accounts.html#roles");
   const highlighted = (name: string) => page.locator("#roles tr").filter({ hasText: name }).locator("td.role-highlight");
-  await expect(highlighted("Edit product details")).toHaveText("Yes");
+  await expect(highlighted("Edit details")).toHaveText("Yes");
   await expect(highlighted("Create products")).toContainText("No");
   const org = page.getByRole("combobox", { name: "Organization" });
   await expect(org.locator("option")).toHaveCount(2);
   await org.selectOption("fika");
-  await expect(highlighted("Upload or change")).toHaveText("Yes");
-  await expect(highlighted("Edit product details")).toContainText("No");
+  await expect(highlighted("Upload or edit")).toHaveText("Yes");
+  await expect(highlighted("Edit details")).toContainText("No");
   await expect(page.locator("#use")).toContainText("Use your data");
   await org.selectOption("ftw");
-  await expect(highlighted("Edit product details")).toHaveText("Yes");
+  await expect(highlighted("Edit details")).toHaveText("Yes");
 });
 
 test("the picker is opt-in and only lists public products from the chosen account", async ({ page }) => {
@@ -208,7 +223,7 @@ test("a product-only role stays with that product", async ({ page }) => {
   } }));
   await page.goto(base + "/accounts.html#roles");
   await expect(page.locator("#roles th.role-highlight span")).toHaveText("Owner");
-  await expect(page.locator("#roles tbody").last().locator(".group th small")).toHaveText("No organization role");
+  await expect(page.locator("#roles .role-context")).toContainText("No organization role");
   await expect(page.locator("#roles select")).toHaveCount(0);
   await page.locator("#use").click();
   await page.getByRole("button", { name: "WaterNet" }).click();

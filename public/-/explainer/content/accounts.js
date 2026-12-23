@@ -3,7 +3,7 @@ window.CONTENT = window.CONTENT || {};
 CONTENT.accounts = {
   rail: {
     accounts: "Accounts",
-    roles: "Roles",
+    roles: "Permissions",
     "your-roles": "Your roles",
     visibility: "Visibility",
     service: "Service accounts",
@@ -40,13 +40,13 @@ CONTENT.accounts = {
       "source.coop:src/types/membership.ts",
       "source.coop:src/lib/operations/memberships.ts",
     ],
-    next: "Who can do what?",
+    next: "Permissions",
   },
   roles: {
-    title: "Who can do what?",
+    title: "Permissions",
     organization: "Organization",
     personal: "Personal account",
-    caption: "Permissions",
+    noOrganizationRole: "No organization role",
     you: "You",
     yes: "Yes",
     no: "No",
@@ -59,26 +59,24 @@ CONTENT.accounts = {
     ],
     groups: [
       {
-        name: "On a product",
-        hint: "role on the product or its organization",
+        name: "Product",
         abilities: [
           ["Read public files", 0],
           ["Read restricted files¹", 1],
-          ["Upload or change files²", 2],
-          ["Edit product details", 3],
-          ["See full analytics", 3],
+          ["Upload or edit files²", 2],
+          ["Edit details", 3],
+          ["View full analytics", 3],
           ["Invite members", 3],
           ["Deactivate product³", 3],
-          ["Grant owner access", 4],
+          ["Assign owners", 4],
           ["Delete product", 4],
         ],
       },
       {
-        name: "Across the organization",
-        hint: "organization-wide role only",
+        name: "Organization",
         abilities: [
           ["Create products", 3],
-          ["Manage data connections⁴", 3],
+          ["Manage connections⁴", 3],
         ],
       },
     ],
@@ -89,7 +87,7 @@ CONTENT.accounts = {
       "⁴ Source must approve your bucket.",
     ],
     readOnly: "Read-only storage",
-    next: "Who can see the data?",
+    next: "Visibility",
     source: [
       "source.coop:src/types/membership.ts",
       "source.coop:src/lib/api/authz.ts",
@@ -104,26 +102,23 @@ CONTENT.accounts = {
     abilities: [
       ["Read restricted files", 1],
       ["Upload files", 2],
-      ["Edit product details", 3],
-      ["Grant owner access", 4],
+      ["Edit details", 3],
+      ["Assign owners", 4],
     ],
     personal: "Personal account",
     outside: "Not a member",
     // First one the person has no role in.
     others: ["planet", "ftw", "fika", "tessera", "protomaps", "ctrees"],
     names: { tessera: "Tessera", protomaps: "Protomaps", ctrees: "CTrees" },
-    next: "Who can see the data?",
+    next: "Visibility",
   },
   visibility: {
-    title: "Who can see the data?",
-    caption: "Visibility",
-    levels: ["Public", "Unlisted", "Restricted¹"],
-    rows: [
-      ["In public search", true, false, false],
-      ["Anyone with a link", true, true, false],
-      ["Members", true, true, true],
+    title: "Visibility",
+    levels: [
+      ["Public", "Anyone can find and access it."],
+      ["Unlisted", "Anyone with the link can access it."],
+      ["Restricted¹", "Only members can access it.", "¹ Currently unavailable on Source-managed storage."],
     ],
-    note: "¹ Not on Source’s own storage today.",
     next: "Service accounts",
     source: [
       "source.coop:src/types/product.ts",

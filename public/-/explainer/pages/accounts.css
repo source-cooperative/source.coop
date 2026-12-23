@@ -177,7 +177,7 @@ a.membership-note {
   transition-delay: 0s;
 }
 
-/* Original full-width comparisons. */
+/* Permissions */
 .tables .footnote {
   display: flex;
   flex-wrap: wrap;
@@ -199,35 +199,35 @@ a.membership-note {
   font-size: 12px;
 }
 #roles table {
-  line-height: 1.2;
+  line-height: 1.25;
 }
 #roles :is(th, td) {
-  padding-block: clamp(2px, 0.5svh, 10px);
+  padding-block: clamp(3px, 0.6svh, 9px);
+  border-bottom-color: rgba(18, 26, 27, 0.10);
+}
+#roles .role-highlight {
+  border-bottom-color: var(--light);
 }
 #roles thead th {
+  border-top: 0;
   padding-block: 0;
+}
+#roles th:first-child {
+  padding-left: 0;
 }
 #roles tbody th {
   font-size: clamp(15px, 1.1vw, 18px);
 }
 #roles tr.group > * {
-  border-bottom-color: var(--ink);
-  padding-top: clamp(6px, 1.3svh, 22px);
-  padding-bottom: clamp(3px, 0.5svh, 8px);
+  padding-top: clamp(18px, 3svh, 36px);
+  padding-bottom: 0.55em;
   vertical-align: bottom;
 }
-#roles tbody:first-of-type tr.group:first-child > * {
-  padding-top: clamp(6px, 1svh, 12px);
-}
-#roles tr.group th {
-  font: 13px var(--mono);
-  display: table-cell;
-}
-#roles tr.group th small {
-  display: block;
-  color: var(--soft);
-  font-size: 12px;
-  margin-top: 1px;
+#roles #product-permissions,
+#roles tr.group th,
+.visibility-levels dt {
+  font: 700 clamp(17px, 1.5vw, 23px) / 1.2 var(--mono);
+  letter-spacing: -0.03em;
 }
 #roles td .icon {
   width: 18px;
@@ -292,11 +292,6 @@ a.membership-note {
   transform: translateY(-2px) rotate(45deg);
   margin-right: 15px;
 }
-#roles:has(.role-context) tr.group th small {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 12px;
-}
 @media (max-width: 800px) {
   .role-context {
     margin-top: 16px;
@@ -306,17 +301,16 @@ a.membership-note {
 }
 #roles th button {
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
   font: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 4px;
+  color: var(--soft);
 }
 #roles th button:hover {
-  text-decoration-color: currentColor;
+  color: var(--ink);
 }
 #roles th button[aria-pressed="true"] {
-  text-decoration: none;
+  color: inherit;
+  font-weight: 700;
 }
 #roles th button:focus-visible {
   outline-offset: -4px;
@@ -331,15 +325,6 @@ a.membership-note {
 #roles thead th small {
   padding-bottom: 5px;
 }
-#visibility table {
-  line-height: 1.3;
-}
-#visibility .stage {
-  justify-content: center;
-}
-#visibility :is(th, td) {
-  padding-block: clamp(8px, 1.6svh, 16px);
-}
 @media (max-width: 640px) {
   #roles thead th:not(:first-child) {
     vertical-align: bottom;
@@ -353,8 +338,9 @@ a.membership-note {
     width: auto;
     padding: 10px 0;
   }
-  #roles thead th:first-child {
-    font-size: 12px;
+  #roles #product-permissions {
+    vertical-align: bottom;
+    padding-bottom: 0.55em;
   }
   #roles tbody th {
     font-size: 14px;
@@ -362,17 +348,35 @@ a.membership-note {
   #roles th:first-child {
     width: 46%;
   }
-  #roles tr.group th {
-    font-size: 12px;
-  }
 }
-@media (max-width: 370px) {
-  #visibility thead th {
-    font-size: 12px;
-    letter-spacing: -0.09em;
+
+/* Visibility */
+#visibility .stage {
+  justify-content: center;
+  gap: clamp(32px, 6svh, 64px);
+}
+.visibility-levels {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 64px);
+}
+.visibility-levels dt {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.55em;
+}
+.visibility-levels dd {
+  margin: 0.7em 0 0;
+  text-wrap: pretty;
+}
+@media (max-width: 700px) {
+  .visibility-levels {
+    grid-template-columns: 1fr;
+    gap: 30px;
   }
-  #visibility th:first-child {
-    width: 27%;
+  .visibility-levels dd {
+    margin-top: 0.45em;
   }
 }
 
@@ -706,13 +710,5 @@ a.membership-note {
     letter-spacing: -0.04em;
     gap: 4px;
     white-space: nowrap;
-  }
-  #visibility thead th {
-    font-size: 12px;
-    white-space: nowrap;
-    letter-spacing: -0.04em;
-  }
-  #visibility th:first-child {
-    width: 28%;
   }
 }

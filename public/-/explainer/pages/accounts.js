@@ -167,7 +167,8 @@ function roleSummary(member) {
   const storage = product.writable === false ? " · " + r.readOnly : "";
   const organization = member.orgRank && member.orgRank !== member.productRank
     ? r.roles[member.orgRank].name + " in the organization · " : "";
-  return `${organization}${role} on ${esc(product.product)}${storage}`;
+  const productOnly = !member.personal && !member.orgRank && member.productRank > 0;
+  return `${organization}${role} on ${esc(product.product)}${storage}${productOnly ? " · " + r.noOrganizationRole : ""}`;
 }
 
 function roleTable(member) {
@@ -183,17 +184,16 @@ function roleTable(member) {
     const organization = index === 1;
     if (member?.personal && organization) return "";
     const rank = organization && member ? member.orgRank : selected;
-    const hint = member ? (organization && !rank ? "No organization role" : r.roles[rank].name) : g.hint;
     const cells = minimum => r.roles.map((_, i) => {
       const marker = organization && rank !== selected && i === rank ? `<small>${r.you}</small>` : "";
       const value = minimum == null ? marker : cellMark(i >= minimum);
       return `<td data-col="${i}" class="${highlight(i, rank)}">${value}</td>`;
     }).join("");
-    return `<tbody>
-      <tr class="group"><th scope="rowgroup">${g.name}<small>${hint}</small></th>${cells()}</tr>
+    return `<tbody${organization ? "" : ' aria-labelledby="product-permissions"'}>
+      ${organization ? `<tr class="group"><th scope="rowgroup">${g.name}</th>${cells()}</tr>` : ""}
       ${g.abilities.map(([label, minimum]) => `<tr><th scope="row">${label}</th>${cells(minimum)}</tr>`).join("")}</tbody>`;
   }).join("");
-  return `<thead><tr><th scope="col">${r.caption}</th>${head}</tr></thead>${groups}`;
+  return `<thead><tr><th id="product-permissions" scope="col">${r.groups[0].name}</th>${head}</tr></thead>${groups}`;
 }
 
 function rolesScene() {
@@ -201,7 +201,7 @@ function rolesScene() {
   const member = roleContext();
   return `<section class="scene compact" id="roles"><div class="stage">
     <div class="heading"><h2>${r.title}</h2>${roleSelector(member)}</div>
-    <div class="tables"><table class="matrix" aria-label="${r.caption}">${roleTable(member)}</table>
+    <div class="tables"><table class="matrix" aria-label="${r.title}">${roleTable(member)}</table>
       <p class="footnote">${r.notes.map((note) => `<span>${note}</span>`).join(" ")}</p>
     </div></div>${identity ? accountNext("your-roles", CONTENT.accounts.yourRoles.title) : accountNext("visibility", r.next)}</section>`;
 }
@@ -235,12 +235,11 @@ function yourRolesScene() {
 
 function visibilityScene() {
   const v = CONTENT.accounts.visibility;
-  return `<section class="scene compact" id="visibility"><div class="stage">
+  return `<section class="scene" id="visibility"><div class="stage">
     <div class="heading"><h2>${v.title}</h2></div>
-    <div class="tables"><table aria-label="${v.caption}">
-      <thead><tr><th scope="col">${v.caption}</th>${v.levels.map((name) => `<th scope="col"><span>${name}</span></th>`).join("")}</tr></thead>
-      <tbody>${v.rows.map(([label, ...row]) => `<tr><th scope="row">${label}</th>${row.map((value) => `<td>${cellMark(value)}</td>`).join("")}</tr>`).join("")}</tbody>
-    </table><p class="footnote">${v.note}</p></div>
+    <dl class="visibility-levels">${v.levels.map(([name, description, note]) =>
+      `<div><dt>${name}</dt><dd>${description}</dd>${note ? `<dd class="footnote">${note}</dd>` : ""}</div>`
+    ).join("")}</dl>
     </div>${accountNext("service", v.next)}</section>`;
 }
 

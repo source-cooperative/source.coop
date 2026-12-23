@@ -37,7 +37,7 @@ function Explainer({ page, slides = false, example, section }: {
   page: Page;
   slides?: boolean;
   example?: Example;
-  section?: "roles" | "measure";
+  section?: "roles" | "visibility" | "measure";
 }) {
   return (
     <iframe
@@ -77,6 +77,10 @@ export const Analytics: Story = { args: { page: "publish", section: "measure" } 
 export const UseData: Story = { args: { page: "use" } };
 /** Check account requirements and compare product and organization roles. */
 export const Accounts: Story = { args: { page: "accounts" } };
+/** Compare what each role can do on a product and in an organization. */
+export const Permissions: Story = { args: { page: "accounts", section: "roles" } };
+/** See who can find or access public, unlisted and restricted products. */
+export const Visibility: Story = { args: { page: "accounts", section: "visibility" } };
 /** Follow a tile request from a map to storage. */
 export const UnderTheHood: Story = { args: { page: "hood" } };
 
