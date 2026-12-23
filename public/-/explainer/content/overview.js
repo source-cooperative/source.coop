@@ -41,7 +41,6 @@ CONTENT.overview = {
       ["usage", "Usage numbers"],
     ],
     example: "Example",
-    before: "Show the raw bucket",
     requests: "Requests",
     source: [
       "source.coop:src/components/features/products/ProductMetaContent.tsx",

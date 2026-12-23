@@ -3,7 +3,7 @@
 let anatomy = null;
 
 // The raw listing turns into the product page once, in about 3 seconds, the first time it is seen.
-// Hovering the bucket shows the listing again. Hovering an addition points at it in the page.
+// Hovering an addition points at it in the page.
 function mountGain(signal) {
   const root = $(".gain"),
     T = CONTENT.overview.gain;
@@ -15,8 +15,7 @@ function mountGain(signal) {
     veil = $("canvas", map),
     images = $$("img", map),
     chart = $(".gain-usage canvas", root),
-    number = $(".gain-usage strong", root),
-    bucket = $(".gain-bucket", root);
+    number = $(".gain-usage strong", root);
   const items = $$("[data-gain]", root);
   const parts = Object.fromEntries($$("[data-gain-part]", root).map((el) => [el.dataset.gainPart, el]));
   const days = g.requests || live.ftw.days.map((d) => d[1]);
@@ -24,10 +23,6 @@ function mountGain(signal) {
   const start = Date.parse(g.start || live.ftw.days[0][0]);
   $(".gain-usage small", root).textContent =
     VolumeInk.shortDay(start) + " – " + VolumeInk.shortDay(start + (days.length - 1) * 86400000);
-  const drawing = $("canvas", bucket);
-  drawing.width = drawing.clientWidth;
-  drawing.height = drawing.clientHeight;
-  VolumeInk.bucket(drawing);
 
   const CELL = 4; // CSS pixels per dither dot
   const ease = (x) => 1 - (1 - VolumeInk.clamp(x)) ** 2;
@@ -113,14 +108,6 @@ function mountGain(signal) {
   size.observe(chart);
   reduce.addEventListener("change", () => began && finish(), { signal });
 
-  function raw(on) {
-    if (on) {
-      load();
-      finish();
-    }
-    root.classList.toggle("raw", on);
-    bucket.setAttribute("aria-pressed", String(on));
-  }
   function point(name) {
     if (name) {
       load();
@@ -137,10 +124,6 @@ function mountGain(signal) {
     el.addEventListener("focus", () => el.matches(":focus-visible") && enter());
     el.addEventListener("blur", leave);
   };
-  hover(bucket, () => raw(true), () => raw(false));
-  bucket.addEventListener("click", (e) => {
-    if (e.pointerType !== "mouse") raw(!root.classList.contains("raw"));
-  });
   for (const b of items) {
     const name = b.dataset.gain;
     hover(b, () => point(name), () => point(null));

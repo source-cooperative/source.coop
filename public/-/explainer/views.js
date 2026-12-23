@@ -316,7 +316,6 @@ function gainScene(chosen) {
   const T = CONTENT.overview.gain;
   const p = T.products[chosen.product] ? chosen : presets[0];
   const g = T.products[p.product];
-  const cloud = PROVIDERS[p.provider];
   const name = ([path, size], date) => {
     const cut = path.lastIndexOf("/") + 1;
     return `<span class="gain-key"><i>${esc(path.slice(0, cut))}</i><b>${esc(path.slice(cut))}</b></span><small>${units(size)}</small>${date ? `<time>${date}</time>` : ""}`;
@@ -325,7 +324,6 @@ function gainScene(chosen) {
     <div class="heading"><h2 id="gain-title">${T.title}</h2></div>
     <div class="gain">
       <div class="gain-list">
-        <button type="button" class="gain-bucket" aria-pressed="false" title="${T.before}"><canvas width="148" height="128" aria-hidden="true"></canvas><span>${cloud.bucket}</span></button>
         <div class="gain-items">${T.items.map(([id, label]) => `<button type="button" data-gain="${id}"><i aria-hidden="true">+</i>${label}</button>`).join("")}</div>
       </div>
       <div class="gain-frame">
