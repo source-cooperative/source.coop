@@ -74,6 +74,8 @@ CONTENT.accounts = {
       },
       {
         name: "Organization",
+        helpLabel: "How do organization roles work?",
+        help: "You can have different roles on different products within the same organization.",
         abilities: [
           ["Create products", 3],
           ["Manage connections⁴", 3],

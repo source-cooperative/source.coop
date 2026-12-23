@@ -102,10 +102,10 @@ function waysScene(W) {
         <figure>
           <div class="source-tools">
             <div class="methods" role="group" aria-label="${A.viaSource}">${methods.map((m, i) =>
-              `<button data-pick="${i}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("")}</div>
+              `<button data-pick="${i}" data-usage="${m.metadataOnly ? A.cloud.excluded : A.counted}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("")}</div>
             <div class="commands" aria-live="polite">${source}</div>
           </div>
-          <figcaption class="footnote"><a href="accounts.html#roles">${A.permissions}</a> · ${A.counted} ${analytics}</figcaption>
+          <figcaption class="footnote"><a href="accounts.html#roles">${A.permissions}</a> · <span class="usage-label">${A.counted}</span> ${analytics}</figcaption>
         </figure>
       </div>
       ${cloud}
@@ -159,6 +159,7 @@ function initUse() {
       if (buttons[i].getAttribute("aria-pressed") === "true") return;
       buttons.forEach((b, index) => b.setAttribute("aria-pressed", String(index === i)));
       panes.forEach((p) => (p.hidden = +p.dataset[target] !== i));
+      if (list === ".methods") $(".usage-label", section).textContent = buttons[i].dataset.usage;
       if (sceneId === "viewers") {
         openPreview(panes[i]);
         const tab = buttons[i],

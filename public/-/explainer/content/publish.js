@@ -74,6 +74,8 @@ CONTENT.publish = {
     facts: {
       files: "Files",
       readOnly: "Read only",
+      helpLabel: "What does read only mean?",
+      readOnlyHelp: "You can publish existing files, but you can’t change them through Source.",
       writable: "Writable",
       usedBy: "Who can publish",
       anyPublisher: "Any publisher",

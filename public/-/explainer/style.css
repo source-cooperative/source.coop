@@ -68,6 +68,45 @@ body {
   line-height: 1.45;
   color: var(--soft);
 }
+.inline-help {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--soft);
+}
+.inline-help button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px -8px;
+  cursor: help;
+}
+.inline-help button span {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 16px;
+  font: 700 11px/14px var(--mono);
+}
+.inline-help button:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+.inline-help [role="tooltip"] {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 1;
+  width: min(88vw, 340px);
+  letter-spacing: normal;
+  white-space: normal;
+  text-align: left;
+  padding: 12px 16px;
+  background: var(--bone);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 3px 14px rgb(0 0 0 / 14%);
+  font: 14px/1.45 var(--sans);
+}
 a,
 button,
 input {

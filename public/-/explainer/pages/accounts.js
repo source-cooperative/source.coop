@@ -190,7 +190,9 @@ function roleTable(member) {
       return `<td data-col="${i}" class="${highlight(i, rank)}">${value}</td>`;
     }).join("");
     return `<tbody${organization ? "" : ' aria-labelledby="product-permissions"'}>
-      ${organization ? `<tr class="group"><th scope="rowgroup">${g.name}</th>${cells()}</tr>` : ""}
+      ${organization ? `<tr class="group"><th scope="rowgroup">
+        <span class="role-scope"><span>${g.name}</span>${inlineHelp("organization-tip", g.helpLabel, g.help)}</span>
+      </th>${cells()}</tr>` : ""}
       ${g.abilities.map(([label, minimum]) => `<tr><th scope="row">${label}</th>${cells(minimum)}</tr>`).join("")}</tbody>`;
   }).join("");
   return `<thead><tr><th id="product-permissions" scope="col">${r.groups[0].name}</th>${head}</tr></thead>${groups}`;
@@ -269,6 +271,7 @@ function serviceScene() {
 
 function initAccountsPage() {
   const controller = new AbortController();
+  initHelp(controller.signal);
   initAccounts(controller.signal);
   const matrix = $(".matrix");
   const selector = $(".role-select select");

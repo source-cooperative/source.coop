@@ -167,6 +167,18 @@ test("Access data keeps the selected Source tool when switching cloud providers"
   expect(await command.getAttribute("data-copy")).not.toBe(initialCommand);
 });
 
+test("the metadata command is excluded from usage across cloud providers", async ({ page }) => {
+  await page.goto(base + "/use.html#ways");
+  const ways = page.locator("#ways");
+  const note = ways.locator("[data-lane=source] figcaption");
+  await ways.getByRole("button", { name: "Source CLI", exact: true }).focus();
+  await expect(note).toHaveText("Source permissions · Not counted in Source Analytics");
+  await ways.getByRole("button", { name: "Google Cloud" }).focus();
+  await expect(note).toHaveText("Source permissions · Not counted in Source Analytics");
+  await ways.getByRole("button", { name: "curl", exact: true }).focus();
+  await expect(note).toHaveText("Source permissions · Counted in Source Analytics");
+});
+
 test("access captions link to the permissions and analytics sections", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/use.html#ways");
@@ -192,6 +204,24 @@ test("the Source logo stays small in split view even without the access styles",
   expect(await logo.evaluate(img => img.clientWidth)).toBeLessThanOrEqual(32);
 });
 
+test("only read-only connections explain how publishing works", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/publish.html#connection");
+  const connection = page.locator("#connection");
+  const hint = connection.getByRole("button", { name: "What does read only mean?" });
+  await hint.hover();
+  await expect(connection.getByRole("tooltip")).toContainText("publish existing files");
+  await page.keyboard.press("Escape");
+  await expect(connection.getByRole("tooltip")).toBeHidden();
+  await connection.getByRole("button", { name: "AWS S3" }).focus();
+  await connection.getByRole("combobox").selectOption({ label: "Fields of The World · ftw/global-data-2e/" });
+  await expect(connection.getByText("Writable")).toBeVisible();
+  await expect(hint).toHaveCount(0);
+  await connection.getByRole("button", { name: "Google Cloud" }).focus();
+  await hint.focus();
+  await expect(connection.getByRole("tooltip")).toBeVisible();
+});
+
 test("Permissions compares roles and leads to the three visibility levels", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/accounts.html#roles");
@@ -200,6 +230,11 @@ test("Permissions compares roles and leads to the three visibility levels", asyn
   await expect(matrix.getByText("Organization", { exact: true })).toBeVisible();
   await matrix.getByRole("button", { name: "Writer" }).focus();
   await page.keyboard.press("ArrowDown");
+  await expect(matrix.getByRole("button", { name: "Maintainer" })).toHaveAttribute("aria-pressed", "true");
+  await matrix.getByRole("button", { name: "How do organization roles work?" }).focus();
+  await expect(matrix.getByRole("tooltip")).toHaveText("You can have different roles on different products within the same organization.");
+  await page.keyboard.press("Escape");
+  await expect(matrix.getByRole("tooltip")).toBeHidden();
   await expect(matrix.getByRole("button", { name: "Maintainer" })).toHaveAttribute("aria-pressed", "true");
   await page.locator("#roles").getByRole("link", { name: "Visibility" }).click();
   const levels = page.locator("#visibility dt");

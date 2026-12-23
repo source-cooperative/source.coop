@@ -190,6 +190,7 @@ CONTENT.use = {
       {
         name: "Source CLI",
         description: "View storage settings",
+        metadataOnly: true,
         // Prints the product with its s3_uri and s3_endpoint, without signing in.
         command: (f) => "source-coop product view " + f.product + " --json",
         source: ["source-coop-cli:src/main.rs"],

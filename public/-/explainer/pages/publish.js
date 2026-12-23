@@ -147,13 +147,14 @@ function initConnection(c) {
         <div class="conn-state">${tag()}<a href="${c.visibility.href}">${c.visibility.label}</a></div>
       </div>`;
     const F = c.facts;
+    const help = example.readOnly ? inlineHelp("read-only-tip", F.helpLabel, F.readOnlyHelp) : "";
     $("dl", facts).innerHTML = [
       [PROVIDERS[id].bucket, bucket],
-      [F.files, example.readOnly ? F.readOnly : F.writable],
+      [F.files, example.readOnly ? F.readOnly : F.writable, help],
       [F.usedBy, example.owner ? F.only(example.owner) : F.anyPublisher],
       [F.products, example.count],
     ]
-      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+      .map(([k, v, hint = ""]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}${hint}</dd></div>`)
       .join("");
   }
   choose(clouds, (button) => {
@@ -266,10 +267,7 @@ function measureScene(m) {
           </div>
         </div>
         <figcaption class="footnote">
-          <span class="measure-help">
-            <button type="button" aria-label="${m.helpLabel}" aria-describedby="measure-tip"><span aria-hidden="true">?</span></button>
-            <span id="measure-tip" role="tooltip" hidden>${m.help.anyone}</span>
-          </span>
+          ${inlineHelp("measure-tip", m.helpLabel, m.help?.anyone)}
           ${m.note}
         </figcaption>
       </figure>
@@ -342,36 +340,14 @@ function initPublish() {
 
   // 3. Who is looking, and the daily bars.
   const M = T.measure;
-  const help = $(".measure-help");
-  const trigger = $("button", help);
+  const controller = new AbortController();
+  const hideTip = initHelp(controller.signal);
   const tip = $("#measure-tip");
-  const hideTip = () => { tip.hidden = true; };
-  help.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "mouse") tip.hidden = false;
-  });
-  help.addEventListener("pointerleave", (e) => {
-    if (e.pointerType === "mouse" && !trigger.matches(":focus-visible")) hideTip();
-  });
-  trigger.addEventListener("focus", () => {
-    if (trigger.matches(":focus-visible")) tip.hidden = false;
-  });
-  trigger.addEventListener("blur", hideTip);
-  trigger.addEventListener("click", () => { tip.hidden = !tip.hidden; });
-  function dismissTip(e) {
-    if (tip.hidden) return;
-    if (e.type === "pointerdown" && !help.contains(e.target)) hideTip();
-    if (e.key === "Escape") {
-      e.preventDefault();
-      hideTip();
-    }
-  }
-  document.addEventListener("keydown", dismissTip);
-  document.addEventListener("pointerdown", dismissTip);
   const roles = $$(".role-picker button");
   choose(roles, (b) => {
     if (b.getAttribute("aria-pressed") === "true") return;
     hideTip();
-    tip.textContent = M.help[b.dataset.role];
+    if (tip) tip.textContent = M.help[b.dataset.role];
     press(roles, b);
     for (const v of $$("[data-view]")) {
       const off = v.dataset.view !== b.dataset.role;
@@ -442,8 +418,7 @@ function initPublish() {
     (e) => e.pointerType === "mouse" && document.activeElement !== input && day(null),
   );
   return () => {
-    document.removeEventListener("keydown", dismissTip);
-    document.removeEventListener("pointerdown", dismissTip);
+    controller.abort();
     stopRotation();
     connection.destroy();
   };

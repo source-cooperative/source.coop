@@ -49,6 +49,64 @@ const ext = (label, url, cls = "") =>
   `<a href="${esc(url)}" class="out ${cls}" target="_blank" rel="noopener">${label} ${icon("up")}</a>`;
 const deep = (label, url) => `<a class="deep" href="${url}">${label} ${icon("arrow")}</a>`;
 const tag = () => '<span class="status">Public</span>';
+
+function inlineHelp(id, label, text) {
+  if (!label || !text) return "";
+  return `<span class="inline-help">
+    <button type="button" aria-label="${esc(label)}" aria-describedby="${id}"><span aria-hidden="true">?</span></button>
+    <span id="${id}" role="tooltip" hidden>${esc(text)}</span>
+  </span>`;
+}
+
+// Delegate so replacing a connection or organization also replaces its help.
+function initHelp(signal) {
+  let active, leaveTimer;
+  function close() {
+    clearTimeout(leaveTimer);
+    if (active) active.querySelector('[role="tooltip"]').hidden = true;
+    active = null;
+  }
+  function show(help) {
+    clearTimeout(leaveTimer);
+    if (active === help) return;
+    close();
+    active = help;
+    help.querySelector('[role="tooltip"]').hidden = false;
+  }
+  signal.addEventListener("abort", close);
+  const main = document.querySelector("main");
+  main.addEventListener("pointerover", (e) => {
+    const help = e.target.closest(".inline-help");
+    if (e.pointerType === "mouse" && help && !help.contains(e.relatedTarget)) show(help);
+  }, { signal });
+  main.addEventListener("pointerout", (e) => {
+    if (e.pointerType !== "mouse" || !active?.contains(e.target) || active.contains(e.relatedTarget)) return;
+    // Allow a diagonal move from the small button into the wider tooltip.
+    if (!active.querySelector("button").matches(":focus-visible")) leaveTimer = setTimeout(close, 180);
+  }, { signal });
+  main.addEventListener("focusin", (e) => {
+    const help = e.target.closest(".inline-help");
+    if (help && e.target.matches(":focus-visible")) show(help);
+  }, { signal });
+  main.addEventListener("focusout", (e) => {
+    if (active?.contains(e.target)) close();
+  }, { signal });
+  main.addEventListener("click", (e) => {
+    const help = e.target.closest(".inline-help button")?.parentElement;
+    if (help) active === help ? close() : show(help);
+  }, { signal });
+  document.addEventListener("pointerdown", (e) => {
+    if (active && !active.contains(e.target)) close();
+  }, { signal });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && active) {
+      e.preventDefault();
+      close();
+    }
+  }, { signal });
+  return close;
+}
+
 function units(n) {
   if (!n) return "";
   const i = Math.min(4, Math.floor(Math.log10(n) / 3));

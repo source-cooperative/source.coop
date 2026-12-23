@@ -616,7 +616,11 @@ main a:not(.solid):hover {
   font-size: var(--small);
   color: var(--soft);
 }
+.conn-facts dd .inline-help {
+  margin-left: 6px;
+}
 .conn-facts dd {
+  position: relative;
   margin: 0.15em 0 0;
   font: 700 var(--ui)/1.4 var(--mono);
   overflow-wrap: anywhere;
@@ -692,6 +696,10 @@ main a:not(.solid):hover {
   .conn-facts {
     max-width: 540px;
   }
+  #read-only-tip {
+    left: auto;
+    right: 0;
+  }
   .conn-facts dl {
     grid-template-columns: 1.4fr 1fr;
     gap: 0.7em 1.2em;
@@ -727,37 +735,6 @@ main a:not(.solid):hover {
   margin-top: 8px;
   font-family: var(--sans);
   text-align: left;
-}
-.measure-help button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px -6px -6px -8px;
-  cursor: help;
-}
-.measure-help button span {
-  border: 1px solid;
-  border-radius: 50%;
-  width: 16px;
-  font: 700 11px/14px var(--mono);
-}
-.measure-help button:is(:hover, :focus-visible) {
-  color: var(--ink);
-}
-#measure-tip {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  z-index: 1;
-  width: min(100%, 340px);
-  padding: 12px 16px;
-  background: var(--bone);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  box-shadow: 0 3px 14px rgb(0 0 0 / 14%);
-  font: 14px/1.45 var(--sans);
 }
 .measure-win {
   font: clamp(12px, min(1.64vw, 1.66svh), 14px) / 1.4 var(--mono);
