@@ -70,7 +70,7 @@ function whereScene(w) {
       <div class="path-picker" role="group" aria-label="${w.pickerLabel}">${w.order
         .map(
           (id) =>
-            `<button type="button" aria-pressed="${id === w.order[0]}" data-path="${id}">${icon(id === "bucket" ? "storage" : "laptop")}${w[id].choice}</button>`,
+            `<button type="button" aria-pressed="${id === w.order[0]}" data-path="${id}">${w[id].choice}</button>`,
         )
         .join("")}</div>
       <div class="publish-choice" aria-live="polite">${w.order
@@ -245,7 +245,7 @@ function measureScene(m) {
         <div class="path-picker role-picker" role="group" aria-label="${m.switchLabel}">${m.roles
           .map(
             ([id, label], i) =>
-              `<button type="button" data-role="${id}" aria-pressed="${i === 0}">${i ? lockIcon : icon("browser")}${label}</button>`,
+              `<button type="button" data-role="${id}" aria-pressed="${i === 0}">${label}</button>`,
           )
           .join("")}</div>
         <p class="measure-note">${m.note}</p>

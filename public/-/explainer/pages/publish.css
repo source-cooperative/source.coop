@@ -61,10 +61,8 @@ main a:not(.solid):hover {
   .role-picker button {
     display: flex;
     align-items: center;
-    gap: 1em;
     font-size: clamp(16px, 1.52vw, 24px);
     padding: 1em 0;
-    letter-spacing: -0.03em;
     text-align: left;
   }
   .role-picker button + button {
@@ -75,26 +73,32 @@ main a:not(.solid):hover {
     margin-left: auto;
   }
 }
+/* Words only. Weight, colour and a heavy rule show the choice. */
+.path-picker button {
+  color: var(--soft);
+  letter-spacing: -0.035em;
+}
+.path-picker button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
 #where .path-picker {
-  display: flex;
-  gap: clamp(14px, 2vw, 28px);
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(14px, 2vw, 24px);
 }
 #where .path-picker button {
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
-  font-size: clamp(12px, 1.26vw, 18px);
-  letter-spacing: -0.035em;
+  font-size: clamp(12px, 1.52vw, 22px);
   line-height: 1.3;
-  padding: 1em 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  padding: 0.6em 0 0.75em;
+  border-bottom: 1px solid var(--line);
   min-height: 44px;
+  text-align: left;
+  white-space: nowrap;
 }
 #where .path-picker button[aria-pressed="true"] {
-  font-weight: 700;
   border-color: currentColor;
+  box-shadow: inset 0 -2px;
 }
 .publish-choice,
 .publish-route {
@@ -748,9 +752,6 @@ main a:not(.solid):hover {
 .measure-side {
   align-self: center;
 }
-.role-picker button[aria-pressed="true"] {
-  font-weight: 700;
-}
 .role-picker {
   margin-bottom: clamp(14px, 3svh, 32px);
 }
@@ -980,29 +981,29 @@ main a:not(.solid):hover {
     gap: clamp(18px, 4svh, 36px);
   }
   .role-picker {
-    display: flex;
-    border-bottom: 1px solid var(--line);
-    gap: 1.5em;
+    display: grid;
   }
   .role-picker button {
-    display: flex;
-    align-items: center;
-    font-size: clamp(12px, 3.45vw, 16px);
-    gap: 0.45em;
-    padding: 0.9em 0;
-    border-bottom: 2px solid transparent;
+    line-height: 1.3;
+    padding: 0.6em 0 0.75em;
+    border-bottom: 1px solid var(--line);
+    min-height: 44px;
+    text-align: left;
+    white-space: nowrap;
   }
   .role-picker button[aria-pressed="true"] {
-    border-bottom-color: currentColor;
+    border-color: currentColor;
+    box-shadow: inset 0 -2px;
   }
   #where .publish-layout {
     row-gap: clamp(10px, 1.8svh, 22px);
   }
-  #where .path-picker {
-    gap: clamp(16px, 5vw, 32px);
+  :is(#where, #measure) .path-picker {
+    grid-template-columns: auto auto;
+    gap: 14px;
   }
-  #where .path-picker button {
-    font-size: clamp(12px, 3.5vw, 16px);
+  :is(#where, #measure) .path-picker button {
+    font-size: clamp(12px, 3.6vw, 18px);
   }
   .publish-route {
     grid-area: auto;
