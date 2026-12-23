@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Accounts &amp; access · Source Cooperative</title>
+    <link rel="icon" href="assets/logos/favicon.svg" />
+    <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- No frame is drawn before the header is there, so it does not blink between pages. -->
+    <link rel="expect" href="#menu" blocking="render" />
+    <link rel="stylesheet" href="style.css?v=hints-1" />
+    <link rel="stylesheet" href="pages/accounts.css?v=hints-1" />
+    <script defer src="cloud.js"></script>
+    <script defer src="presets.js"></script>
+    <script defer src="snapshot.js"></script>
+    <script defer src="context.js"></script>
+    <script defer src="content/accounts.js?v=orgs-1"></script>
+    <script defer src="views.js?v=hints-1"></script>
+    <script defer src="dither.js"></script>
+    <script defer src="pages/accounts.js?v=orgs-1"></script>
+    <script defer src="apply-data.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="accounts">
+    <script src="visits.js"></script>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- The same on all five pages, apart from the current page (a test compares them). Written out, with the
+         logo inside, so it is there from the first frame when moving between pages. -->
+    <header><a class="home-link" href="index.html" aria-label="Source Cooperative overview"><svg class="brand" aria-hidden="true" viewBox="0 0 1426 384" preserveAspectRatio="xMinYMid slice"><g fill="currentColor"><path d="M191.5 70.5H190q-33 0-51.2 5.7a44 44 0 0 0-26.5 19.3q-7.8 13.5-7.8 38.3 0 18.7 6.6 31a55 55 0 0 0 22.5 21 204 204 0 0 0 44.2 17.3l.8.2q23.4 7 36 13t18.3 13.4a28 28 0 0 1 5.6 17.7 31 31 0 0 1-4.2 17.6q-4.2 6-13.9 8.5-9.8 2.4-27.5 2.1t-27.5-3.6a24 24 0 0 1-14-11 53 53 0 0 1-5.5-21.9l-43.2 18.3a74 74 0 0 0 6.7 26.9 45 45 0 0 0 27.6 22.6q19.8 6.6 56 6.6h1.5q34 0 52.5-6a44 44 0 0 0 27-20q8-14.3 8-40.4 0-20.8-6.6-34.2a56 56 0 0 0-22.1-22.8 198 198 0 0 0-44-18.4l-1.5-.5-2.3-.7-2.2-.7q-18.3-6-29.5-10.6l-1-.4q-13-5.6-18.9-11.1-6-5.6-5.9-12.5 0-10.8 3.8-16.4 3.9-5.6 12.7-8 9-2.4 25.6-2.4h1.2q15.1.1 23.7 2.6 9 2.5 12.9 8.7 4 6 5 17.5l43.3-18.2q-1.8-13.5-6.7-22.4a44 44 0 0 0-26.3-20.2q-18.3-6-51.7-5.9"/><path d="M384 138.5v175c0 39-31.6 70.5-70.5 70.5h-243C31.5 384 0 352.4 0 313.5v-13l47-19.8M337 93.5v-23c0-13-10.5-23.5-23.5-23.5h-243C57.5 47 47 57.5 47 70.5v145.4L0 235.7m0 0V70.5C0 31.5 31.6 0 70.5 0h243c39 0 70.5 31.6 70.5 70.5v3.2l-47 19.8M47 280.7v32.8c0 13 10.5 23.5 23.5 23.5h243c13 0 23.5-10.5 23.5-23.5V158.3l47-19.8m84.3-6.9h12.2q.6 6 2.6 9 2 3.3 6.8 4.4 5 1.2 13.8 1.2 9.4 0 14.4-1.4t6.7-5.2 1.8-11q0-5.9-1.7-9.5a13 13 0 0 0-6.7-5.7q-5-2.2-14.2-4.2-10.8-2.3-17.7-4.7a36 36 0 0 1-10.7-5.4q-3.7-3-5.2-7.5a50 50 0 0 1 0-24.4q1.5-5.2 5.2-8.1 3.7-3 10.5-4.1t17.4-1.1q13.2 0 20.2 1.8 6.9 1.7 9.7 6.5a32 32 0 0 1 3.2 14h-12.2q-.3-4.5-2.1-7-1.9-2.3-6.2-3.2t-12.6-.9q-9.3 0-14 1.3-5 1.3-6.7 4.6a22 22 0 0 0-1.7 9.8q0 5 1.8 7.9t6.7 5a93 93 0 0 0 14.2 4q10.8 2.4 17.7 4.8 6.7 2.4 10.5 5.8 3.9 3.4 5.3 8.2 1.5 4.9 1.5 12.1 0 9-1.6 14.5-1.5 5.7-5.5 8.8a23 23 0 0 1-11 4.4q-7 1.2-18.2 1.2-10.5 0-17.2-1.1a24 24 0 0 1-10.3-3.9 14 14 0 0 1-5.2-7.8q-1.5-5.1-1.5-13.1m123.9 25.9q-10.8 0-17.7-2.2-7-2.1-10.7-7.7-4-5.7-5.3-15.8-1.5-10.2-1.5-26.1t1.5-26.1 5.3-15.8 10.7-7.8a61 61 0 0 1 17.7-2.1q10.8 0 17.7 2.1 6.9 2.2 10.6 7.8 3.8 5.6 5.3 15.8 1.5 10 1.5 26t-1.5 26.2-5.3 15.8-10.6 7.7a61 61 0 0 1-17.7 2.2m0-11.3q7 0 11.5-1.7a13 13 0 0 0 7-6Q613 134 614 126t1-20.4-1-20.4-3.4-12.4-7-6q-4.5-1.8-11.4-1.8-7.1 0-11.5 1.7-4.5 1.8-7 6.1-2.5 4.4-3.5 12.4t-1 20.4 1 20.4 3.5 12.4 7 6 11.5 1.7m56.2-90.7h12.2v68.3q0 9.3 1.6 14.2 1.5 5 6 6.7t12.8 1.8a35 35 0 0 0 12.7-1.8q4.3-1.8 6-6.7 1.5-5 1.6-14.2V55.4h12.1v68.3q0 10.5-1.3 17t-4.9 10.3a19 19 0 0 1-9.8 5q-6.3 1.5-16.4 1.5-9.9 0-16.4-1.4-6.4-1.5-9.9-5.1-3.5-3.8-4.9-10.3t-1.4-17zM739.6 156V55.4a165 165 0 0 1 14.2-.5h15.7q10.2.3 16.8 1.6 6.6 1.2 10.1 4.3t5 8.3 1.4 13.5a58 58 0 0 1-1.4 14.6q-1.4 5-5.4 7.4a31 31 0 0 1-11.5 3.2v.8a20 20 0 0 1 7.3 2.5 13 13 0 0 1 4.6 5.3q1.8 3.7 3.6 10.3l7.7 29.3h-13.3l-6.5-29.3q-1.4-6-3.7-9-2.3-3.1-6.8-4.2t-12.8-1.2h-13.2V156zm11.8-54.6h23.4q6.6 0 9.9-1.5t4.6-5.5a42 42 0 0 0 1.2-11.8q0-6.8-2.1-10.3-2.2-3.5-8-4.8a82 82 0 0 0-21.2-1.3l-7.8.4zm130.9 30.9h12.1q-.8 10.2-3.8 15.7-2.8 5.5-9.5 7.5-6.6 2-19 2-10.5 0-17.3-2.2a19 19 0 0 1-10.5-7.7q-3.6-5.7-5.2-15.8-1.5-10.2-1.4-26 0-15.3 1.6-25.4t5.5-15.9a21 21 0 0 1 10.6-8.2Q852 54 862.2 54q11.9 0 18.4 2a15 15 0 0 1 9.2 7.7q2.8 5.5 3.7 16.2h-12.1q-1-6-2.9-9.2a10 10 0 0 0-5.7-4.3q-3.9-1.2-10.6-1.2-6.9 0-11.2 1.7-4.5 1.8-6.8 6.1-2.3 4.4-3.3 12.3t-1 20.3 1 20.5 3.3 12.4q2.4 4.5 6.8 6.1 4.3 1.7 11.2 1.7 7.2 0 11.2-1a10 10 0 0 0 6-4.2q2-3 2.9-8.7m40.1 23.6V55.4h55.5v11.1h-43.4v31.6h37.8v11.1h-37.8v35.7h46.3V156zM527 309.3h12.2q-.9 10.2-3.8 15.7-2.8 5.5-9.5 7.5-6.6 2-19 2-10.5 0-17.3-2.2a19 19 0 0 1-10.5-7.7q-3.6-5.7-5.2-15.8-1.4-10.1-1.4-26 0-15.3 1.6-25.4t5.5-15.9a21 21 0 0 1 10.6-8.2q6.6-2.4 16.8-2.4 11.9 0 18.4 2a15 15 0 0 1 9.2 7.7q2.8 5.5 3.7 16.2h-12.1q-1-6-2.9-9.2a10 10 0 0 0-5.7-4.3q-3.9-1.2-10.6-1.2-6.9 0-11.2 1.7-4.4 1.8-6.8 6.1-2.2 4.4-3.3 12.3t-1 20.3q0 12.4 1 20.5t3.3 12.4 6.8 6.1 11.2 1.7q7.2 0 11.2-1a10 10 0 0 0 6-4.2q2-3 2.9-8.7m65.1 25.2q-10.8 0-17.7-2.2-7-2.1-10.7-7.7-4-5.7-5.3-15.8-1.5-10.2-1.5-26.1t1.5-26.1 5.3-15.8 10.7-7.8a61 61 0 0 1 17.7-2.1q10.8 0 17.7 2.1 6.9 2.2 10.6 7.8 3.8 5.6 5.3 15.8 1.5 10 1.5 26t-1.5 26.2-5.3 15.8-10.6 7.7a61 61 0 0 1-17.7 2.2m0-11.3q7 0 11.5-1.7a13 13 0 0 0 7-6Q613 311 614 303t1-20.4-1-20.4-3.4-12.4q-2.5-4.5-7-6-4.5-1.8-11.4-1.8-7.1 0-11.5 1.7-4.5 1.8-7 6.1-2.5 4.4-3.5 12.4t-1 20.4 1 20.4 3.5 12.4q2.5 4.3 7 6t11.5 1.7m88.8 11.4q-10.8 0-17.7-2.2-7-2.1-10.7-7.7-4-5.7-5.3-15.8-1.5-10.2-1.5-26.1t1.5-26.1 5.3-15.8 10.7-7.8a61 61 0 0 1 17.7-2q10.8 0 17.7 2.1 6.9 2.2 10.6 7.8 3.9 5.6 5.3 15.8 1.5 10 1.5 26t-1.5 26.2-5.3 15.8-10.6 7.7a61 61 0 0 1-17.7 2.2m0-11.3q7 0 11.5-1.7a13 13 0 0 0 7-6q2.4-4.4 3.3-12.4 1-8 1-20.4t-1-20.4-3.4-12.4q-2.5-4.5-7-6-4.4-2-11.4-2t-11.5 1.7-7 6.1-3.5 12.4-1 20.4 1 20.4 3.5 12.4 7 6 11.5 1.7m60.2 9.9V232.4a96 96 0 0 1 13-.6h6.4q16.5 0 26 3a21 21 0 0 1 13 9.8 42 42 0 0 1 3.8 19.7q0 9.3-1.6 15.3-1.5 6-5.4 9.1a23 23 0 0 1-11 4.6q-7.2 1.2-18.4 1.2h-13.6V333zm12.2-49.6h12.3q10.5 0 16-1.5t7.6-5.9 2-12.4q0-8.5-2.4-12.9t-8.4-6T763 243h-9.7zm80.2 49.6V232.4h55.5v11.1h-43.4v31.6h37.8v11.1h-37.8v35.7H892V333zm83.6 0V232.4a165 165 0 0 1 14.2-.5h15.7q10.2.3 16.8 1.6 6.6 1.2 10.1 4.3t5 8.3q1.4 5.3 1.4 13.5a58 58 0 0 1-1.4 14.6q-1.4 5-5.4 7.4a31 31 0 0 1-11.5 3.2v.8a20 20 0 0 1 7.3 2.5 13 13 0 0 1 4.6 5.3q1.8 3.6 3.6 10.3l7.7 29.3H972l-6.5-29.3q-1.4-6-3.7-9-2.3-3.1-6.8-4.2t-12.8-1.2H929V333zm11.8-54.6h23.4q6.6 0 9.9-1.5t4.6-5.5a42 42 0 0 0 1.2-11.8q0-6.8-2.1-10.3-2.2-3.5-8-4.8a82 82 0 0 0-21.2-1.3l-7.8.4zm68.7 54.6 28.9-100.6h19.4l28.8 100.6h-12l-7.4-25.2H1017l-7.3 25.2zm22.5-36.4h32.1l-15.2-53.4h-1.6zm98.6 36.4v-89.4h-27.5v-11.2h67.3v11.2h-27.7V333zm69.7 0v-11.2h19.2v-78.2h-18.2v-11.2h48.6v11.2h-18.2v78.2h19.1V333zm106.1 0-30.5-100.6h12.3l25.5 86.8h1.3l25.4-86.8h12.3L1310.4 333zm71.8 0V232.4h55.5v11.1h-43.4v31.6h37.8v11.1h-37.8v35.7h46.3V333z"/></g></svg></a><span class="here" aria-hidden="true">Accounts &amp; access</span>
+<nav aria-label="Explore Source"><a href="index.html">Overview</a><a href="publish.html">Publish data</a><a href="use.html">Use data</a><a href="accounts.html" aria-current="page">Accounts &amp; access</a><a href="hood.html">Under the hood</a></nav>
+<div class="tools"><button id="use">Use your data <span>⌄</span></button><button id="menu" aria-label="Menu" aria-expanded="false"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"></path></svg></button></div></header>
+    <script>nameChoice();</script>
+    <main tabindex="-1" id="main"></main>
+    <footer></footer>
+    <dialog id="picker" aria-labelledby="pick-title">
+      <button class="close" aria-label="Close">×</button>
+      <h2 id="pick-title">Use your data</h2>
+      <p id="identity">Choose an example or look up a public data product.</p>
+      <form autocomplete="off">
+        <label for="query">Source product URL or account name</label>
+        <div>
+          <input
+            id="query"
+            autofocus
+            required
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="source.coop/ftw/global-data-2e"
+          /><button class="solid">Explore →</button>
+        </div>
+      </form>
+      <p id="notice" role="status"></p>
+      <div id="results"></div>
+      <div class="picks"></div>
+    </dialog>
+    <noscript><a href="https://docs.source.coop/">Read about Source Cooperative</a></noscript>
+  </body>
+</html>

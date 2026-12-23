@@ -34,6 +34,13 @@ const nextConfig = {
       { source: "/manifest.webmanifest", headers: [cacheControl] },
       { source: "/favicon.ico", headers: [cacheControl] },
       { source: "/favicon/:path*", headers: [cacheControl] },
+      // Short, so an edited page shows soon. Where rules overlap, the last one wins.
+      {
+        source: "/-/explainer/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=300" }],
+      },
+      { source: "/-/explainer/assets/:path*", headers: [cacheControl] },
+      { source: "/-/explainer/media/:path*", headers: [cacheControl] },
     ];
     if (process.env.STAGE === "prod") return rules;
     return [

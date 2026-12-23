@@ -112,10 +112,14 @@ describe("middleware matcher", () => {
     expect(matches("/img/ringsIcon.svg")).toBe(false);
     expect(matches("/logo/logolockup-light.svg")).toBe(false);
     expect(matches("/manifest.webmanifest")).toBe(false);
+    expect(matches("/-/explainer/index.html")).toBe(false);
+    expect(matches("/-/explainer/media/planet/2018-07-12.webp")).toBe(false);
   });
 
   it("still runs for accounts whose id starts with an excluded prefix", () => {
     expect(matches("/imgur/Data")).toBe(true);
+    expect(matches("/-/explainers")).toBe(true);
+    expect(matches("/acme/data/-/explainer/x")).toBe(true);
   });
 });
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="#efebea" stroke="#121a1b" stroke-width="2.4" stroke-linejoin="round">
+  <defs>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" stroke="none" fill="#121a1b">
+      <path d="M0 0h1.5v1.5H0zM2 2h1.5V3.5H2z"/>
+    </pattern>
+    <pattern id="dense" width="4" height="4" patternUnits="userSpaceOnUse" stroke="none" fill="#121a1b">
+      <path d="M0 0h2v2H0zM2 2h2v2H2z"/>
+    </pattern>
+    <g id="layer">
+      <path d="M23 32h114v28c0 25-114 25-114 0z"/>
+      <path d="M24 33h14v39l-10-5-4-7zM78 32h58v28c0 11-27 18-58 18z" fill="url(#dots)" stroke="none"/>
+      <path d="M105 34h31v26q-1 11-31 16z" fill="url(#dense)" stroke="none"/>
+      <path d="M128 35h9v25q0 5-9 10z" fill="#121a1b" stroke="none"/>
+      <ellipse cx="80" cy="32" rx="57" ry="18"/>
+    </g>
+  </defs>
+  <ellipse cx="84" cy="133" rx="65" ry="16" stroke="none" fill="url(#dots)"/>
+  <use href="#layer" y="64"/>
+  <use href="#layer" y="32"/>
+  <use href="#layer"/>
+</svg>

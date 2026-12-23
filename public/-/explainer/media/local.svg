@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" fill="#efebea" stroke="#121a1b" stroke-width="2.4" stroke-linejoin="round">
+  <defs>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" stroke="none" fill="#121a1b">
+      <path d="M0 0h1.5v1.5H0zM2 2h1.5V3.5H2z"/>
+    </pattern>
+  </defs>
+  <ellipse cx="81" cy="137" rx="78" ry="7" fill="url(#dots)" stroke="none"/>
+  <rect x="14" y="22" width="132" height="87" rx="6" fill="#121a1b"/>
+  <path d="M20 28h120v75H20z"/>
+  <path d="M20 28h120v75H20z" fill="url(#dots)"/>
+  <path d="M54 85V46h20l6 6h26v33z" fill="#121a1b"/>
+  <path d="M54 85l-5-27h51l6 27z"/>
+  <path d="M14 109h132l12 19H2z"/>
+  <path d="M2 128h156l-4 6H6z" fill="#121a1b"/>
+  <path d="M19 113h122m-124 4h126m-128 4h39m52 0h39" stroke-dasharray="6 2"/>
+  <path d="M64 120h32l2 5H62z" stroke-width="1.3"/>
+  <path d="M181 80h177" stroke-width="1.6" />
+  <path d="M347 70l11 10-11 10" fill="none"/>
+</svg>
