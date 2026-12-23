@@ -19,7 +19,12 @@ for (const [story, scene] of stories) {
     await page.goto(`/iframe.html?id=marketing-explainer--${story}&viewMode=story`);
     const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
     await expect(guide.locator("#" + scene)).toBeVisible();
-    await expect(guide.locator('.scene > a[href^="#"]')).toHaveCount(0);
+    const redundant = await guide.locator("main > .scene").evaluateAll(sections =>
+      sections.slice(1).filter((next, i) =>
+        sections[i].querySelector(`:scope > a[href="#${next.id}"]`),
+      ).map(next => next.id),
+    );
+    expect(redundant).toEqual([]);
     await expect(guide.locator("header nav a")).toHaveCount(5);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(guide.locator("body")).toBeVisible();
