@@ -2,7 +2,7 @@
 // Set by initOverview() for the slide keys, see page.step below.
 let anatomy = null;
 
-// The raw listing turns into the product page once, in about 2 seconds, the first time it is seen.
+// The raw listing turns into the product page once, in about a second, the first time it is seen.
 // Hovering an addition points at it in the page.
 function mountGain(signal) {
   const root = $(".gain"),
@@ -26,7 +26,7 @@ function mountGain(signal) {
 
   const CELL = 4; // CSS pixels per dither dot
   const ease = (x) => 1 - (1 - VolumeInk.clamp(x)) ** 2;
-  let paint, paintedAt, frame, began, mapBegan, visible;
+  let paint, paintedAt, frame, began, mapBegan;
   let done = false;
   const appear = (name, on = true) => {
     parts[name].classList.toggle("on", on);
@@ -66,20 +66,20 @@ function mountGain(signal) {
   function tick(now) {
     began ??= now;
     const t = now - began;
-    drawWash(ease((t - 300) / 650));
-    if (t > 480) appear("url");
-    if (t > 680) appear("title");
+    drawWash(ease((t - 120) / 430));
+    if (t > 240) appear("url");
+    if (t > 330) appear("title");
     // Wait for the picture rather than uncover an empty box.
-    if (t > 900 && (images.every((i) => i.complete) || t > 3000)) {
+    if (t > 420 && (images.every((i) => i.complete) || t > 3000)) {
       mapBegan ??= now;
       appear("map");
     }
-    if (mapBegan) drawVeil((now - mapBegan) / 520);
-    if (t > 1200) {
+    if (mapBegan) drawVeil((now - mapBegan) / 420);
+    if (t > 540) {
       appear("usage");
-      drawUsage(VolumeInk.clamp((t - 1200) / 520));
+      drawUsage(VolumeInk.clamp((t - 540) / 420));
     }
-    if (t > 1750 && mapBegan && now - mapBegan > 540) finish();
+    if (t > 970 && mapBegan && now - mapBegan > 430) finish();
     else frame = requestAnimationFrame(tick);
   }
   const known = Visits.has("gain");
@@ -92,21 +92,17 @@ function mountGain(signal) {
     },
     { rootMargin: known ? "500px" : "60px" },
   );
-  const seen = new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
-      if (!visible || done || began) return;
-      load();
-      if (reduce.matches) return finish();
-      Visits.add("gain");
-      drawVeil(0);
-      frame = requestAnimationFrame(tick);
-    },
-    { threshold: innerWidth < 800 ? 0.45 : 0.7 },
-  );
+  function begin() {
+    if (done || began) return;
+    load();
+    if (reduce.matches) return finish();
+    Visits.add("gain");
+    drawVeil(0);
+    frame = requestAnimationFrame(tick);
+  }
   near.observe(root);
   if (known) finish();
-  else seen.observe($(".gain-frame", root));
+  else Dither.reach($(".gain-frame", root), begin, signal);
   const size = new ResizeObserver(() => done && drawUsage(1));
   size.observe(chart);
   reduce.addEventListener("change", () => began && finish(), { signal });
@@ -137,7 +133,6 @@ function mountGain(signal) {
     "abort",
     () => {
       near.disconnect();
-      seen.disconnect();
       size.disconnect();
       cancelAnimationFrame(frame);
     },

@@ -132,7 +132,24 @@ const Dither = (() => {
     reduce.addEventListener("change", () => panels.forEach((p) => p.classList.remove("dither-wait")), { signal });
     signal.addEventListener("abort", () => near.disconnect(), { once: true });
   }
-  return { screen, arm };
+  // Start a section's own build-up as the reader gets to it: its title is past the middle of the
+  // window and the drawing is coming in below. Waiting for most of the drawing would mean scrolling
+  // the title away first in a low window, then back up.
+  function reach(drawing, run, signal) {
+    const title = $(".heading", drawing.closest(".scene"));
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        const passed = title.getBoundingClientRect().top < innerHeight * 0.6;
+        if (!entry.isIntersecting || !(entry.intersectionRatio >= 0.7 || (passed && entry.intersectionRatio >= 0.15))) return;
+        near.disconnect();
+        run();
+      },
+      { threshold: Array.from({ length: 20 }, (_, i) => (i + 1) / 20) },
+    );
+    near.observe(drawing);
+    signal.addEventListener("abort", () => near.disconnect(), { once: true });
+  }
+  return { screen, arm, reach };
 })();
 
 // Which sections this browser has already shown, so that each plays its entrance once.

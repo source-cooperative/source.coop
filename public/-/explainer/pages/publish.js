@@ -196,18 +196,14 @@ function initConnection(c) {
   layoutRoutes.observe($(".conn-branches", scene));
 
   // The page draws once, in place, when the drawing comes into view. Slides move through the same steps by key.
-  const entrance = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      entrance.disconnect();
-      Visits.add("connection");
-      for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 450 * i));
-    },
-    { threshold: 0.5 },
-  );
+  const entrance = new AbortController();
+  const draw = () => {
+    Visits.add("connection");
+    for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 450 * i));
+  };
   const finished = reduce.matches || Visits.has("connection");
   showStep(!slides && finished ? last : 0);
-  if (!slides && !finished) entrance.observe($(".conn-diagram", scene));
+  if (!slides && !finished) Dither.reach($(".conn-diagram", scene), draw, entrance.signal);
   connectionView = {
     showExample,
     step(dir) {
@@ -218,7 +214,7 @@ function initConnection(c) {
     reset: (dir) => showStep(dir < 0 ? last : 0),
     destroy() {
       layoutRoutes.disconnect();
-      entrance.disconnect();
+      entrance.abort();
       timers.forEach(clearTimeout);
     },
   };

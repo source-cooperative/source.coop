@@ -114,20 +114,12 @@ function initAccounts(signal) {
   show(0);
   // The page draws once, in place, when the drawing comes into view. Slides use the same steps by key.
   const timers = [];
-  const entrance = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      entrance.disconnect();
-      Visits.add("accounts");
-      for (let i = 1; i <= last; i++) timers.push(setTimeout(() => show(i), 400 * i));
-    },
-    { threshold: 0.4 },
-  );
-  entrance.observe($(".membership", scene));
-  signal.addEventListener("abort", () => {
-    entrance.disconnect();
-    timers.forEach(clearTimeout);
-  });
+  const draw = () => {
+    Visits.add("accounts");
+    for (let i = 1; i <= last; i++) timers.push(setTimeout(() => show(i), 400 * i));
+  };
+  Dither.reach($(".membership", scene), draw, signal);
+  signal.addEventListener("abort", () => timers.forEach(clearTimeout));
 }
 
 // Product and organization permissions can highlight different columns.

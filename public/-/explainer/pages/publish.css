@@ -967,6 +967,7 @@ main a:not(.solid):hover {
 }
 .measure-read {
   grid-column: 2;
+  min-height: 1lh; /* empty for Maintainers, without moving the choices */
   justify-self: end;
   margin-top: 10px;
   font: var(--small) var(--mono);
@@ -1059,4 +1060,28 @@ main a:not(.solid):hover {
 }
 [data-view="anyone"] :is(.panel, .usage-chart, .bars) {
   flex: 1;
+}
+/* Below a full desktop width the fuller card is much taller, and matching it stretched the chart.
+   Each card takes its own height there. */
+@media (max-width: 1100px) {
+  /* The title and the choices hold still when the card changes height. */
+  :is(#measure, #measure .stage) {
+    justify-content: flex-start;
+  }
+  #measure .stage {
+    gap: clamp(20px, 4svh, 40px);
+  }
+  .measure-views > .off {
+    display: none;
+  }
+  [data-view="anyone"] .bars {
+    flex: none;
+    height: clamp(96px, 20svh, 160px);
+  }
+  .publish-layout:has(.measure-win) {
+    align-items: start;
+  }
+  .measure-side {
+    align-self: start;
+  }
 }

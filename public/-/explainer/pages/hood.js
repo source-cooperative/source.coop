@@ -290,17 +290,19 @@ function initHood() {
   };
   // Start only once, even if the user later scrolls back or returns to this page.
   if (Visits.has("request")) finish();
+  else
+    Dither.reach(story, () => {
+      if (!story.classList.contains("waiting")) return;
+      Visits.add("request");
+      play();
+    }, signal);
   const entrance = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.intersectionRatio >= 0.45 && story.classList.contains("waiting")) {
-          Visits.add("request");
-          play();
-        }
         if (!entry.isIntersecting && story.classList.contains("playing")) finish();
       }
     },
-    { threshold: [0, 0.45] },
+    { threshold: 0 },
   );
   entrance.observe(story);
   signal.addEventListener("abort", () => entrance.disconnect());
