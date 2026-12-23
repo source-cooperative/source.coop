@@ -1166,75 +1166,19 @@ form input {
   }
 }
 
-/* Sequential emphasis. No required clicks or scroll locking. */
-@media (prefers-reduced-motion: no-preference) {
-  .seen .heading,
-  .seen .original,
-  .seen .paths > div,
-  .seen .target,
-  .seen .opening .product,
-  .seen .gallery article {
-    animation: appear 0.43s both;
-  }
-  .seen .original,
-  .seen .paths > div:first-child,
-  .seen .gallery article:first-child {
-    animation-delay: 0.14s;
-  }
-  .seen .wire {
-    animation: draw 0.45s 0.5s both;
-    transform-origin: left;
-  }
-  .seen .opening .product {
-    animation-delay: 0.93s;
-  }
-  .seen .opening .reveal {
-    animation: uncover 0.7s 1.28s both;
-  }
-  .seen .opening .key {
-    animation: appear 0.3s 1.89s both;
-  }
-  .seen .opening .compare.engaged * {
-    animation: none;
-  }
-  .seen .paths > div:nth-child(2) {
-    animation-delay: 0.42s;
-  }
-  .seen .fork path {
-    stroke-dasharray: 1;
-    animation: join 0.55s 0.65s both;
-  }
-  .seen .target,
-  .seen .gallery article:nth-child(3) {
-    animation-delay: 1.04s;
-  }
-  .seen .gallery article:nth-child(2) {
-    animation-delay: 0.56s;
-  }
-  @keyframes draw {
-    from {
-      transform: scaleX(0);
-    }
-  }
-  @keyframes appear {
-    from {
-      opacity: 0;
-      transform: translateY(7px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes uncover {
-    from {
-      clip-path: inset(0 0 0 100%);
-    }
-  }
-  @keyframes join {
-    from {
-      stroke-dashoffset: 1;
-    }
+/* First look at a section, see dither.js. */
+.dither-wait {
+  opacity: 0 !important;
+}
+.dither-cover {
+  position: absolute;
+  z-index: 1;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+@media print {
+  .dither-wait {
+    opacity: 1 !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1382,9 +1326,6 @@ form input {
     top: auto;
     bottom: -4px;
     transform: translateX(50%) rotate(90deg);
-  }
-  .seen .wire {
-    animation-name: appear;
   }
   figcaption {
     position: static;
@@ -1545,14 +1486,6 @@ form input {
   th,
   td {
     padding-block: clamp(6px, 1svh, 14px);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scene:not(.seen) .stage {
-    opacity: 0;
-  }
-  .scene:focus-within .stage {
-    opacity: 1;
   }
 }
 @media (min-width: 961px) and (max-height: 690px) {
@@ -2215,21 +2148,6 @@ form input {
   width: 0.9em;
   height: 0.9em;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .address.seen article,
-  .seen .topics a {
-    animation: appear 0.43s 0.15s both;
-  }
-  .seen .topics a:nth-child(2) {
-    animation-delay: 0.35s;
-  }
-  .seen .topics a:nth-child(3) {
-    animation-delay: 0.55s;
-  }
-  .seen .topics a:nth-child(4) {
-    animation-delay: 0.75s;
-  }
-}
 /* One product, two addresses. The selected file is the same on both sides. */
 .access-pair {
   width: 100%;
@@ -2453,11 +2371,6 @@ form input {
 }
 .file-browser .copy:hover {
   background: #121a1b12;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .address.seen #software {
-    animation-delay: 0.52s;
-  }
 }
 @media (max-width: 800px) {
   .access-pair {

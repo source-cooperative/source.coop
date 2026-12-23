@@ -110,7 +110,7 @@ function initAccounts(signal) {
     reset: (dir) => show(dir < 0 ? last : 0),
   };
   if (slides) return show(0);
-  if (reduce.matches) return show(last);
+  if (reduce.matches || Visits.has("accounts")) return show(last);
   show(0);
   // The page draws once, in place, when the drawing comes into view. Slides use the same steps by key.
   const timers = [];
@@ -118,6 +118,7 @@ function initAccounts(signal) {
     ([entry]) => {
       if (!entry.isIntersecting) return;
       entrance.disconnect();
+      Visits.add("accounts");
       for (let i = 1; i <= last; i++) timers.push(setTimeout(() => show(i), 400 * i));
     },
     { threshold: 0.4 },

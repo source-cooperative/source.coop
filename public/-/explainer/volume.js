@@ -74,7 +74,8 @@ function mountVolume(signal) {
     if (paint && chart.width === chart.clientWidth && chart.height === chart.clientHeight) return;
     cancelAnimationFrame(frame);
     paint = plot(chart, summary.dailyBytes, false);
-    if (initial && !reduce.matches && selected === -1) {
+    if (initial && !reduce.matches && !Visits.has("overview") && selected === -1) {
+      Visits.add("overview");
       start = performance.now();
       animate(start);
     } else paint(style, selected);
@@ -160,6 +161,7 @@ function mountVolume(signal) {
     read(selected);
     if (!previous) size();
     else if (previous.checked !== z.checked) {
+      cancelAnimationFrame(frame);
       paint = null;
       size();
     }

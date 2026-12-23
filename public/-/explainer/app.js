@@ -47,6 +47,7 @@ let active = 0,
   scenes = [],
   reveal,
   stopPage = () => {},
+  entrances = new AbortController(),
   stoppedOnHide = false;
 // Rail labels by scene id, from the page's content file.
 const labels = page.rail;
@@ -56,6 +57,7 @@ function go(i, instant = false, dir = 1) {
   if (slides) {
     scenes[i].classList.add("seen");
     scenes.forEach((s, j) => (s.hidden = j !== i));
+    Dither.arm(scenes[i], entrances.signal);
     scrollTo(0, 0);
     history.replaceState(null, "", "#" + scenes[i].id);
     setActive(i);
@@ -86,6 +88,8 @@ if (!slides) {
 function wireScenes() {
   sceneSizes?.disconnect();
   reveal?.disconnect();
+  entrances.abort();
+  entrances = new AbortController();
   document.title =
     here === "index" ? "Source Cooperative Explained" : navLabel(here) + " · Source Cooperative";
   scenes = $$(".scene");
@@ -112,6 +116,7 @@ function wireScenes() {
   scenes.forEach((s) => {
     sceneSizes?.observe(s);
     reveal.observe(s);
+    if (!slides) Dither.arm(s, entrances.signal);
   });
   const section = document.getElementById(location.hash.slice(1))?.closest(".scene");
   const dest = scenes.indexOf(section);

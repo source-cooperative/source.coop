@@ -200,12 +200,14 @@ function initConnection(c) {
     ([entry]) => {
       if (!entry.isIntersecting) return;
       entrance.disconnect();
+      Visits.add("connection");
       for (let i = 1; i <= last; i++) timers.push(setTimeout(() => showStep(i), 450 * i));
     },
     { threshold: 0.5 },
   );
-  showStep(!slides && reduce.matches ? last : 0);
-  if (!slides && !reduce.matches) entrance.observe($(".conn-diagram", scene));
+  const finished = reduce.matches || Visits.has("connection");
+  showStep(!slides && finished ? last : 0);
+  if (!slides && !finished) entrance.observe($(".conn-diagram", scene));
   connectionView = {
     showExample,
     step(dir) {

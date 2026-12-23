@@ -288,11 +288,15 @@ function initHood() {
     void story.offsetWidth;
     story.classList.add("playing");
   };
-  // Start only once, even if the user later scrolls back or returns to this slide.
+  // Start only once, even if the user later scrolls back or returns to this page.
+  if (Visits.has("request")) finish();
   const entrance = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.intersectionRatio >= 0.45 && story.classList.contains("waiting")) play();
+        if (entry.intersectionRatio >= 0.45 && story.classList.contains("waiting")) {
+          Visits.add("request");
+          play();
+        }
         if (!entry.isIntersecting && story.classList.contains("playing")) finish();
       }
     },

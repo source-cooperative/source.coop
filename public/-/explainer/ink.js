@@ -117,20 +117,5 @@ const VolumeInk = (() => {
       ctx.putImageData(img, 0, 0);
     };
   }
-
-  const at = (x, y) => (bayer[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
-  const INK = 0xff1b1a12;
-  // Paint ink wherever strength(x, y), from 0 to 1, passes the Bayer screen. The rest stays clear.
-  function screen(canvas, w, h, strength) {
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
-    if (!w || !h) return;
-    const ctx = canvas.getContext("2d"),
-      img = ctx.createImageData(w, h),
-      pixels = new Uint32Array(img.data.buffer);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) if (strength(x, y) > at(x, y)) pixels[y * w + x] = INK;
-    ctx.putImageData(img, 0, 0);
-  }
-  return { sum, pick, clamp, shortDay, vol, count, plot, screens, screen };
+  return { sum, pick, clamp, shortDay, vol, count, plot, screens };
 })();

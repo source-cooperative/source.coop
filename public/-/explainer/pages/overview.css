@@ -633,13 +633,16 @@
 }
 /* The fork is stretched, so one path length of dash stops short of the catalog. */
 @media (prefers-reduced-motion: no-preference) {
-  .seen .fork path {
+  .first .fork path {
     stroke-dasharray: 2;
-    animation-name: fork;
+    stroke-dashoffset: 2;
+  }
+  .first.drawn .fork path {
+    animation: fork 0.45s both;
   }
   @keyframes fork {
-    from {
-      stroke-dashoffset: 2;
+    to {
+      stroke-dashoffset: 0;
     }
   }
 }
