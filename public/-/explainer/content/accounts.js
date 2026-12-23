@@ -12,10 +12,9 @@ CONTENT.accounts = {
     title: "Accounts",
     person: "You",
     type: "Individual account",
-    // The organizations are real. These memberships are only an example: a signed-in person sees their own.
     examples: [
-      { account: "planet", role: "Writer" },
-      { account: "ftw", role: "Owner" },
+      { name: "Org A", role: "Writer" },
+      { name: "Org B", role: "Owner" },
     ],
     example: "Example",
     diagramLabel: "Memberships",
@@ -107,8 +106,7 @@ CONTENT.accounts = {
     ],
     personal: "Personal account",
     outside: "Not a member",
-    // First one the person has no role in.
-    others: ["planet", "ftw", "fika", "tessera", "protomaps", "ctrees"],
+    other: "Another organization",
     names: { tessera: "Tessera", protomaps: "Protomaps", ctrees: "CTrees" },
   },
   visibility: {

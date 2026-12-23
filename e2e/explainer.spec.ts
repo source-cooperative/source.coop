@@ -331,6 +331,8 @@ test("only read-only connections explain how publishing works", async ({ page })
 test("Permissions compares roles and the section dots navigate to Visibility", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/accounts.html#roles");
+  await expect(page.locator("#accounts .organization b")).toHaveText(["Org A", "Org B"]);
+  await expect(page.locator("#accounts .assignment")).toHaveText(["Writer", "Owner"]);
   const matrix = page.getByRole("table", { name: "Permissions" });
   await expect(matrix.getByText("Product", { exact: true })).toBeVisible();
   await expect(matrix.getByText("Organization", { exact: true })).toBeVisible();
@@ -460,8 +462,9 @@ test("signed-in stories use sample memberships without a session", async ({ page
       await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Maintainer");
       await guide.locator("#roles select").selectOption("fika");
       await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Writer");
-      await guide.locator("#roles select").selectOption("planet");
+      await guide.locator("#roles select").selectOption("org-b");
       await expect(guide.locator("#roles th.role-highlight span")).toHaveText("Owner");
+      await expect(guide.locator("#your-roles .outside th")).toHaveText("Another organization");
     } else {
       await guide.getByRole("button", { name: "Fika", exact: true }).click();
       await guide.locator("#results button").first().click();

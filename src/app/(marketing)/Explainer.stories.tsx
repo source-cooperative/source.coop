@@ -23,7 +23,7 @@ function preview(frame: HTMLIFrameElement, example: Example) {
       { ...member, membership_account_id: "ftw", role: "read_data" },
       { ...member, membership_account_id: "ftw", role: "maintainers", product_id: "global-data-2e" },
       { ...member, membership_account_id: "fika", role: "write_data" },
-      { ...member, membership_account_id: "planet", role: "owners" },
+      ...(example === "roles" ? [{ ...member, membership_account_id: "org-b", role: "owners" }] : []),
     ],
   });
   guide.render();
@@ -81,7 +81,7 @@ export const Analytics: Story = { args: { page: "publish", section: "measure" } 
 export const UseData: Story = { args: { page: "use" } };
 /** Compare access methods. Select AWS CLI to see the setup link for restricted data. */
 export const AccessData: Story = { args: { page: "use", section: "ways" } };
-/** Check account requirements and compare product and organization roles. */
+/** See how one person can be a Writer in Org A and an Owner in Org B. */
 export const Accounts: Story = { args: { page: "accounts" } };
 /** Compare roles across products within the same organization. */
 export const Permissions: Story = { args: { page: "accounts", section: "roles" } };

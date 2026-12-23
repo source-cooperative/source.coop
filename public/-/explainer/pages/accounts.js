@@ -40,15 +40,13 @@ const ACCOUNT_STEPS = 4;
 function accountsScene() {
   const a = CONTENT.accounts.accounts;
   const own = viewerRoles().sort((x, y) => y.rank - x.rank);
-  const orgs = own.length
+  const orgs = identity
     ? own.map((r) => ({
         name: accountName(r.account),
         product: r.product,
         role: roleName(r.rank),
       }))
-    : identity
-      ? []
-      : a.examples.map(({ account, role }) => ({ name: accountName(account), role }));
+    : a.examples;
   const shown = orgs.slice(0, SHOWN);
   const n = shown.length;
   const branches = shown
@@ -209,11 +207,10 @@ function yourRolesScene() {
   if (!identity) return "";
   const y = CONTENT.accounts.yourRoles;
   const own = viewerRoles();
-  const other = y.others.find((id) => id !== identity.id && !own.some((r) => r.account === id));
   const rows = [
     { name: identity.id, detail: y.personal, rank: 4 },
     ...own.map((r) => ({ name: accountName(r.account), detail: r.product, rank: r.rank })),
-    ...(other ? [{ name: accountName(other), rank: 0, outside: true }] : []),
+    { name: y.other, rank: 0, outside: true },
   ];
   return `<section class="scene compact" id="your-roles"><div class="stage">
     <div class="heading"><h2 id="your-roles-title">${y.title}</h2></div>
