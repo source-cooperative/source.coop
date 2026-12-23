@@ -27,6 +27,18 @@ for (const [story, scene] of stories) {
   });
 }
 
+test("the publishing guide follows the selected location", async ({ page }) => {
+  await page.goto("/iframe.html?id=marketing-explainer--upload&viewMode=story");
+  const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
+  const where = guide.locator("#where");
+  await expect(where.getByRole("button", { name: "Your computer" })).toHaveAttribute("aria-pressed", "true");
+  await expect(where.getByRole("link", { name: "Upload guide" })).toHaveAttribute("href", /\/upload-in-the-browser$/);
+  await where.getByRole("button", { name: "Your bucket" }).focus();
+  await expect(where.getByRole("link", { name: "Upload guide" })).toHaveCount(0);
+  await expect(where.getByRole("link", { name: "Bucket setup guide" })).toHaveAttribute("href", /\/bring-your-own-bucket$/);
+  await expect(guide.getByRole("link", { name: "Apply to publish" })).toHaveAttribute("href", /^https:\/\/forms\.gle\//);
+});
+
 test("the active dot follows the section at the viewport midpoint in both directions", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base + "/index.html");

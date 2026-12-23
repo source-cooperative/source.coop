@@ -13,19 +13,13 @@ CONTENT.publish = {
   // 1. Two starting points. `order`: the first one is drawn first and selected when the page opens.
   where: {
     title: "Connect your files",
-    apply: {
-      label: "Apply for publishing access",
-      href: "https://forms.gle/4weS1hkRjZhQLoPE9",
-    },
     pickerLabel: "File location",
     order: ["bucket", "local"],
     // Names, logos and bucket wording come from PROVIDERS (cloud.js).
     bucket: {
-      choice: "From a bucket",
-      text: "Your files stay in your bucket.",
+      choice: "Your bucket",
+      text: "Files stay in place.",
       guide: { label: "Bucket setup guide", href: "https://docs.source.coop/bring-your-own-bucket" },
-      // Shown on hover over the application link.
-      approval: "Email hello@source.coop to request bucket approval.",
       demo: {
         label: "Example of a Source data connection",
         title: "Create Data Connection",
@@ -44,25 +38,18 @@ CONTENT.publish = {
       ],
     },
     local: {
-      choice: "From local computer",
+      choice: "Your computer",
       text: "Source stores a copy.",
       guide: { label: "Upload guide", href: "https://docs.source.coop/upload-in-the-browser" },
-      extra: {
-        text: "Larger uploads:",
-        label: "Source CLI",
-        href: "https://docs.source.coop/upload-with-the-cli",
-      },
       demo: {
-        label: "Your files, then the lock icon on your product page, Edit Mode, and Upload Files or Upload Directory",
+        label: "On your product page, open the lock menu, select Edit Mode, then choose Upload Files or Upload Directory.",
         folder: "RapidAI4EO",
         dates: ["2018-01-03", "2018-04-13", "2018-07-12"],
         page: "source.coop/your-org/product-id",
         card: "Contents",
-        // The product page's own menu, in order. `step` marks the ones to press.
+        // Only the steps used to upload. Both upload options share step 3.
         menu: [
           { label: "Edit Mode", icon: "tick", step: 2 },
-          { label: "Read Only" },
-          { label: "View Credentials", icon: "eye", rule: true },
           { label: "Upload Files", icon: "upload", step: 3 },
           { label: "Upload Directory", icon: "upload", step: 3 },
         ],
@@ -189,7 +176,7 @@ CONTENT.publish = {
     // Synthetic detail for a fictional product, independent of the public TESSERA series.
     full: {
       product: "demo/river-atlas",
-      notice: "Mock data for a fictional product",
+      notice: "Fictional example",
       tab: "Analytics",
       windows: ["7d", "28d", "91d"],
       chosen: "28d",
@@ -235,7 +222,7 @@ CONTENT.publish = {
       ],
     },
     // Only requests through the data proxy are logged.
-    note: "Reads straight from the bucket are not counted.",
+    note: "Only requests through Source count.",
     noteSource: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs"],
   },
 };

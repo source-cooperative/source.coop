@@ -2,10 +2,14 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 type Page = "index" | "publish" | "use" | "accounts" | "hood";
 
-type Example = "picker" | "roles";
+type Example = "picker" | "roles" | "upload";
 
 // Only Storybook supplies a fictional membership. No sign-in or API calls in the frame.
 function preview(frame: HTMLIFrameElement, example: Example) {
+  if (example === "upload") {
+    frame.contentDocument?.querySelector<HTMLButtonElement>('#where [data-path="local"]')?.click();
+    return;
+  }
   const guide = frame.contentWindow as (Window & {
     setViewer: (data: unknown) => void;
     render: () => void;
@@ -54,17 +58,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** See 28 days of usage and explore the parts of a data product. */
+/** Explore usage, publishing options and the parts of a data product. */
 export const Overview: Story = { args: { page: "index" } };
 /** Step through the overview with the arrow keys. Escape returns to the current section. */
 export const Slides: Story = { args: { page: "index", slides: true } };
-/** Compare storage connections, visibility and usage reporting. */
+/** Compare connecting a bucket with uploading a copy to Source. */
 export const Publish: Story = { args: { page: "publish" } };
-/** Try the object previews and compare access through Source with direct cloud access. */
+/** See how to upload from your computer through the product page. */
+export const Upload: Story = { args: { page: "publish", example: "upload" } };
+/** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
-/** Compare roles for an individual product and across an organization. */
+/** Check account requirements and compare product and organization roles. */
 export const Accounts: Story = { args: { page: "accounts" } };
-/** Follow a request from a tool to storage. */
+/** Follow a tile request from a map to storage. */
 export const UnderTheHood: Story = { args: { page: "hood" } };
 
 /** Browse public products with example memberships. Select an organization to see its saved dataset. */

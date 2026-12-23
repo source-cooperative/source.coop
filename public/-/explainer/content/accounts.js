@@ -23,15 +23,15 @@ CONTENT.accounts = {
     // What needs approval, under the drawing.
     columns: ["Action", "What you need"],
     rows: [
-      ["Download public data", "No account"],
+      ["Read public data", "No account"],
       ["Join an organization", "An account and an invitation"],
-      ["Publish your own product", "Publishing access", "create-a-data-product"],
+      ["Publish a product", "Publishing access", "create-a-data-product"],
       [
         "Create an organization",
         "Approval from Source",
         "create-an-account#creating-an-organizational-account",
       ],
-      ["Connect your own bucket", "Approval from Source", "bring-your-own-bucket"],
+      ["Connect a bucket", "Approval from Source", "bring-your-own-bucket"],
     ],
     source: [
       "source.coop:src/types/shared.ts",
@@ -82,7 +82,7 @@ CONTENT.accounts = {
         ],
       },
     ],
-    note: "¹ Where restricted access is available. ² Requires writable storage. ³ Only Source can reactivate it. ⁴ Its own buckets need Source’s approval.",
+    note: "¹ Where restricted access is available. ² Requires writable storage. ³ Only Source can reactivate it. ⁴ Connecting a bucket requires Source’s approval.",
     readOnly: "Read-only storage",
     next: "Who can see the data?",
     source: [

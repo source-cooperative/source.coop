@@ -36,7 +36,7 @@ $("footer").innerHTML = `<div class="foot-inner">
 $("footer").insertAdjacentHTML(
   "beforebegin",
   `<section class="closing" aria-label="Next steps">
-  <a class="closing-main" ${here === "publish" ? 'href="https://forms.gle/4weS1hkRjZhQLoPE9" target="_blank" rel="noopener"' : 'href="publish.html"'}><span>Connect your data</span>${icon(here === "publish" ? "up" : "arrow")}</a>
+  <a class="closing-main" ${here === "publish" ? 'href="https://forms.gle/4weS1hkRjZhQLoPE9" target="_blank" rel="noopener"' : 'href="publish.html"'}><span>${here === "publish" ? "Apply to publish" : "Connect your data"}</span>${icon(here === "publish" ? "up" : "arrow")}</a>
   <a href="${web}products" target="_blank" rel="noopener"><span>Start with featured data</span>${icon("up")}</a>
 </section>`,
 );

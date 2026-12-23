@@ -41,12 +41,12 @@ CONTENT.hood = {
       tile: [418, 231274],
     },
     guide:
-      "Your map reads the GeoTIFF index to find the tile’s byte range. Source forwards that range to storage and streams the bytes back. Your map draws the tile.",
+      "Your map uses the GeoTIFF index to request a tile’s byte range. Source streams those bytes from storage.",
     single:
       "Your map reads the index and requests the image’s only tile. Source streams those bytes from Azure.",
     other:
-      "Your tool requests up to the first 1,024 bytes. Source forwards the range to storage and streams the response back.",
-    listing: "Source lists up to ten entries in the connected folder for your tool.",
+      "Your tool requests up to 1,024 bytes from the start of the file. Source streams them from storage.",
+    listing: "Source lists up to ten entries in the folder.",
     source: [
       "data.source.coop:src/lib.rs",
       "data.source.coop:src/source_api/registry.rs",

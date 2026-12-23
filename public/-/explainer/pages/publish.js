@@ -32,13 +32,7 @@ function bucketPreview(d) {
 
 // The folder on your computer, and the menu on the product page that uploads it. A drawing: nothing here responds.
 function uploadPreview(d) {
-  const glyphs = {
-    tick: icon("tick"),
-    upload: icon("upload"),
-    eye: '<svg class="icon" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  };
   const badge = (n) => (n ? `<i class="nth">${n}</i>` : "");
-  let marked = 0;
   return `<div class="finder" aria-hidden="true"><div class="finder-bar">
       <span class="finder-lights"></span><strong>${d.folder}</strong>
     </div>
@@ -52,11 +46,9 @@ function uploadPreview(d) {
       <div class="upload-url">${d.page}</div>
       <div class="upload-card"><b>${d.card}</b><span class="upload-lock">${badge(1)}${lockIcon}<svg viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></span></div>
       <div class="upload-menu">${d.menu
-        .map((item) => {
-          const first = item.step && item.step !== marked;
-          if (item.step) marked = item.step;
-          return `<span class="${item.step ? "on" : ""}${item.rule ? " rule" : ""}">${glyphs[item.icon] || '<svg class="icon"></svg>'}${item.label}${first ? badge(item.step) : ""}</span>`;
-        })
+        .map((item, i) =>
+          `<span>${icon(item.icon)}${item.label}${item.step !== d.menu[i - 1]?.step ? badge(item.step) : ""}</span>`,
+        )
         .join("")}</div>
     </div>`;
 }
@@ -77,12 +69,6 @@ function whereScene(w) {
         .map((id) => `<div ${state(id)}><p>${w[id].text}</p>${ext(w[id].guide.label, w[id].guide.href)}</div>`)
         .join("")}</div>
       <div class="publish-route">${w.order.map((id) => `<figure class="publish-demo" ${state(id)} role="${id === "local" ? "img" : "group"}" aria-label="${w[id].demo.label}">${previews[id](w[id].demo)}</figure>`).join("")}</div>
-      <div class="publish-access">${w.order
-        .map((id) => {
-          const { approval, extra } = w[id];
-          return `<p ${state(id)}><span${approval ? ` title="${approval}"` : ""}>${ext(w.apply.label, w.apply.href)}</span>${extra ? `<span>${extra.text} ${ext(extra.label, extra.href)}</span>` : ""}</p>`;
-        })
-        .join("")}</div>
     </div>
     </div><a class="advance" href="#connection">${icon("down")} ${w.next}</a></section>`;
 }

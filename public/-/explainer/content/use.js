@@ -7,12 +7,12 @@ CONTENT.use = {
   rail: {
     viewers: "Preview files",
     ways: "Access data",
-    built: "Use case examples",
+    built: "Case studies",
   },
 
   // 1. The file types Source previews, one viewer at a time.
   viewers: {
-    title: "Preview files in your browser",
+    title: "Preview files",
     label: "File types Source previews",
     // The source.coop commit these files were read at (8 Dec 2026); the mono links open that version.
     commit: "a96edb2dd6ff309bcc029d0b22ed5630dbc97051",
@@ -218,12 +218,12 @@ CONTENT.use = {
       source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
       cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
     },
-    next: "Use case examples",
+    next: "Case studies",
   },
 
   // 3. Three case studies on docs.source.coop.
   built: {
-    title: "Use case examples",
+    title: "Case studies",
     // Each case: the product, one of its files, and the case study on docs.source.coop.
     // Names and previews come from the Overview (content/overview.js, reuse.items, same id).
     items: [

@@ -7,7 +7,7 @@ CONTENT.overview = {
   rail: {
     overview: "Overview",
     gain: "What Source adds to a bucket",
-    storage: "Bring data from anywhere",
+    storage: "Two ways to publish",
     product: "Anatomy of a data product",
     people: "People and software",
     reuse: "Examples",
@@ -29,7 +29,7 @@ CONTENT.overview = {
       ["url", "Stable URL"],
       ["title", "Title and publisher"],
       ["map", "Preview"],
-      ["usage", "Usage numbers"],
+      ["usage", "Usage"],
     ],
     example: "Example",
     requests: "Requests",
@@ -125,9 +125,9 @@ CONTENT.overview = {
   },
 
   storage: {
-    title: "Bring data from anywhere",
-    local: { title: "On your computer", text: ["Upload files or a folder to Source.", "No bucket needed."] },
-    cloud: { title: "In the cloud", text: "Connect your storage. Files stay in place." },
+    title: "Two ways to publish",
+    local: { title: "On your computer", text: ["Upload files or folders.", "No bucket needed."] },
+    cloud: { title: "In the cloud", text: "Connect a bucket. Files stay in place." },
     // Keys of PROVIDERS (cloud.js), in this order.
     providers: ["gcs", "azure", "s3", "r2"],
     compatible: "S3-compatible",
@@ -143,7 +143,7 @@ CONTENT.overview = {
         provider: "gcs",
       },
     ],
-    deep: { label: "Explore publishing options", href: "publish.html" },
+    deep: { label: "How to publish", href: "publish.html" },
   },
 
   // The product window. Its parts are either in the bucket or on Source, and each has one
@@ -256,7 +256,7 @@ CONTENT.overview = {
   },
 
   reuse: {
-    title: "What people have already built",
+    title: "What people build",
     next: "Explore Source",
     // Names and titles as on the Use data page (content/use.js, "built").
     items: [
