@@ -122,8 +122,8 @@ CONTENT.overview = {
 
   storage: {
     title: "Two ways to publish",
-    local: { title: "On your computer", text: ["Upload files or folders.", "No bucket needed."] },
-    cloud: { title: "In the cloud", text: "Connect a bucket. Files stay in place." },
+    local: { title: "From your computer", text: ["Upload files or folders."] },
+    cloud: { title: "From the cloud", text: "Connect a bucket. Files stay in place." },
     // Keys of PROVIDERS (cloud.js), in this order.
     providers: ["gcs", "azure", "s3", "r2"],
     compatible: "S3-compatible",
