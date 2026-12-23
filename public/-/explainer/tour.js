@@ -248,8 +248,7 @@ function initOverview() {
                     h("span", x.size || ""),
                   );
 
-                  // The docs suggest stating the license in the README, which travels with the data.
-                  return /^readme\.md$/i.test(x.name) ? P("license", row) : row;
+                  return /^readme\.md$/i.test(x.name) ? P("readme", row) : row;
                 }),
               ),
             ),

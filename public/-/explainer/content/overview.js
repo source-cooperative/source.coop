@@ -156,7 +156,7 @@ CONTENT.overview = {
         label: "In the bucket",
         parts: [
           ["files", "Contents", "bucket"],
-          ["license", "License", "bucket"],
+          ["readme", "README", "bucket"],
         ],
         source: ["source.coop:src/types/storage.ts", "data.source.coop:src/handlers.rs"],
       },
