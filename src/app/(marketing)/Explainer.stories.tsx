@@ -37,7 +37,7 @@ function Explainer({ page, slides = false, example, section }: {
   page: Page;
   slides?: boolean;
   example?: Example;
-  section?: "roles" | "visibility" | "measure" | "ways" | "connection";
+  section?: "gain" | "roles" | "visibility" | "measure" | "ways" | "connection";
 }) {
   return (
     <iframe
@@ -65,6 +65,8 @@ type Story = StoryObj<typeof meta>;
 
 /** Explore 28 days of usage, publishing options and the parts of a data product. */
 export const Overview: Story = { args: { page: "index" } };
+/** Hover over a label or tap it to highlight the matching part of the product page. */
+export const WhatSourceAdds: Story = { args: { page: "index", section: "gain" } };
 /** Step through the overview with the arrow keys. Escape returns to the current section. */
 export const Slides: Story = { args: { page: "index", slides: true } };
 /** Compare connecting a bucket with uploading a copy to Source. */

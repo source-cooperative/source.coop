@@ -344,7 +344,7 @@ function gainScene(chosen) {
     <div class="heading"><h2 id="gain-title">${T.title}</h2></div>
     <div class="gain">
       <div class="gain-list">
-        <div class="gain-items">${T.items.map(([id, label]) => `<button type="button" data-gain="${id}"><i aria-hidden="true">+</i>${label}</button>`).join("")}</div>
+        <div class="gain-items">${T.items.map(([id, label]) => `<button type="button" data-gain="${id}">${label}</button>`).join("")}</div>
       </div>
       <div class="gain-frame">
         <div class="gain-raw" aria-hidden="true">

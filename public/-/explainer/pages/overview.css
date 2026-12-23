@@ -25,13 +25,11 @@
   align-items: stretch;
 }
 .gain-items button {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
+  display: block;
   width: 100%;
   text-align: left;
   padding: 0.72em 0;
-  font: 700 clamp(15px, 1.36vw, 20px) / 1.25 var(--mono);
+  font: 700 clamp(15px, 1.36vw, 20px) / 1.35 var(--mono);
   letter-spacing: -0.03em;
   border-top: 1px solid var(--line);
   color: var(--soft);
@@ -40,25 +38,8 @@
 .gain-items button:last-child {
   border-bottom: 1px solid var(--line);
 }
-.gain-items i {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.35em;
-  height: 1.35em;
-  font-style: normal;
-  line-height: 1;
-  color: var(--bone);
-  background: var(--ink);
-  border-radius: 2px;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
 .gain-items .on {
   color: var(--ink);
-}
-.gain-items .on i {
-  opacity: 1;
 }
 .gain-items .is-sel,
 .gain-items button:hover {
