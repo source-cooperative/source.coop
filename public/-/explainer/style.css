@@ -78,7 +78,7 @@ a {
   text-decoration: underline 1px;
   text-underline-offset: 4px;
 }
-a:is(.solid, .home-link, .titlebar, .file, .branch, .sample-intro, .path-item, .guide),
+a:is(.solid, .home-link, .titlebar, .branch, .sample-intro, .path-item, .guide),
 nav a,
 .closing a,
 .topics a,
@@ -144,7 +144,6 @@ b,
 th,
 .caption,
 .scope,
-.by,
 .status,
 .rail,
 output {
@@ -173,9 +172,7 @@ nav,
 .deep,
 .out,
 .titlebar,
-.by,
 .status,
-.file,
 .paths > div,
 .cloud,
 .copyline,
@@ -299,7 +296,7 @@ nav a:hover {
 }
 .advance,
 .deep,
-.out:not(.file, .titlebar, .entry) {
+.out:not(.titlebar, .entry) {
   padding-block: 7px;
 }
 a.solid,
@@ -506,7 +503,7 @@ footer .out {
   width: auto;
   font: inherit;
 }
-footer .out:not(.file, .titlebar, .entry) {
+footer .out:not(.titlebar, .entry) {
   display: inline;
   padding: 0;
 }
@@ -515,7 +512,7 @@ footer .icon {
   height: 0.95em;
   vertical-align: -0.08em;
 }
-.foot-links .out:not(.file, .titlebar, .entry) {
+.foot-links .out:not(.titlebar, .entry) {
   display: inline-flex;
   gap: 4px;
 }
@@ -559,20 +556,11 @@ footer a:hover {
     gap: 0 6vw;
   }
 }
-/* The file, the publishing step, the product. */
-.opening,
 .branches {
   display: grid;
   grid-template-columns: 41% 17% 42%;
   align-items: center;
   width: 100%;
-}
-.opening {
-  margin-bottom: 26px;
-}
-.original {
-  min-width: 0;
-  position: relative;
 }
 figcaption {
   font-size: var(--small);
@@ -581,41 +569,18 @@ figcaption {
   top: calc(100% + 13px);
   width: 100%;
 }
-.wire {
-  text-align: center;
-  position: relative;
-  z-index: 1;
-}
-.wire span {
-  font: var(--ui) var(--mono);
-  position: absolute;
-  bottom: 12px;
-  left: 0;
-  right: 0;
-}
-.wire i,
 .route {
   height: 1px;
   background: currentColor;
   display: block;
   position: relative;
 }
-.wire i:before,
-.wire i:after,
 .route:after {
   content: "";
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
 }
-.wire i:before {
-  left: -4px;
-  background: var(--ink);
-  border-radius: 50%;
-  width: 8px;
-  height: 8px;
-}
-.wire i:after,
 .route:after {
   right: 0;
   border-left: 9px solid;
@@ -633,8 +598,7 @@ figcaption {
   width: 100%;
   overflow: hidden;
 }
-.titlebar,
-.file {
+.titlebar {
   justify-content: flex-start;
   width: 100%;
   font-size: var(--small);
@@ -645,8 +609,6 @@ figcaption {
   gap: 11px;
 }
 .titlebar span,
-.by span:first-child,
-.file span,
 .copyline code,
 .caption b {
   overflow: hidden;
@@ -659,13 +621,6 @@ figcaption {
 }
 .inside {
   padding: 5.7% 6% 3%;
-}
-.by {
-  justify-content: space-between;
-  gap: 10px;
-  font:
-    var(--body) Plex,
-    sans-serif;
 }
 .status {
   font-size: var(--small);
@@ -687,53 +642,12 @@ figcaption {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.file {
-  gap: 10px;
-  padding: 13px 0;
-  border-top: 1px solid var(--light);
-}
-.file .icon:last-child {
-  display: none;
-}
-.file small {
-  font-size: inherit;
-  opacity: 0.76;
-  margin-left: auto;
-  white-space: nowrap;
-}
-.file:hover span {
-  text-decoration: underline;
-}
-.file:hover {
-  text-decoration: none;
-}
-.compare,
-.doc-sample {
+.compare {
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--ink);
   color: var(--bone);
-}
-.doc-sample {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 14px;
-  padding: 25px;
-  overflow-wrap: anywhere;
-  text-align: center;
-  border-radius: 4px;
-}
-.doc-sample b {
-  max-width: 100%;
-  font-size: var(--ui);
-  overflow: hidden;
-  max-height: 6em;
-}
-.doc-sample .icon {
-  width: 54px;
-  height: 54px;
 }
 .compare img {
   position: absolute;
@@ -744,9 +658,6 @@ figcaption {
 }
 .compare .reveal {
   clip-path: inset(0 0 0 var(--pct));
-}
-.compare.fields .reveal {
-  filter: drop-shadow(0 1px 1px #121a1ba6);
 }
 /* views.js initCompare(): the split follows the pointer. */
 .compare,
@@ -1214,7 +1125,6 @@ form input {
   nav {
     gap: 14px;
   }
-  .opening,
   .branches {
     width: 100%;
   }
@@ -1290,43 +1200,6 @@ form input {
     justify-content: center;
     gap: var(--space);
   }
-  .opening {
-    width: min(100%, 460px);
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 0;
-  }
-  .original {
-    width: 100%;
-  }
-  .opening .wire {
-    height: 54px;
-    width: 100%;
-    margin-top: 8px;
-  }
-  .wire span {
-    left: calc(50% + 13px);
-    text-align: left;
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-  }
-  .wire i {
-    height: 100%;
-    width: 1px;
-    margin: auto;
-  }
-  .wire i:before {
-    left: 0;
-    top: 0;
-    transform: translate(-50%, -50%);
-  }
-  .wire i:after {
-    right: 0;
-    top: auto;
-    bottom: -4px;
-    transform: translateX(50%) rotate(90deg);
-  }
   figcaption {
     position: static;
     margin-top: 8px;
@@ -1340,14 +1213,8 @@ form input {
   .product .titlebar {
     padding: 12px 20px;
   }
-  .by {
-    font-size: 14px;
-  }
   .product h3 {
     margin: 6px 0 10px;
-  }
-  .product .file {
-    padding: 9px 0;
   }
   .gallery {
     grid-template-columns: 1fr;
@@ -1465,10 +1332,7 @@ form input {
     height: 65%;
   }
 }
-.filelist,
-.stage,
-.opening,
-.file {
+.stage {
   min-width: 0;
 }
 #request .heading .out {
@@ -1503,20 +1367,10 @@ form input {
   }
 }
 /* Product window and selection states from 03-build-from-file. */
-#product {
-  display: block;
-  min-height: 0;
-  padding: 0;
-  height: calc(100svh - var(--head) + clamp(670px, 116svh, 1120px));
-}
 .hold {
-  position: sticky;
-  top: var(--head);
+  width: 100%;
   display: grid;
-  align-content: center;
   justify-items: center;
-  min-height: calc(100svh - var(--head));
-  padding: 24px var(--gutter);
   gap: clamp(24px, 5svh, 65px);
 }
 .tour {
@@ -1728,13 +1582,6 @@ form input {
 .win.has-sel .panel [data-part].is-sel {
   box-shadow: 0 0 0 1px var(--bone);
 }
-#product.static {
-  height: auto;
-}
-#product.static .hold {
-  position: relative;
-  top: 0;
-}
 @media (max-width: 850px) {
   .tour {
     width: 100%;
@@ -1750,7 +1597,6 @@ form input {
 }
 @media (max-width: 720px) {
   .hold {
-    padding: 14px 4vw;
     gap: 18px;
   }
   .hold h2 {
@@ -1841,7 +1687,6 @@ form input {
 @media (max-height: 700px) and (max-width: 720px) {
   .hold {
     gap: 10px;
-    padding-block: 10px;
   }
   .tour {
     gap: 9px;
@@ -2602,24 +2447,6 @@ form input {
 .hold h2 {
   width: 100%;
 }
-#overview h1 span {
-  display: block;
-}
-#overview h1 {
-  font-size: clamp(26px, 8.3vw, 44px);
-  line-height: 1.04;
-}
-#overview .original > div {
-  aspect-ratio: 1.94;
-}
-#overview .original .doc-sample {
-  aspect-ratio: auto;
-  min-height: 160px;
-}
-#overview .heading p {
-  max-width: 40ch;
-  text-wrap: balance;
-}
 #storage .paths {
   border-block: 1px solid var(--line);
 }
@@ -2670,31 +2497,6 @@ form input {
   .heading > a .icon {
     flex: none;
   }
-  #overview h1 {
-    font-size: min(4.5vw, 7.4svh, 64px);
-  }
-  #overview .heading p {
-    font-size: clamp(20px, min(1.95vw, 3.45svh), 32px);
-    line-height: 1.36;
-    max-width: 34ch;
-  }
-  #overview .original > div {
-    width: 100%;
-    aspect-ratio: 1.6;
-    max-height: 40svh;
-  }
-  #overview .opening {
-    margin-bottom: 28px;
-  }
-  #overview figcaption {
-    text-align: left;
-  }
-  #overview .titlebar {
-    font-size: var(--ui);
-  }
-  #overview .inside {
-    padding-top: 4.5%;
-  }
   .hold h2 {
     max-width: 164svh;
   }
@@ -2724,21 +2526,8 @@ form input {
   .scene .heading {
     max-width: 540px;
   }
-  :is(#overview, #reuse, #viewers) .heading {
+  :is(#reuse, #viewers) .heading {
     max-width: 460px;
-  }
-  #overview .heading p {
-    margin-top: 14px;
-  }
-  #overview .stage {
-    gap: 24px;
-  }
-  #overview .wire {
-    height: 42px;
-  }
-  #overview .original > div {
-    width: 100%;
-    max-height: 23svh;
   }
   .hold h2 {
     max-width: 510px;
@@ -2753,22 +2542,6 @@ form input {
   }
   #use {
     max-width: 42vw;
-  }
-  #overview .heading p {
-    line-height: 1.42;
-  }
-  #overview .original > div {
-    max-height: 21svh;
-  }
-  #overview .key {
-    font-size: 12px;
-  }
-  #overview .stage {
-    gap: 18px;
-  }
-  #overview {
-    padding-top: 24px;
-    gap: 14px;
   }
 }
 /* One preview per guide. The same thin rules separate files and table rows. */

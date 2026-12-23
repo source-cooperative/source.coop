@@ -42,19 +42,19 @@
   min-width: 13.8cqw;
 }
 .volume-axis,
-#volume-period,
-#volume-details,
-#volume-updated {
+.volume-span,
+#volume-details {
   font: normal clamp(12px, 1.22cqw, 15px) / 1.45 var(--mono);
   color: var(--soft);
 }
-#volume-period {
-  margin-top: min(4.5svh, 3.4cqw);
+.volume-span {
+  margin: min(2.6svh, 2cqw) 0 0;
 }
 #volume-details {
   position: absolute;
-  top: calc(100% + 0.65em);
+  top: calc(100% + 1.2em);
   max-width: 100%;
+  white-space: pre-line;
   color: var(--ink);
   font-size: clamp(11px, 1.06cqw, 14px);
 }
@@ -74,27 +74,27 @@
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
-.volume-axis,
-.volume-foot {
+/* The chart's length as a measure, or the chosen day under its bar. */
+.volume-axis {
+  position: relative;
+  margin-top: clamp(8px, 1.6cqw, 19px);
+  white-space: nowrap;
+}
+.volume-range {
   display: flex;
   justify-content: space-between;
-  align-items: center;
 }
-.volume-axis {
-  margin-top: clamp(8px, 1.6cqw, 19px);
+.volume-day {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink);
 }
-.volume-foot {
-  width: 100%;
-  gap: 12px;
+.volume-axis.picked .volume-range {
+  visibility: hidden;
 }
-#overview .volume-foot .advance {
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-#volume-updated {
-  text-align: right;
-  font-size: var(--small);
+#overview > .advance {
+  align-self: flex-start;
 }
 @media (max-width: 680px), (max-aspect-ratio: 4/5) {
   .volume-layout {
@@ -135,41 +135,25 @@
   .volume-stats strong {
     font-size: min(8.35cqw, 5.4svh);
   }
-  #volume-period {
-    margin-top: 2.8svh;
-  }
   #volume-details {
     width: 100%;
   }
-  #overview .volume-foot .advance,
-  #volume-updated {
-    font-size: clamp(10px, 2.85vw, 14px);
-  }
-  #overview .volume-foot .advance {
-    gap: 4px;
-    white-space: nowrap;
+  #overview > .advance {
+    align-self: center;
   }
 }
 @media (max-width: 680px) and (orientation: landscape) {
   .volume-layout {
     gap: 2svh;
+    padding-bottom: 28px; /* room for the details */
+  }
+  #volume-details {
+    top: calc(100% + 0.2em);
   }
   #volume-chart {
     height: 25svh;
   }
   .volume-plot {
     width: 60%;
-  }
-  #volume-period {
-    margin-top: 1svh;
-  }
-}
-
-@media (max-width: 360px) {
-  .volume-foot {
-    gap: 4px;
-  }
-  #volume-updated {
-    font-size: 9px;
   }
 }

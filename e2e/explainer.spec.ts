@@ -139,7 +139,7 @@ test("the picker is opt-in and only lists public products from the chosen accoun
   });
   await page.route("https://data.source.coop/**", route => route.fulfill({ body: "<ListBucketResult/>" }));
   await page.goto(base + "/index.html");
-  await expect(page.locator("#volume-updated")).toBeVisible();
+  await expect(page.locator("#volume-chart")).toBeVisible();
   expect(calls).toEqual([]);
   await page.locator("#use").click();
   const accounts = page.locator(".picker-accounts button");
@@ -154,7 +154,7 @@ test("the picker is opt-in and only lists public products from the chosen accoun
   await page.locator("#more-products").click();
   await page.locator("#results").getByText("Lakes").click();
   await expect(page.locator("#use")).toContainText("alex");
-  await expect(page.locator("#overview")).toContainText("Lakes");
+  await expect(page.locator("#product")).toContainText("Lakes");
   await page.locator('header nav a[href="accounts.html"]').click();
   await expect(page.locator("#roles th.role-highlight span")).toHaveText("Owner");
   await expect(page.locator("#roles tbody")).toHaveCount(1);

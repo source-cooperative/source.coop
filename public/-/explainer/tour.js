@@ -212,7 +212,7 @@ function initOverview() {
   }
   var an = EX.analytics || T.ftw.analytics;
   var win = h(
-    "div.win",
+    "div.win.has-sel",
     null,
     h(
       "div.win-bar",
@@ -298,48 +298,37 @@ function initOverview() {
   C.parts = C.parts.filter(({ id }) => win.querySelector('[data-part="' + id + '"]'));
 
   const by = (name) => h("i.by-" + name, { "aria-hidden": "true" });
-  let state = 0, // The group on show, an index in T.groups. -1 shows the whole window.
-    pointed = null; // The part or group under the pointer or focus
+  let step = 0, // The slide's step, an index in T.groups. Hovering does not move it.
+    chosen; // The part or whole group lit. It stays lit when the pointer leaves.
   const tour = el(".tour");
   const buttons = [],
     labels = [];
-  function show() {
-    const group = pointed?.group ?? state;
-    const ids = pointed?.id
-      ? [pointed.id]
-      : C.parts.filter((part) => part.group === group).map((part) => part.id);
+  function choose(to) {
+    if (chosen === to) return;
+    chosen = to;
+    const { group, id } = to;
+    const ids = id ? [id] : C.parts.filter((part) => part.group === group).map((part) => part.id);
     buttons.forEach((b, i) => {
-      b.setAttribute("aria-pressed", String(pointed?.id === C.parts[i].id));
+      b.setAttribute("aria-pressed", String(id === C.parts[i].id));
       b.classList.toggle("lit", ids.includes(C.parts[i].id));
     });
     labels.forEach((l, i) => l.setAttribute("aria-pressed", String(i === group)));
-    win.classList.toggle("has-sel", ids.length > 0);
-    win.classList.toggle("one", !!pointed?.id);
+    win.classList.toggle("one", !!id);
     win.querySelectorAll("[data-part]").forEach((n) => {
       n.classList.toggle("is-sel", ids.includes(n.dataset.part));
       n.classList.toggle("holds", !ids.includes(n.dataset.part) && ids.some((i) => n.querySelector(`[data-part="${i}"]`)));
     });
   }
-  function point(to) {
-    if (pointed === to) return;
-    pointed = to;
-    show();
-  }
-  function setState(i) {
-    if (state === i) return;
-    state = i;
-    show();
-  }
   function wire(node, to) {
     node.addEventListener("pointermove", (e) => {
       e.stopPropagation();
-      if (e.pointerType === "mouse") point(to);
+      if (e.pointerType === "mouse") choose(to);
     });
     node.addEventListener("click", (e) => {
       e.stopPropagation();
-      point(to);
+      choose(to);
     });
-    node.addEventListener("focus", () => point(to));
+    node.addEventListener("focus", () => choose(to));
   }
   C.parts.forEach((part) => {
     part.button = h("button.feature", { type: "button", "aria-pressed": "false" }, by(part.by), part.label);
@@ -360,48 +349,21 @@ function initOverview() {
   tour.append(
     h("p.managers", null, T.managed, Object.entries(T.managers).map(([name, label]) => h("span", null, by(name), label))),
   );
-  tour.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && point(null));
-  tour.addEventListener("focusout", (e) => !tour.contains(e.relatedTarget) && point(null));
 
-  const section = $("#product"),
-    hold = $(".hold", section);
-  const header = $("header");
-  function track() {
-    if (slides || section.classList.contains("static")) return;
-    const span = section.offsetHeight - hold.offsetHeight;
-    const pos = (header.offsetHeight - section.getBoundingClientRect().top) / Math.max(span, 1);
-    const next = pos >= 0.5 ? 1 : 0;
-    if (next !== state) pointed = null;
-    setState(next);
+  // Slides show a whole group per step. The page starts on one part, so it is clear that they light up.
+  function showStep(i) {
+    step = i;
+    choose({ group: i });
   }
-  function measure() {
-    if (slides) return;
-    const isStatic = reduce.matches || hold.offsetHeight > innerHeight - header.offsetHeight + 2;
-    section.classList.toggle("static", isStatic);
-    if (isStatic) setState(-1);
-    track();
-  }
-  if (slides) section.classList.add("static");
   anatomy = {
     step(dir) {
-      const next = state + dir;
-      if (!T.groups[next]) return false;
-      pointed = null;
-      setState(next);
+      if (!T.groups[step + dir]) return false;
+      showStep(step + dir);
       return true;
     },
-    reset(dir) {
-      pointed = null;
-      state = dir < 0 ? T.groups.length - 1 : 0;
-      show();
-    },
+    reset: (dir) => showStep(dir < 0 ? T.groups.length - 1 : 0),
   };
-  show();
-  const resize = new ResizeObserver(measure);
-  resize.observe(hold);
-  addEventListener("resize", measure, { signal });
-  addEventListener("scroll", track, { passive: true, signal });
-  measure();
+  choose(C.parts[0]);
 
   // A provider and a product stored there light up together.
   const rows = $$("#catalog .branch");
@@ -420,7 +382,6 @@ function initOverview() {
 
   return () => {
     lifecycle.abort();
-    resize.disconnect();
     anatomy = null;
   };
 }

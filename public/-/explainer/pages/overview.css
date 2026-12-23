@@ -362,9 +362,6 @@
 }
 
 /* Anatomy: two groups. The marks say who manages each part. */
-#product {
-  height: calc(100svh - var(--head) + 75svh);
-}
 .tour {
   align-items: start;
 }
@@ -377,10 +374,6 @@
 }
 .group-label:is(:hover, [aria-pressed="true"]) {
   opacity: 1;
-}
-.tour:not(:has(.has-sel)) :is(.group-label, .feature) {
-  opacity: 1;
-  color: var(--ink);
 }
 .win h3 + .panel {
   margin-top: 1.12em;
@@ -626,9 +619,6 @@
   }
   .managers span {
     gap: 5px;
-  }
-  #volume-updated {
-    white-space: nowrap;
   }
 }
 /* The fork is stretched, so one path length of dash stops short of the catalog. */

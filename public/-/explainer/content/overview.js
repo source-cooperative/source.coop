@@ -17,15 +17,6 @@ CONTENT.overview = {
   opening: {
     title: "Source Cooperative",
     titleEnd: "Explained",
-    // The opening image for each saved product (context.js "preview"): compare() arguments.
-    previews: {
-      fields: ["media/fields/kansas.webp", "media/fields/boundaries.svg", "Satellite", "Fields", "Reveal predicted field boundaries in Kansas", 38, "fields"],
-      water: ["media/previews/base.webp", "media/previews/waternet.webp", "TDX-Hydro", "WaterNet", "Reveal WaterNet predictions in Ethiopia", 38],
-      planet: ["media/planet/2018-01-03.png", "media/planet/2018-07-12.png", "January", "July", "Compare January and July 2018", 38],
-    },
-    // Caption under the opening image, by the product's preview type.
-    captions: { fields: "Kansas, USA · 2023", water: "Ethiopia · Predicted streams", planet: "France · 2018" },
-    wire: "Publish",
   },
 
   // One frame: the raw listing of a bucket becomes the product's page on Source.

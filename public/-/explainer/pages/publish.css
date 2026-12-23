@@ -1,5 +1,5 @@
 /* Publish data. Three scenes: where, connection, measure. Shared classes come from style.css
-   (.product, .titlebar, .inside, .by, .status, .file, .panel, .panel-title, .stats, .stat, .kv). */
+   (.product, .titlebar, .inside, .status, .panel, .panel-title, .stats, .stat, .kv). */
 @media (min-width: 801px) {
   #where,
   #connection,

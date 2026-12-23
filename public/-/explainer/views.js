@@ -63,35 +63,12 @@ function archive() {
     first,
   };
 }
-function rows(p = product, n = 3) {
-  return (
-    p.files
-      .slice(0, n)
-      .map(([path, size]) =>
-        ext(
-          `${icon("file")}<span>${esc(path.split("/").pop())}</span><small>${units(size)}</small>`,
-          web + p.product + "/" + filePath(path),
-          "file",
-        ),
-      )
-      .join("") || ext("Browse files on Source", web + p.product, "file")
-  );
-}
-const line = (label) => `<div class="wire"><span>${label}</span><i></i></div>`;
 const mark = (light = false) => `<img class="mark" alt="Source" src="${logo(light)}">`;
-function titlebar(p) {
-  return ext(`<span>source.coop/${esc(p.product)}</span>`, web + p.product, "titlebar");
-}
-function card(p = product) {
-  return `<div class="product">${titlebar(p)}<div class="inside"><div class="by"><span>Published by ${esc(p.product.split("/")[0])}</span>${tag()}</div>
-    <h3 title="${esc(p.title)}">${esc(p.short)}</h3>
-    <div class="filelist">${rows(p, 2)}</div></div></div>`;
-}
 // Two images of one place, split where the pointer is. initCompare() wires it.
-function compare(src, overlay, left, right, label, initial = 55, cls = "") {
+function compare(src, overlay, left, right, label, initial = 55) {
   const img = (url, alt, more = "") =>
     `<img alt="${alt}" src="${url}" width="960" height="960" loading="lazy" decoding="async" draggable="false"${more}>`;
-  return `<div class="compare ${cls}" style="--pct:${initial}%" data-initial="${initial}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${initial}">
+  return `<div class="compare" style="--pct:${initial}%" data-initial="${initial}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${initial}">
     ${img(src, "")}${img(overlay, "", ' class="reveal"')}
     <i class="split"></i>
     <span class="key left">${left}</span><span class="key right">${right}</span>
@@ -233,31 +210,15 @@ function copying(value, display, label) {
 // The overview (index.html). Its words are in content/overview.js; tour.js wires the product
 // window, the cloud switcher and the file previews, and registers the page.
 
-function preview(p) {
-  const args = CONTENT.overview.opening.previews[p.preview];
-  if (args) return compare(...args);
-  return `<div class="doc-sample">${icon(p.files.length ? "file" : "folder")}<b>${esc(archive().name || p.product)}</b><span>${archive().size}</span></div>`;
-}
 function overview() {
   const p = product,
     T = CONTENT.overview,
-    o = T.opening,
     s = T.storage,
     pp = T.people;
   // A product without readable files shows the example's, and says so.
   const shown = p.files.length ? p : presets[0];
-  // Only the default walkthrough opens with site-wide usage. The picker
-  // keeps the selected product's own preview and publishing example.
-  const opening = p.product === ftw && typeof volumeHero === "function" ? volumeHero(o, T.gain) : `<section class="scene" id="overview">
-    <div class="stage">
-    <div class="heading"><h1>${o.title} <span>${o.titleEnd}</span></h1></div>
-    <div class="opening"><figure class="original">${preview(p)}
-    <figcaption>${esc(o.captions[p.preview] || p.cloud)}</figcaption></figure>
-    ${line(o.wire)}${card()}</div>
-    </div>
-    <a class="advance" href="#gain">${icon("down")} ${T.gain.title}</a>
-    </section>`;
-  return `${opening}
+  // The opening is about all of Source, so it is the same for every product.
+  return `${volumeHero(T.opening, T.gain)}
     ${gainScene(p)}
     <section class="scene" id="storage"><div class="stage">
       <div class="heading"><h2>${s.title}</h2></div>
