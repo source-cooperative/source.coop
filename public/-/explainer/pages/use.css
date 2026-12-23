@@ -530,7 +530,7 @@ body[data-page="use"] .gallery h3 a {
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 3.5svh, 36px);
 }
-.access-example, .access-clouds, .access-clouds button, .access-matrix h3, #ways .tile {
+.access-example, .access-clouds, .access-clouds button, .access-route h3, #ways .tile {
   display: flex;
   align-items: center;
 }
@@ -563,9 +563,11 @@ body[data-page="use"] .gallery h3 a {
   min-width: 0;
 }
 #ways .tile {
+  max-width: 100%;
   gap: 12px;
   padding: 0;
   font-size: var(--ui);
+  text-decoration: none;
 }
 .tile :is(b, small) {
   display: block;
@@ -573,64 +575,58 @@ body[data-page="use"] .gallery h3 a {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tile b { font-weight: 700; }
+.tile b { font-weight: 700; text-decoration: underline; }
 .tile small {
   margin-top: 4px;
   font-size: var(--small);
   color: var(--soft);
 }
 .tile > .icon:first-child { width: 25px; height: 25px; }
-.access-matrix tr {
-  --inset: 18px;
+.access-route {
+  --inset: clamp(14px, 1.5vw, 22px);
   display: grid;
-  grid-template-columns: 21% 13% 14% minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 29% minmax(0, 1fr);
+  gap: 14px 4%;
+  align-items: start;
   border-top: 1px solid var(--line);
+  padding-top: clamp(18px, 3.5svh, 36px);
 }
-.access-matrix tr > * {
-  width: auto;
-  padding: 0;
-  border: 0;
-}
-.access-matrix thead th {
-  padding-block: 12px;
-  font-size: var(--small);
-  color: #485150;
-}
-.access-matrix thead th:last-child { text-align: left; }
-.access-matrix tr > :last-child {
-  min-width: 0;
-  padding-left: var(--inset);
-}
-.access-matrix .access-route { padding-block: clamp(16px, 3.5svh, 36px); }
-.access-matrix .access-route:last-child { padding-bottom: 0; }
-.access-matrix h3 {
-  gap: 10px;
-  font-size: clamp(15px, 1.3vw, 20px);
-}
-.access-matrix h3 :is(img, .icon) {
+.access-route h3 { gap: 10px; }
+.access-route h3 :is(img, .icon) {
+  flex: none;
   width: 1.3em;
   height: 1.3em;
   object-fit: contain;
-  vertical-align: middle;
 }
-.access-matrix td > .icon { width: 23px; height: 23px; }
-.access-matrix .copyline code { text-align: left; }
-.source-tools, .access-route > .copyline {
+.access-route figcaption {
+  position: static;
+  margin-top: 8px;
+  font: 12px/1.45 var(--sans);
+  text-align: left;
+}
+.access-route figcaption a {
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.source-tools {
   background: var(--ink);
   color: var(--bone);
   border-radius: 4px;
 }
+.cloud-address .copyline {
+  background: rgba(18, 26, 27, 0.045);
+  color: var(--ink);
+}
+.cloud-address .copy:hover { background: var(--line); }
 .methods {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 clamp(14px, 1.5vw, 22px);
   padding-inline: var(--inset);
   border-bottom: 1px solid var(--light);
 }
 .methods button {
   color: #b7bfbd;
-  font-size: var(--small);
   line-height: 1.3;
   padding: 11px 0;
   white-space: nowrap;
@@ -642,20 +638,21 @@ body[data-page="use"] .gallery h3 a {
   box-shadow: inset 0 -2px;
 }
 /* Keep the picker still when providers and commands wrap at different lengths. */
-.commands, .commands [data-pane], .access-matrix [data-lane="cloud"] td:last-child {
+.commands, .commands [data-pane], .cloud-address, .cloud-info,
+:is(.commands, .cloud-address) [data-example] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.commands [data-pane], .access-matrix td:last-child [data-example] {
+.commands [data-pane], :is(.commands, .cloud-address, .cloud-info) [data-example] {
   grid-area: 1/1;
 }
-.commands > [hidden], .access-matrix td:last-child [data-example][hidden] {
-  display: grid !important;
+.cloud-info [hidden] {
+  display: block !important;
   visibility: hidden;
 }
-.access-matrix td:last-child [data-example] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+:is(.commands, .cloud-address) [hidden] {
+  display: grid !important;
+  visibility: hidden;
 }
 .access-route .copyline {
   width: 100%;
@@ -663,58 +660,53 @@ body[data-page="use"] .gallery h3 a {
   padding: var(--inset);
   align-items: center;
   gap: 16px;
-  font-size: var(--ui);
 }
 .access-route .copyline code {
   white-space: pre-line;
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
+.access-route code:has(.address-link) { text-wrap: balance; }
 #ways .address-link {
   display: inline;
+  text-decoration: none;
   font-size: inherit;
   padding: 0;
 }
+#ways .address-link:hover { text-decoration: underline; }
 .address-link .icon {
   margin-left: .4em;
   width: 1em;
   height: 1em;
   vertical-align: -.1em;
 }
-.access-matrix :is(.methods button, .copyline) {
-  font-size: clamp(12px, .93vw, 14px);
+.access-route :is(.methods button, .copyline) {
+  font-size: clamp(12px, 1vw, 14px);
 }
-@media (max-width: 1080px) {
-  .access-matrix tr { grid-template-columns: 43% 26% 31%; }
-  .access-matrix thead th:last-child { display: none; }
-  .access-matrix .access-route > td:last-child {
-    grid-column: 1/-1;
-    padding: 14px 0 0;
+@media (max-width: 900px) {
+  .ways { gap: 20px; }
+  .access-route {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 20px;
   }
-  .access-matrix .access-route { padding-block: 20px; }
+  .access-route h3 { gap: 7px; }
+  .access-route .copyline { gap: 8px; }
 }
 @media (max-width: 800px) {
-  .ways { gap: 20px; }
   .access-example {
     flex-direction: column;
     align-items: flex-start;
   }
   .access-file { max-width: 100%; }
   .access-clouds button { padding-block: 10px; }
-  .access-matrix h3 { gap: 7px; }
-  .access-matrix .access-route { --inset: 14px; }
-  .access-route .copyline { gap: 8px; }
 }
 @media (max-width: 500px) {
   .access-clouds { width: 100%; justify-content: space-between; gap: 6px; }
   .access-clouds button { gap: 6px; }
   .access-clouds img { width: 21px; }
-  .access-matrix tr { grid-template-columns: 41% 30% 29%; }
-  .access-matrix h3, .access-matrix td { font-size: 14px; }
-  .access-matrix thead th { font-size: 11px; }
   .methods {
     display: grid;
-    grid-template-columns: repeat(4, auto);
+    grid-template-columns: repeat(3, auto);
     justify-content: space-between;
     gap: 0 6px;
   }

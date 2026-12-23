@@ -73,8 +73,8 @@ function waysScene(W) {
   const methods = W.methods.filter((m) => files[0].saved || m.generic);
   const badge = (f) => (f.logo ? `<img alt="" src="${f.logo}" width="26" height="23">` : icon("storage"));
   // The examples share one set of tool tabs. Keep their copy buttons mounted.
-  const examples = (render, tag = "div") => files.map((f, i) =>
-    `<${tag} data-example="${i}" ${i ? "hidden" : ""}>${render(f)}</${tag}>`).join("");
+  const examples = (render) => files.map((f, i) =>
+    `<div data-example="${i}" ${i ? "hidden" : ""}>${render(f)}</div>`).join("");
   const picker = files.length > 1 ? `<div class="access-clouds" role="group" aria-label="${W.exampleLabel}">
     ${files.map((f,i) => `<button data-cloud="${i}" aria-pressed="${!i}">${badge(f)}${esc(f.cloud)}</button>`).join("")}
   </div>` : "";
@@ -83,33 +83,32 @@ function waysScene(W) {
     const label = m.address || m.name + " " + W.command;
     return `<div data-pane="${i}" ${i ? "hidden" : ""}>${examples((f) => accessLine(m.command(f), label, m.address))}</div>`;
   }).join("");
+  const analytics = `<a href="publish.html#measure">${A.analytics}</a>`;
   const cloud = files[0].cloudUrl ? `
-    <tr class="access-route" data-lane="cloud">
-      <th scope="row"><h3>${examples(badge, "span")}${examples((f) => A.cloud.name(esc(f.cloud)), "span")}</h3></th>
-      <td>${examples((f) => esc(f.cloud))}</td>
-      <td><span aria-hidden="true">—</span><span class="sr">${A.excluded}</span></td>
-      <td>${examples((f) => accessLine(f.cloudUrl, A.cloud.address, true))}</td>
-    </tr>` : "";
+    <div class="access-route" data-lane="cloud">
+      <div class="cloud-info">${examples((f) => `<h3>${badge(f)}${esc(A.cloud.name(f.cloud))}</h3>`)}</div>
+      <figure>
+        <div class="cloud-address">${examples((f) => accessLine(f.cloudUrl, A.cloud.address, true))}</div>
+        <figcaption class="footnote cloud-info">${examples((f) =>
+          `${esc(A.cloud.permissions(f.cloud))} · ${A.cloud.excluded} ${analytics}`)}</figcaption>
+      </figure>
+    </div>` : "";
   return `<section class="scene" id="ways"><div class="stage">
     <div id="direct" class="ways">
       <div class="heading"><h2>${W.title}</h2></div>
       <div class="access-example">${picker}<div class="access-file" aria-live="polite">${examples(tile)}</div></div>
-      <table class="access-matrix" aria-label="${A.label}">
-        <thead><tr>${A.columns.map((name) => `<th scope="col">${name}</th>`).join("")}</tr></thead>
-        <tbody>
-          <tr class="access-route" data-lane="source">
-            <th scope="row"><h3><img src="${logo()}" alt="">${A.viaSource}</h3></th>
-            <td>${A.sourceName}</td>
-            <td>${icon("tick")}<span class="sr">${A.counted}</span></td>
-            <td><div class="source-tools">
-              <div class="methods" role="group" aria-label="${A.viaSource}">${methods.map((m, i) =>
-                `<button data-pick="${i}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("")}</div>
-              <div class="commands" aria-live="polite">${source}</div>
-            </div></td>
-          </tr>
-          ${cloud}
-        </tbody>
-      </table>
+      <div class="access-route" data-lane="source">
+        <h3><img src="${logo()}" alt="" width="24" height="24">${A.viaSource}</h3>
+        <figure>
+          <div class="source-tools">
+            <div class="methods" role="group" aria-label="${A.viaSource}">${methods.map((m, i) =>
+              `<button data-pick="${i}" title="${m.description}" aria-pressed="${!i}">${m.name}</button>`).join("")}</div>
+            <div class="commands" aria-live="polite">${source}</div>
+          </div>
+          <figcaption class="footnote"><a href="accounts.html#roles">${A.permissions}</a> · ${A.counted} ${analytics}</figcaption>
+        </figure>
+      </div>
+      ${cloud}
     </div>
   </div><a class="advance" href="#built">${icon("down")} ${W.next}</a></section>`;
 }

@@ -37,7 +37,7 @@ function Explainer({ page, slides = false, example, section }: {
   page: Page;
   slides?: boolean;
   example?: Example;
-  section?: "roles" | "visibility" | "measure";
+  section?: "roles" | "visibility" | "measure" | "ways";
 }) {
   return (
     <iframe
@@ -75,6 +75,8 @@ export const Upload: Story = { args: { page: "publish", example: "upload" } };
 export const Analytics: Story = { args: { page: "publish", section: "measure" } };
 /** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
+/** Compare access through Source with direct access through the storage provider. */
+export const AccessData: Story = { args: { page: "use", section: "ways" } };
 /** Check account requirements and compare product and organization roles. */
 export const Accounts: Story = { args: { page: "accounts" } };
 /** Compare what each role can do on a product and in an organization. */

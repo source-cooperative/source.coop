@@ -194,26 +194,18 @@ CONTENT.use = {
         command: (f) => "source-coop product view " + f.product + " --json",
         source: ["source-coop-cli:src/main.rs"],
       },
-      {
-        name: "Upload",
-        description: "Sign in, then upload a file",
-        generic: true,
-        // The two sign-in lines are in source-coop-cli's README ("Signing in", "Output formats").
-        command: () =>
-          "source-coop auth login\n" +
-          "eval $(source-coop creds --format env)\n" +
-          "aws s3 cp data.parquet s3://ACCOUNT/PRODUCT/ --endpoint-url https://data.source.coop",
-        source: ["source-coop-cli:README.md"],
-      },
     ],
     addresses: {
-      label: "File access methods",
-      columns: ["Route", "Permissions", "Source analytics", "File access"],
-      sourceName: "Source",
       viaSource: "Via Source",
-      counted: "Counted",
-      excluded: "Not counted",
-      cloud: { name: (provider) => "Direct from " + provider, address: "Cloud address" },
+      permissions: "Source permissions",
+      analytics: "Source Analytics",
+      counted: "Counted in",
+      cloud: {
+        name: (provider) => "Direct from " + provider,
+        permissions: (provider) => provider + " permissions",
+        excluded: "Not counted in",
+        address: "Cloud address",
+      },
       source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
       cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
     },

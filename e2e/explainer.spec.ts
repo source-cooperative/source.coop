@@ -104,14 +104,49 @@ test("a product choice carries across pages and only active memberships apply", 
   await expect(page.locator("#roles th.role-highlight span")).toHaveText("Visitor");
 });
 
-test("hover switches cloud addresses and keyboard focus follows it", async ({ page }) => {
-  await page.goto(base + "/use.html#ways");
-  const buttons = page.locator(".access-clouds button");
-  const address = page.locator("#direct [data-lane=cloud] .copy:visible");
-  await buttons.nth(1).hover();
+test("Access data keeps the selected Source tool when switching cloud providers", async ({ page }) => {
+  await page.goto("/iframe.html?id=marketing-explainer--access-data&viewMode=story");
+  const ways = page.frameLocator('iframe[title="Source Cooperative explained"]').locator("#ways");
+  const tools = ways.getByRole("group", { name: "Via Source" });
+  const address = ways.locator("[data-lane=cloud] .copy:visible");
+  const command = ways.getByRole("button", { name: "Copy curl command" });
+  await expect(tools.getByRole("button", { name: "Upload" })).toHaveCount(0);
+  await tools.getByRole("button", { name: "curl" }).hover();
+  await expect(command).toHaveAttribute("data-copy", /^curl .*data\.source\.coop\//);
+  const initialCommand = await command.getAttribute("data-copy");
+  await ways.getByRole("button", { name: "Google Cloud" }).hover();
+  await expect(ways.getByRole("heading", { name: "Direct from Google Cloud" })).toBeVisible();
   await expect(address).toHaveAttribute("data-copy", /^gs:\/\//);
-  await buttons.nth(2).focus();
+  await ways.getByRole("button", { name: "AWS S3" }).focus();
+  await expect(ways.locator("figcaption [data-example]:visible")).toHaveText("AWS S3 permissions · Not counted in Source Analytics");
   await expect(address).toHaveAttribute("data-copy", /^s3:\/\//);
+  await expect(command).toHaveAttribute("data-copy", /^curl /);
+  expect(await command.getAttribute("data-copy")).not.toBe(initialCommand);
+});
+
+test("access captions link to the permissions and analytics sections", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/use.html#ways");
+  const notes = page.locator("#ways figcaption");
+  await expect(notes.first()).toHaveText("Source permissions · Counted in Source Analytics");
+  await expect(notes.getByRole("link", { name: "Source Analytics" })).toHaveCount(2);
+  await notes.getByRole("link", { name: "Source permissions" }).click();
+  await expect(page.locator("#roles h2")).toBeInViewport();
+  await page.goBack();
+  await notes.last().getByRole("link", { name: "Source Analytics" }).click();
+  await expect(page.locator("#measure h2")).toBeInViewport();
+});
+
+test("the Source logo stays small in split view even without the access styles", async ({ page }) => {
+  await page.goto(base + "/use.html#ways");
+  await page.setViewportSize({ width: 779, height: 900 });
+  const ways = page.locator("#ways");
+  await ways.getByRole("button", { name: "Google Cloud" }).hover();
+  const logo = ways.getByRole("heading", { name: "Via Source" }).locator("img");
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate(img => img.clientWidth)).toBeLessThanOrEqual(32);
+  await page.locator('link[href^="pages/use.css"]').evaluate(el => el.remove());
+  expect(await logo.evaluate(img => img.clientWidth)).toBeLessThanOrEqual(32);
 });
 
 test("Permissions compares roles and leads to the three visibility levels", async ({ page }) => {
