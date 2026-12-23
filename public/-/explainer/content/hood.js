@@ -1,88 +1,42 @@
 // Everything the Under the hood page says. pages/hood.js only draws it.
 // "source": files in Source's code an entry is based on ("repo:path" under github.com/source-cooperative).
-// Commits read: source.coop a96edb2 (8 Dec 2026), data.source.coop efa8915 (2 Dec 2026),
-// source-coop-cli ec9b20f (4 Dec 2026). See README.md, “Data”.
+// See code.repos for the reviewed revisions of the website and proxy.
 window.CONTENT = window.CONTENT || {};
 CONTENT.hood = {
-  rail: {
-    request: "Request",
-    parts: "Architecture",
-    code: "Guides",
-  },
-
-  // GEBCO Compilation Group (2025), GEBCO 2025 Grid. See tools/prepare-gebco.cjs.
-  follow: "ausantarctic/gebco",
-  request: {
-    title: "How Source serves a file",
-    listTitle: "How Source lists files",
-    access: "Checks access",
-    find: "Locates the file",
-    findList: "Locates the folder",
-    cloudRoot: "s3://us-west-2.opendata.source.coop/ausantarctic/gebco/",
-    fikaRoot: "s3://us-west-2.opendata.source.coop/fika/waternet/",
-    path: "GEBCO_2025.tif",
-    image: "media/range/world.webp",
-    size: 3263078317,
-    index: [0, 235282],
-    // Label, overview-4 tile column and row, offset and compressed length.
-    tiles: [
-      ["Europe", 5, 1, 10680081, 311805],
-      ["Japan", 9, 1, 11969630, 362126],
-      ["Andes", 3, 3, 17410776, 329080],
-    ],
-    planet: {
-      product: "planet/rapidai4eo",
-      // The file's own georeference: 43.5° N, 0.1° E.
-      place: "France",
-      cloudRoot: "https://radiantearth.blob.core.windows.net/mlhub/rapidai4eo/",
-      path: "imagery/31N/11E-200N/31N_11E-200N_01_05/PF-SR/2018-07-12.tif",
-      image: "media/planet/2018-07-12.webp",
-      index: [0, 418],
-      tile: [418, 231274],
-    },
-    guide:
-      "Your map uses the GeoTIFF index to request a tile’s byte range. Source streams those bytes from storage.",
-    single:
-      "Your map reads the index and requests the image’s only tile. Source streams those bytes from Azure.",
-    other:
-      "Your tool requests up to 1,024 bytes from the start of the file. Source streams them from storage.",
-    listing: "Source lists up to ten entries in the folder.",
-    source: [
-      "data.source.coop:src/lib.rs",
-      "data.source.coop:src/source_api/registry.rs",
-      "data.source.coop:src/source_api/cache.rs",
-      "data.source.coop:src/backend_auth.rs",
-      "data.source.coop:src/analytics.rs",
-    ],
-    next: "Source architecture",
-  },
-
+  rail: { parts: "Architecture" },
   parts: {
-    title: "Source architecture",
+    title: "How Source works",
     label: "How the website and data proxy connect to storage",
     code: "Code",
-    next: "Source guides",
-    views: ["Overview", "Product page", "File request"],
+    source: [
+      "source.coop:src/app/(app)/[account_id]/[product_id]/(product)/[[...path]]/page.tsx",
+      "source.coop:src/lib/operations/products.ts",
+      "source.coop:src/lib/operations/data-connections.ts",
+      "data.source.coop:src/source_api/cache.rs",
+      "data.source.coop:src/backend_auth.rs",
+    ],
+    // A product page also loads a file list through the proxy. This path isolates the metadata.
+    views: ["Overview", "Product details", "File request"],
     nodes: {
       browser: ["Browser", ""],
       tools: ["Tools", "GDAL, DuckDB"],
-      web: ["source.coop", "Website & metadata API"],
-      proxy: ["data.source.coop", "S3-compatible data proxy"],
+      web: ["source.coop", "Find and manage data products"],
+      proxy: ["data.source.coop", "Checks access and serves files"],
       database: ["DynamoDB", "Product metadata"],
       storage: ["Object storage", ""],
     },
     actions: {
-      web: ["Shows product details", "Looks up the data connection"],
-      proxy: ["", "Streams the file to your tool"],
-      list: "Returns the file list",
+      web: ["Shows the title and description", "Returns connection details"],
+      proxy: ["", "Checks access and streams the file"],
+      list: "Checks access and lists files",
     },
     // The two service calls run in opposite directions. The proxy uses the
     // API's product and connection records to resolve a path, including on reads from tools.
     edges: {
       browse: ["HTTPS", "Browser to website"],
       records: ["", "Website and API to DynamoDB"],
-      preview: ["Preview files", "The website uses the data proxy for file previews"],
-      locate: ["Locate file", "The proxy asks the API where the files are stored"],
+      preview: ["List & preview", "The website uses the data proxy for file listings and previews"],
+      locate: ["Find storage", "The proxy uses product and connection records from the API to find storage"],
       request: ["HTTP / S3", "Tools to data proxy"],
       objects: ["", "Data proxy to object storage"],
     },
@@ -94,15 +48,15 @@ CONTENT.hood = {
       web: [
         ["Next.js", "Website on Vercel", "source.coop", "src/app", "tree"],
         ["API v1", "Metadata API", "source.coop", "src/app/api/v1", "tree"],
-        ["Sign-in", "Ory authentication", "source.coop", "src/lib/api/utils.ts"],
+        ["Sign-in", "Ory authentication", "source.coop", "src/lib/api/utils.ts#L61"],
       ],
       database: [
         ["Records", "DynamoDB product records", "source.coop", "deploy/lib/database-construct.ts#L134"],
       ],
-      preview: [["Preview", "S3 client", "source.coop", "src/lib/clients/storage.ts"]],
+      preview: [["S3 client", "File listings and previews", "source.coop", "src/lib/clients/storage.ts#L17"]],
       proxy: [
-        ["Rust worker", "Data proxy on Cloudflare Workers", "data.source.coop", "src/lib.rs#L416"],
-        ["Analytics", "Cloudflare Analytics Engine", "data.source.coop", "src/analytics.rs"],
+        ["Rust worker", "Data proxy on Cloudflare Workers", "data.source.coop", "src/lib.rs#L162"],
+        ["Analytics", "Cloudflare Analytics Engine", "data.source.coop", "src/analytics.rs#L88"],
       ],
       locate: [
         ["Lookup", "Product and data connection", "data.source.coop", "src/source_api/registry.rs#L174"],
@@ -114,25 +68,15 @@ CONTENT.hood = {
   },
 
   code: {
-    title: "Source guides",
     repos: [
       {
         repo: "source.coop",
-        sha: "a96edb2dd6ff309bcc029d0b22ed5630dbc97051",
+        sha: "e922f61f9d4d838cf0081e59e34b951ed1c4a6fb",
       },
       {
         repo: "data.source.coop",
-        sha: "efa891524a7a7edf40de9c90b2f7d41607eaaf11",
+        sha: "a973e7a31a0a3dad52283d15eab54a39d661dfd5",
       },
-      {
-        repo: "source-coop-cli",
-        sha: "ec9b20f7476e3c74d6f8b35f92d4362d369a99da",
-      },
-    ],
-    links: [
-      ["Get started with Source", "https://docs.source.coop/", "read"],
-      ["Access files from your tools", "https://docs.source.coop/data-proxy", "laptop"],
-      ["Upload files from the command line", "https://docs.source.coop/upload-with-the-cli", "upload"],
     ],
   },
 
@@ -141,6 +85,5 @@ CONTENT.hood = {
     "Static S3 keys and Azure SAS tokens never reach the proxy: are they meant to, or should the form drop them?",
     "Azure and Google Cloud workload identity fail closed in the proxy: is signed (private) Azure or GCS storage planned?",
     "Reads have no rate limit in the code (only /.sts exchanges): is anything enforced at Cloudflare?",
-    "Production proxy answers v2.5.6, the clone read is 2.5.5: is the read path the same?",
   ],
 };

@@ -9,21 +9,18 @@
     <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- The first request's pictures. Their addresses are otherwise only known once the scripts have run. -->
-    <link rel="preload" href="media/range/world.webp" as="image" type="image/webp" />
-    <link rel="preload" href="media/range/europe.webp" as="image" type="image/webp" />
     <!-- No frame is drawn before the header is there, so it does not blink between pages. -->
     <link rel="expect" href="#menu" blocking="render" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="pages/hood.css" />
+    <link rel="stylesheet" href="pages/hood.css?v=architecture-4" />
     <script defer src="cloud.js"></script>
     <script defer src="presets.js"></script>
     <script defer src="snapshot.js"></script>
     <script defer src="context.js"></script>
-    <script defer src="content/hood.js"></script>
+    <script defer src="content/hood.js?v=architecture-4"></script>
     <script defer src="views.js"></script>
     <script defer src="dither.js"></script>
-    <script defer src="pages/hood.js"></script>
+    <script defer src="pages/hood.js?v=architecture-3"></script>
     <script defer src="apply-data.js"></script>
     <script defer src="app.js"></script>
   </head>

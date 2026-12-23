@@ -6,7 +6,7 @@ const stories = [
   ["publish", "where"],
   ["use-data", "viewers"],
   ["accounts", "accounts"],
-  ["under-the-hood", "request"],
+  ["under-the-hood", "parts"],
 ];
 
 for (const [story, scene] of stories) {
@@ -26,6 +26,80 @@ for (const [story, scene] of stories) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Under the hood follows the selected product through one architecture diagram", async ({ page }) => {
+  await page.goto(base + "/hood.html");
+  await expect(page.locator("main .scene")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "How Source works" })).toBeVisible();
+  await expect(page.locator(".rail")).toBeHidden();
+  const graph = page.locator("#architecture");
+  await expect(graph).toHaveAttribute("data-route-view", "0");
+  await expect(graph.locator(".cloud-marks img")).toHaveCount(3);
+  await page.locator("#use").click();
+  await page.getByRole("button", { name: "RapidAI4EO" }).click();
+  await page.getByRole("button", { name: "Product details" }).click();
+  await expect(graph.locator('[data-id="database"] .part-example')).toContainText("planet/rapidai4eo");
+  await page.keyboard.press("ArrowRight");
+  await expect(graph).toHaveAttribute("data-route-view", "2");
+  const object = graph.locator('[data-id="storage"] .part-example');
+  await expect(object).toBeVisible();
+  await expect(object).toContainText("Azure");
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(graph.getByRole("link", { name: /Lookup/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(graph).toHaveAttribute("data-route-view", "2");
+  await page.setViewportSize({ width: 320, height: 640 });
+  const proxy = graph.locator('[data-id="proxy"] b:visible');
+  await expect(proxy).toHaveText("data.source.coop");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await proxy.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("architecture controls stay in the header and keep the diagram still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/hood.html");
+  await page.evaluate(() => document.fonts.ready);
+  const choices = page.getByRole("group", { name: "Trace a path" });
+  const graph = page.locator("#architecture");
+  for (const [width, height] of [[1800, 954], [1440, 900], [773, 480], [390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    const buttons = (await choices.boundingBox())!;
+    const initial = (await graph.boundingBox())!;
+    expect(buttons.y + buttons.height).toBeLessThan(initial.y);
+    if (width === 1800) {
+      const logo = (await page.locator("header .home-link").boundingBox())!;
+      const picker = (await page.locator("header #use").boundingBox())!;
+      expect(initial.x).toBeCloseTo(logo.x, 0);
+      expect(initial.x + initial.width).toBeCloseTo(picker.x + picker.width, 0);
+      expect(initial.y - buttons.y - buttons.height).toBeGreaterThan(48);
+    }
+    const heading = (await page.locator("#parts .heading").boundingBox())!;
+    expect(buttons.x).toBeCloseTo(heading.x, 0);
+    expect(buttons.y + buttons.height).toBeCloseTo(heading.y + heading.height - 1, 0);
+    expect(heading.width).toBeCloseTo(initial.width, 0);
+    for (const i of [1, 2, 0]) {
+      const choice = choices.getByRole("button").nth(i);
+      await choice.hover();
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+      await expect(graph).toHaveAttribute("data-route-view", String(i));
+      expect(await graph.boundingBox()).toEqual(initial);
+    }
+  }
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  await page.keyboard.press("Tab");
+  await expect(graph).toHaveAttribute("data-route-view", "code");
+  await expect(graph.getByRole("link", { name: /Lookup/ })).toBeVisible();
+});
+
+test("architecture slides step through both paths and back", async ({ page }) => {
+  await page.goto(base + "/hood.html?slides");
+  const graph = page.frameLocator('iframe[name="source-stage"]').locator("#architecture");
+  await expect(graph).toHaveAttribute("data-route-view", "0");
+  for (const [key, view] of [["PageDown", "1"], ["PageDown", "2"], ["PageUp", "1"], ["PageUp", "0"]]) {
+    await page.keyboard.press(key);
+    await expect(graph).toHaveAttribute("data-route-view", view);
+  }
+});
 
 test("the publishing guide follows the selected location", async ({ page }) => {
   await page.goto("/iframe.html?id=marketing-explainer--upload&viewMode=story");

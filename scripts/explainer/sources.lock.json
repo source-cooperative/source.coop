@@ -39,13 +39,17 @@
     "sha": "fb47477739",
     "date": "2026-11-10"
   },
-  "data.source.coop:src/lib.rs": {
-    "sha": "13739f7766",
-    "date": "2026-12-14"
+  "source.coop:src/app/(app)/[account_id]/[product_id]/(product)/[[...path]]/page.tsx": {
+    "sha": "90924093e0",
+    "date": "2026-11-17"
   },
-  "data.source.coop:src/source_api/registry.rs": {
-    "sha": "fe2aad2750",
-    "date": "2026-11-16"
+  "source.coop:src/lib/operations/products.ts": {
+    "sha": "834661c7dd",
+    "date": "2026-11-18"
+  },
+  "source.coop:src/lib/operations/data-connections.ts": {
+    "sha": "be41149074",
+    "date": "2026-10-26"
   },
   "data.source.coop:src/source_api/cache.rs": {
     "sha": "a973e7a31a",
@@ -54,10 +58,6 @@
   "data.source.coop:src/backend_auth.rs": {
     "sha": "262a963abc",
     "date": "2026-06-26"
-  },
-  "data.source.coop:src/analytics.rs": {
-    "sha": "fe2aad2750",
-    "date": "2026-11-16"
   },
   "source.coop:src/lib/api/utils.ts": {
     "sha": "f620e6e8ac",
@@ -70,6 +70,18 @@
   "source.coop:src/lib/clients/storage.ts": {
     "sha": "c40ec8976b",
     "date": "2026-06-15"
+  },
+  "data.source.coop:src/lib.rs": {
+    "sha": "13739f7766",
+    "date": "2026-12-14"
+  },
+  "data.source.coop:src/analytics.rs": {
+    "sha": "fe2aad2750",
+    "date": "2026-11-16"
+  },
+  "data.source.coop:src/source_api/registry.rs": {
+    "sha": "fe2aad2750",
+    "date": "2026-11-16"
   },
   "source.coop:src/components/features/products/ProductMetaContent.tsx": {
     "sha": "0388e76899",
@@ -131,6 +143,10 @@
     "sha": "73cc607c71",
     "date": "2026-07-29"
   },
+  "source.coop:src/components/features/analytics/style.ts": {
+    "sha": "ab912bf2c8",
+    "date": "2026-12-07"
+  },
   "source.coop:src/components/features/products/object-browser/storeViewer.ts": {
     "sha": "57c07d00fb",
     "date": "2026-10-27"
@@ -162,13 +178,5 @@
   "data.source.coop:README.md": {
     "sha": "58b6f23495",
     "date": "2026-12-13"
-  },
-  "source-coop-cli:src/main.rs": {
-    "sha": "12a6b166ac",
-    "date": "2026-11-09"
-  },
-  "source-coop-cli:README.md": {
-    "sha": "151f653a86",
-    "date": "2026-12-05"
   }
 }

@@ -217,7 +217,7 @@ CONTENT.overview = {
     copyFile: "file URL",
     copyEndpoint: "data endpoint",
     view: "View on Source",
-    deep: { label: "Follow a file request", href: "hood.html" },
+    deep: { label: "See how Source works", href: "hood.html" },
     // FTW previews. Records from utm14.parquet, row group 253 (see ATTRIBUTION.md). Areas rounded, shapes simplified.
     map: {
       label: "Kansas, USA · 2023",

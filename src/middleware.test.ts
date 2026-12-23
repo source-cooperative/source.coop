@@ -113,7 +113,7 @@ describe("middleware matcher", () => {
     expect(matches("/logo/logolockup-light.svg")).toBe(false);
     expect(matches("/manifest.webmanifest")).toBe(false);
     expect(matches("/-/explainer/index.html")).toBe(false);
-    expect(matches("/-/explainer/media/range/world.webp")).toBe(false);
+    expect(matches("/-/explainer/media/planet/2018-07-12.webp")).toBe(false);
   });
 
   it("still runs for accounts whose id starts with an excluded prefix", () => {

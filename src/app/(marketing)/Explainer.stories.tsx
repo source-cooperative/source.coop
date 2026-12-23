@@ -85,7 +85,7 @@ export const Accounts: Story = { args: { page: "accounts" } };
 export const Permissions: Story = { args: { page: "accounts", section: "roles" } };
 /** See who can find or access public, unlisted and restricted products. */
 export const Visibility: Story = { args: { page: "accounts", section: "visibility" } };
-/** Follow a tile request from a map to storage. */
+/** Trace product metadata and a file request through the website and data proxy. */
 export const UnderTheHood: Story = { args: { page: "hood" } };
 
 /** Browse public products with example memberships. Select an organization to see its saved dataset. */

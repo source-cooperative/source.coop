@@ -6,7 +6,7 @@ const Dither = (() => {
     STAGGER = 40, // ms between panels that arrive together
     LATEST = 120; // ms before the last of them starts, so a section is complete within 0.4 s
   // The panels of each page, by section. Anything with its own build-up (the bucket scene, the
-  // memberships, the connection, the range request) is left out and asks Visits itself.
+  // memberships, the connection) is left out and asks Visits itself.
   const PANELS = {
     index: {
       storage: ".target",

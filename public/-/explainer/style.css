@@ -1381,10 +1381,6 @@ form input {
 .stage {
   min-width: 0;
 }
-#request .heading .out {
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
 @media (min-width: 801px) {
   .scene:is(.compact, #viewers) {
     gap: clamp(16px, 3svh, 32px);
