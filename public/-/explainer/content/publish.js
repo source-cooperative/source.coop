@@ -221,8 +221,17 @@ CONTENT.publish = {
         "source.coop:src/lib/api/authz.ts",
       ],
     },
-    // Only requests through the data proxy are logged.
-    note: "Direct bucket requests aren’t counted.",
-    noteSource: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs"],
+    note: "Source counts successful data requests, excluding direct bucket access.",
+    helpLabel: "How are these stats counted?",
+    help: {
+      anyone: "Requests can cover all or part of an object. Downloads count requests for the whole object.",
+      manager: "Source counts both signed-in and anonymous requests. Several people can share one IP address.",
+    },
+    noteSource: [
+      "data.source.coop:src/lib.rs",
+      "data.source.coop:src/analytics.rs",
+      "source.coop:src/lib/clients/analytics/index.ts",
+      "source.coop:src/components/features/analytics/style.ts",
+    ],
   },
 };

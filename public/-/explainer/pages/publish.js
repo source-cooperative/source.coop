@@ -222,7 +222,7 @@ function measureScene(m) {
   const sample = f.samples[f.chosen];
   return `<section class="scene compact" id="measure"><div class="stage">
     <div class="heading"><h2>${m.title}</h2></div>
-    <div class="publish-layout measure-layout">
+    <div class="measure-layout">
       <div class="path-picker role-picker" role="group" aria-label="${m.switchLabel}">${m.roles
         .map(
           ([id, label], i) =>
@@ -265,7 +265,13 @@ function measureScene(m) {
             </div>
           </div>
         </div>
-        <figcaption class="footnote">${m.note}</figcaption>
+        <figcaption class="footnote">
+          <span class="measure-help">
+            <button type="button" aria-label="${m.helpLabel}" aria-describedby="measure-tip"><span aria-hidden="true">?</span></button>
+            <span id="measure-tip" role="tooltip" hidden>${m.help.anyone}</span>
+          </span>
+          ${m.note}
+        </figcaption>
       </figure>
     </div>
     </div></section>`;
@@ -336,8 +342,36 @@ function initPublish() {
 
   // 3. Who is looking, and the daily bars.
   const M = T.measure;
+  const help = $(".measure-help");
+  const trigger = $("button", help);
+  const tip = $("#measure-tip");
+  const hideTip = () => { tip.hidden = true; };
+  help.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") tip.hidden = false;
+  });
+  help.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse" && !trigger.matches(":focus-visible")) hideTip();
+  });
+  trigger.addEventListener("focus", () => {
+    if (trigger.matches(":focus-visible")) tip.hidden = false;
+  });
+  trigger.addEventListener("blur", hideTip);
+  trigger.addEventListener("click", () => { tip.hidden = !tip.hidden; });
+  function dismissTip(e) {
+    if (tip.hidden) return;
+    if (e.type === "pointerdown" && !help.contains(e.target)) hideTip();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      hideTip();
+    }
+  }
+  document.addEventListener("keydown", dismissTip);
+  document.addEventListener("pointerdown", dismissTip);
   const roles = $$(".role-picker button");
   choose(roles, (b) => {
+    if (b.getAttribute("aria-pressed") === "true") return;
+    hideTip();
+    tip.textContent = M.help[b.dataset.role];
     press(roles, b);
     for (const v of $$("[data-view]")) {
       const off = v.dataset.view !== b.dataset.role;
@@ -408,6 +442,8 @@ function initPublish() {
     (e) => e.pointerType === "mouse" && document.activeElement !== input && day(null),
   );
   return () => {
+    document.removeEventListener("keydown", dismissTip);
+    document.removeEventListener("pointerdown", dismissTip);
     stopRotation();
     connection.destroy();
   };

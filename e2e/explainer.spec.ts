@@ -39,24 +39,67 @@ test("the publishing guide follows the selected location", async ({ page }) => {
   await expect(guide.getByRole("link", { name: "Apply to publish" })).toHaveAttribute("href", /^https:\/\/forms\.gle\//);
 });
 
-test("the analytics note stays below the chart for both audiences", async ({ page }) => {
+test("analytics keeps both roles above the chart and the scope below it", async ({ page }) => {
   await page.goto("/iframe.html?id=marketing-explainer--analytics&viewMode=story");
   const guide = page.frameLocator('iframe[title="Source Cooperative explained"]');
   const chart = guide.locator("#measure figure");
   const note = chart.locator("figcaption");
   await expect(chart).toBeInViewport();
-  await expect(note).toHaveText("Direct bucket requests aren’t counted.");
-  for (const width of [1440, 390]) {
+  for (const width of [820, 779, 1100, 1101, 1440, 390, 375, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    const picker = guide.locator("#measure .role-picker");
+    const start = await picker.evaluate(el => el.getBoundingClientRect().top + scrollY);
     for (const role of ["anyone", "manager"]) {
       await guide.locator(`#measure [data-role="${role}"]`).focus();
       await expect(chart.locator(`[data-view="${role}"]`)).toBeVisible();
-      await expect(note).toBeVisible();
-      expect(await note.evaluate(el =>
-        el.getBoundingClientRect().top >= el.previousElementSibling!.getBoundingClientRect().bottom
+      expect(await chart.evaluate(el =>
+        el.previousElementSibling!.getBoundingClientRect().bottom <= el.getBoundingClientRect().top
       )).toBe(true);
+      expect(await picker.evaluate(el => el.getBoundingClientRect().top + scrollY)).toBeCloseTo(start, 0);
+      expect(await chart.locator(".stat b, .slot, .usage-title").evaluateAll(items =>
+        items.every(el => el.scrollWidth <= el.clientWidth + 1)
+      )).toBe(true);
+      await expect(note).toContainText("direct bucket access");
+      await expect(note).toBeVisible();
+      const gap = await note.evaluate(el =>
+        el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom
+      );
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(20);
     }
   }
+});
+
+test.describe("analytics on touch screens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("tap the question mark for help and tap outside to dismiss", async ({ page }) => {
+    await page.goto(base + "/publish.html#measure");
+    const help = page.getByRole("button", { name: "How are these stats counted?" });
+    const tip = page.locator("#measure [role=tooltip]");
+    await help.tap();
+    await expect(tip).toBeVisible();
+    await page.locator("#measure h2").tap();
+    await expect(tip).toBeHidden();
+  });
+});
+
+test("analytics help explains the current view on hover and keyboard focus", async ({ page }) => {
+  await page.goto(base + "/publish.html#measure");
+  const help = page.getByRole("button", { name: "How are these stats counted?" });
+  const tip = page.locator("#measure [role=tooltip]");
+  await expect(tip).toBeHidden();
+  await help.hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("Downloads");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await page.mouse.move(0, 0);
+  await page.locator("#measure [data-role=manager]").focus();
+  await help.focus();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("IP");
+  await page.keyboard.press("Shift+Tab");
+  await expect(tip).toBeHidden();
 });
 
 test("the active dot follows the section at the viewport midpoint in both directions", async ({ page }) => {

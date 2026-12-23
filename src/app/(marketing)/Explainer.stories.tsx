@@ -71,7 +71,7 @@ export const Slides: Story = { args: { page: "index", slides: true } };
 export const Publish: Story = { args: { page: "publish" } };
 /** See how to upload from your computer through the product page. */
 export const Upload: Story = { args: { page: "publish", example: "upload" } };
-/** Compare public analytics with the details available to maintainers and owners. */
+/** Switch roles above the chart. The question mark explains what counts in each view. */
 export const Analytics: Story = { args: { page: "publish", section: "measure" } };
 /** Preview objects, compare access methods and explore case studies. */
 export const UseData: Story = { args: { page: "use" } };
