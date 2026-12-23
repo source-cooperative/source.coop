@@ -1,7 +1,14 @@
 import nextConfig from "./next.config.js";
 
 const sources = (rules: { source: string }[]) => rules.map((r) => r.source);
-const cacheSources = ["/manifest.webmanifest", "/favicon.ico", "/favicon/:path*"];
+const cacheSources = [
+  "/manifest.webmanifest",
+  "/favicon.ico",
+  "/favicon/:path*",
+  "/-/explainer/:path*",
+  "/-/explainer/assets/:path*",
+  "/-/explainer/media/:path*",
+];
 
 describe("next.config headers()", () => {
   const originalStage = process.env.STAGE;
@@ -31,7 +38,10 @@ describe("next.config headers()", () => {
       expect(rule.headers).toEqual([
         {
           key: "Cache-Control",
-          value: "public, max-age=86400, stale-while-revalidate=604800",
+          value:
+            rule.source === "/-/explainer/:path*"
+              ? "public, max-age=300"
+              : "public, max-age=86400, stale-while-revalidate=604800",
         },
       ]);
     }

@@ -207,8 +207,9 @@ export const config = {
   //
   // `img/` is excluded for the same reason as `favicon/` and `logo/`: public
   // files keep their mixed-case names (`/img/ringsIcon.svg`), and the case
-  // redirect would lowercase them into a 404.
+  // redirect would lowercase them into a 404. `-/explainer/` holds the static
+  // explainer, which needs no session or rewrite either.
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon\\.ico|favicon/|manifest\\.webmanifest|logo/|img/).*)",
+    "/((?!api/|_next/static|_next/image|favicon\\.ico|favicon/|manifest\\.webmanifest|logo/|img/|-/explainer/).*)",
   ],
 };
