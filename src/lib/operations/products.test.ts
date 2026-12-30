@@ -600,6 +600,24 @@ describe("updateProduct", () => {
     ]);
   });
 
+  test("writes only over the row it read, and a lost race is a conflict", async () => {
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(product({ updated_at: "t0" }));
+    (productsTable.update as jest.Mock).mockRejectedValue(
+      Object.assign(new Error("x"), { name: "ConditionalCheckFailedException" })
+    );
+    expect(
+      await updateProduct(SESSION, "alice", "my-product", {
+        title: "New",
+        suggest_tags: ["sea-lion"],
+      })
+    ).toMatchObject({ ok: false, error: "conflict" });
+    expect((productsTable.update as jest.Mock).mock.calls[0][1]).toEqual({
+      expectedUpdatedAt: "t0",
+    });
+    // "Nothing is suggested if the save fails."
+    expect(tagsTable.suggest).not.toHaveBeenCalled();
+  });
+
   test("checks the primary mirror's connection on a product that keys it by another name", async () => {
     (productsTable.fetchById as jest.Mock).mockResolvedValue(
       product({
