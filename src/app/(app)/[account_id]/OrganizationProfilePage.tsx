@@ -3,6 +3,7 @@ import { OrganizationProfile } from "@/components/features/profiles/Organization
 import { PendingInvitationBanner } from "@/components/features/memberships/PendingInvitationBanner";
 import {
   accountsTable,
+  hidePendingTags,
   isIndividualAccount,
   membershipsTable,
   productsTable,
@@ -21,6 +22,7 @@ import {
   isAuthorized,
 } from "@/lib/api/authz";
 import { getPendingInvitation } from "@/lib/actions/memberships";
+import { publicView } from "@/types";
 
 interface OrganizationProfilePageProps {
   account: OrganizationalAccount;
@@ -42,12 +44,25 @@ export async function OrganizationProfilePage({
     // Only consider memberships that are not product-specific
     .filter((membership) => membership.product_id === undefined);
 
-  const relatedUserAccounts = new Map(
-    (
-      await accountsTable.fetchManyByIds(
+  const owner = publicView(account);
+  const [memberAccounts, visibleProducts, pendingInvitation] =
+    await Promise.all([
+      accountsTable.fetchManyByIds(
         memberships.map((membership) => membership.account_id)
-      )
-    ).map((account) => [account.account_id, account])
+      ),
+      // Authorized with the account attached, so a disabled one disables its
+      // products; the listing itself stays without it, as the profile it sits
+      // on already says who provides them.
+      hidePendingTags(
+        products.filter((product) =>
+          canListOnProfile(session, { ...product, account: owner })
+        )
+      ),
+      getPendingInvitation(account.account_id),
+    ]);
+  products = visibleProducts;
+  const relatedUserAccounts = new Map(
+    memberAccounts.map((account) => [account.account_id, account])
   );
 
   const owners = memberships
@@ -74,11 +89,6 @@ export async function OrganizationProfilePage({
         !!account && isIndividualAccount(account)
     );
 
-  products = products.filter((product) => canListOnProfile(session, product));
-
-  // Check for pending invitation
-  const pendingInvitation = await getPendingInvitation(account.account_id);
-
   return (
     <Container size="4">
       {/* Show pending invitation banner if exists */}
@@ -91,11 +101,12 @@ export async function OrganizationProfilePage({
 
       <Box py="6">
         <OrganizationProfile
-          account={account}
+          account={publicView(account)}
+          email={account.emails?.find((e) => e.is_primary)?.address}
           products={products}
-          owners={owners}
-          admins={admins}
-          members={members}
+          owners={owners.map(publicView)}
+          admins={admins.map(publicView)}
+          members={members.map(publicView)}
           canEdit={isAuthorized(session, account, Actions.PutAccountProfile)}
           canCreateProduct={canCreateProductForAccount(session, account)}
         />

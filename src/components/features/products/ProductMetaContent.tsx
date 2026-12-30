@@ -2,6 +2,7 @@ import { DataList, Badge } from "@radix-ui/themes";
 import type { Product } from "@/types";
 import { AvatarLinkCompact } from "@/components/core";
 import { DateText } from "@/components/display";
+import { ProductObjectsUpdated } from "./ProductObjectsUpdated";
 
 interface ProductMetaContentProps {
   product: Product;
@@ -32,7 +33,7 @@ export function ProductMetaContent({ product }: ProductMetaContentProps) {
       </DataList.Item>
 
       <DataList.Item style={{ alignItems: "center" }}>
-        <DataList.Label>Owner</DataList.Label>
+        <DataList.Label>Publisher</DataList.Label>
         <DataList.Value>
           <AvatarLinkCompact account={product.account!} />
         </DataList.Value>
@@ -41,16 +42,21 @@ export function ProductMetaContent({ product }: ProductMetaContentProps) {
       <DataList.Item>
         <DataList.Label>Created</DataList.Label>
         <DataList.Value>
-          <DateText date={product.created_at} />
+          <DateText date={product.created_at} tooltip />
         </DataList.Value>
       </DataList.Item>
 
       <DataList.Item>
-        <DataList.Label>Last Updated</DataList.Label>
+        <DataList.Label>Metadata Updated</DataList.Label>
         <DataList.Value>
-          <DateText date={product.updated_at} />
+          <DateText date={product.updated_at} tooltip />
         </DataList.Value>
       </DataList.Item>
+
+      <ProductObjectsUpdated
+        accountId={product.account_id}
+        productId={product.product_id}
+      />
     </DataList.Root>
   );
 }

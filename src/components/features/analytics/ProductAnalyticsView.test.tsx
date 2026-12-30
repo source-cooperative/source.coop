@@ -44,7 +44,7 @@ it("renders stats, country ranking, and top files", () => {
     </Theme>,
   );
 
-  expect(screen.getByText("12,847")).toBeInTheDocument();
+  expect(screen.getByText("12.8K")).toBeInTheDocument();
   // Daily avg = round(12847 / 30)
   expect(screen.getByText("428")).toBeInTheDocument();
   expect(screen.getByText("By country")).toBeInTheDocument();
@@ -57,7 +57,7 @@ it("renders stats, country ranking, and top files", () => {
     "href",
     "/acct/prod/global-land-cover-2023.tif",
   );
-  expect(screen.getByText("9,214")).toBeInTheDocument();
+  expect(screen.getByText("9.2K")).toBeInTheDocument();
 });
 
 it("renders the Pareto chart on the Users tab", async () => {

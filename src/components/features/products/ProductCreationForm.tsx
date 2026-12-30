@@ -7,6 +7,7 @@ import { Account, DataConnection } from "@/types";
 import { Product, ProductVisibility } from "@/types/product";
 import { useProductIdValidation } from "@/hooks/useIdValidation";
 import { createProduct, updateProduct } from "@/lib/actions/products";
+import type { TagCategory } from "@/lib/tags/categories";
 import { TagPicker } from "./TagPicker";
 
 const VISIBILITY_LABELS: Record<ProductVisibility, string> = {
@@ -80,7 +81,9 @@ interface ProductCreationFormProps {
   product?: Product; // Optional product for edit mode
   mode?: "create" | "edit"; // Mode of operation
   defaultOwnerId?: string; // Preselected owner (e.g. from ?owner=…), create mode
-  tagOptions?: string[]; // The tag corpus a product may draw from
+  tagOptions?: string[]; // The approved tag corpus a product may draw from
+  tagCategories?: Record<string, TagCategory>; // Each approved tag's category
+  pendingTags?: string[]; // Suggested tags awaiting review
 }
 
 export function ProductCreationForm({
@@ -90,6 +93,8 @@ export function ProductCreationForm({
   mode = "create",
   defaultOwnerId,
   tagOptions = [],
+  tagCategories = {},
+  pendingTags = [],
 }: ProductCreationFormProps) {
   const isEditMode = mode === "edit" && product;
 
@@ -102,7 +107,12 @@ export function ProductCreationForm({
   const [productId, setProductId] = useState(
     isEditMode ? product.product_id : ""
   );
-  const validationState = useProductIdValidation(productId, accountId);
+  // The ID can't change once the product exists and its field is create-only,
+  // so edit mode checks nothing: an empty ID is the hook's "don't look".
+  const validationState = useProductIdValidation(
+    isEditMode ? "" : productId,
+    accountId,
+  );
 
   // Connections available to the currently selected owner account: either
   // unowned (Source-Coop-managed) or explicitly owned by that account. A
@@ -201,12 +211,12 @@ export function ProductCreationForm({
       ? []
       : ([
           {
-            label: "Owner Account",
+            label: "Publisher Account",
             name: "account_id",
             type: "select",
             required: true,
             section: "Description",
-            description: "The account that owns the product",
+            description: "The account that publishes the product",
             options: potentialOwnerAccounts.map((account) => ({
               value: account.account_id,
               label: account.name,
@@ -267,6 +277,9 @@ export function ProductCreationForm({
           {...controlProps}
           name="tags"
           options={tagOptions}
+          categories={tagCategories}
+          pending={pendingTags}
+          suggestName="suggest_tags"
           defaultValue={isEditMode ? product.metadata.tags : []}
         />
       ),

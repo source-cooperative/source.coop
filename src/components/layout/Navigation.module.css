@@ -60,8 +60,13 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  /* Radix only sets border-box on its own components, so without this the
+     padding adds to the 100% and pushes the row past the edge of the sheet. */
+  box-sizing: border-box;
   min-height: 48px;
-  padding: 0 var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  /* A long name wraps rather than widening the sheet. */
+  overflow-wrap: anywhere;
   font-size: var(--font-size-3);
   color: var(--gray-12);
   text-align: left;
@@ -79,6 +84,12 @@
   padding-left: var(--space-7);
 }
 
+/* Flex children default to min-width:auto, which keeps a long label from
+   shrinking and pushes the chevron out of the sheet. */
+.mobileRow > * {
+  min-width: 0;
+}
+
 .mobileRowMuted {
   color: var(--gray-a11);
   cursor: default;
@@ -89,6 +100,7 @@
 }
 
 .mobileRowChevron {
+  flex-shrink: 0;
   margin-left: auto;
   color: var(--gray-a11);
   transition: transform 0.15s ease;

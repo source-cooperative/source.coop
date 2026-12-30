@@ -4,6 +4,8 @@
  * Shared client-side pieces for the analytics card (UsagePanel) and the
  * product analytics page (ProductAnalyticsView).
  */
+import type { ReactNode } from "react";
+import { Count, Hint } from "@/components/core/Hint";
 import { Box, Flex, Text, Tooltip } from "@radix-ui/themes";
 import {
   BarChart,
@@ -19,7 +21,7 @@ import {
 // Types only — a value import would drag the server data layer (CONFIG,
 // LOGGER) into the client bundle.
 import type { UsagePoint, UsageUsers } from "@/lib/clients/analytics";
-import { formatDateSSR } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { HELP, mono } from "./style";
 
 export { HELP, mono };
@@ -27,9 +29,6 @@ export { HELP, mono };
 // Deterministic across server and client — no-arg toLocaleString() follows
 // the runtime locale and causes hydration mismatches.
 export const numberFormat = new Intl.NumberFormat("en-US");
-export const compactFormat = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-});
 
 /**
  * recharts 3 delivers activeTooltipIndex as a numeric string (or null);
@@ -106,10 +105,13 @@ export function Stat({
   label,
   help,
   value,
+  tip,
 }: {
   label: string;
   help: string;
-  value: string;
+  value: ReactNode;
+  /** The raw value, shown in a tooltip on hover or focus; omit when `value` is already exact. */
+  tip?: string;
 }) {
   return (
     <Box pl="3" style={{ borderLeft: "1px solid var(--gray-4)" }}>
@@ -121,7 +123,7 @@ export function Stat({
         mt="1"
         style={mono({ whiteSpace: "nowrap" })}
       >
-        {value}
+        <Hint tip={tip}>{value}</Hint>
       </Text>
     </Box>
   );
@@ -147,7 +149,7 @@ export function HoverCaption({
       <MonoLabel help={HELP.window}>
         {hovered === null
           ? `${days.length}-day requests`
-          : formatDateSSR(days[hovered].date)}
+          : formatDate(days[hovered].date)}
       </MonoLabel>
     </Flex>
   );
@@ -204,8 +206,8 @@ export function RequestsChart({
         </BarChart>
       </ResponsiveContainer>
       <Flex justify="between" mt="1">
-        <MonoLabel>{formatDateSSR(days[0].date)}</MonoLabel>
-        <MonoLabel>{formatDateSSR(days[days.length - 1].date)}</MonoLabel>
+        <MonoLabel>{formatDate(days[0].date)}</MonoLabel>
+        <MonoLabel>{formatDate(days[days.length - 1].date)}</MonoLabel>
       </Flex>
     </Box>
   );
@@ -219,17 +221,17 @@ export function UsersContent({ users }: { users: UsageUsers }) {
         <Stat
           label="Unique IPs"
           help={HELP.uniqueIps}
-          value={numberFormat.format(users.uniqueIps)}
+          value={<Count n={users.uniqueIps} />}
         />
         <Stat
           label="Registered"
           help={HELP.registered}
-          value={compactFormat.format(Math.round(users.registered)).toLowerCase()}
+          value={<Count n={users.registered} />}
         />
         <Stat
           label="Anon requests"
           help={HELP.anon}
-          value={compactFormat.format(Math.round(users.anonRequests)).toLowerCase()}
+          value={<Count n={users.anonRequests} />}
         />
       </StatRow>
 

@@ -20,6 +20,8 @@ export function Skeleton({
       style={{
         height: typeof height === "number" ? `${height}px` : height,
         width: typeof width === "number" ? `${width}px` : width,
+        // A fixed width wider than a phone screen would overflow the page.
+        maxWidth: "100%",
         backgroundColor: "var(--gray-4)",
         borderRadius,
         animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",

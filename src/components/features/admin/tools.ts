@@ -3,12 +3,14 @@ import {
   MagnifyingGlassIcon,
   Link1Icon,
   BarChartIcon,
+  BookmarkIcon,
 } from "@radix-ui/react-icons";
 import {
   adminAnalyticsUrl,
+  adminTagsUrl,
   adminUserLookupUrl,
   adminDataConnectionsUrl,
-} from "@/lib";
+} from "@/lib/urls";
 
 type IconProps = ComponentProps<typeof MagnifyingGlassIcon>;
 
@@ -36,6 +38,12 @@ export const ADMIN_TOOLS: AdminTool[] = [
     description: "Find a user by username, name, or email and open their profile.",
     href: adminUserLookupUrl(),
     Icon: MagnifyingGlassIcon,
+  },
+  {
+    name: "Tags",
+    description: "Review suggested tags, and see every tag and where it came from.",
+    href: adminTagsUrl(),
+    Icon: BookmarkIcon,
   },
   {
     name: "Data Connections",

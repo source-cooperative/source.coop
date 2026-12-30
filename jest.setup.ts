@@ -58,3 +58,10 @@ jest.mock("@/lib/config", () => ({
     analytics: { accountId: "", apiToken: "", dataset: "" },
   },
 }));
+
+// jsdom has no ResizeObserver, which an open Radix tooltip measures with.
+global.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

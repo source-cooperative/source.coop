@@ -48,6 +48,8 @@ function makeDays(
     return {
       date: new Date(TODAY - (length - 1 - i) * DAY_MS).toISOString(),
       requests,
+      // Most requests are ranged reads; roughly one in six fetches a whole object.
+      fullDownloads: Math.round(requests / 6),
       bytes: requests * 41_000_000,
       countries:
         requests === 0 ? 0 : Math.min(48, 3 + Math.round(requests / 90)),
@@ -58,6 +60,7 @@ function makeDays(
 const totalsOf = (days: UsagePoint[], countries: number): UsageTotals => ({
   requests: days.reduce((sum, d) => sum + d.requests, 0),
   bytes: days.reduce((sum, d) => sum + d.bytes, 0),
+  fullDownloads: days.reduce((sum, d) => sum + d.fullDownloads, 0),
   countries,
 });
 

@@ -31,11 +31,18 @@ jest.mock("@/lib/clients/database", () => ({
     listByUser: jest.fn(),
   },
   isIndividualAccount: jest.fn(),
+  // No product here has tags awaiting review.
+  hidePendingTags: async (products: unknown[]) => products,
 }));
 
 // Mock Ory dependencies to prevent Next.js context errors
 jest.mock("@ory/nextjs/app", () => ({
   getServerSession: jest.fn(),
+}));
+
+// A request carrying an Ory session cookie, so getOrySession reaches the mocked whoami.
+jest.mock("next/headers", () => ({
+  headers: async () => new Headers({ cookie: "ory_session_test=abc" }),
 }));
 
 jest.mock("@/lib/ory", () => ({
@@ -57,6 +64,7 @@ describe("/api/v1/products/[account_id]/[product_id]", () => {
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
     disabled: false,
+    account: { account_id: "test-account", disabled: false },
     visibility: "restricted", // Set to restricted to test authorization
   };
 

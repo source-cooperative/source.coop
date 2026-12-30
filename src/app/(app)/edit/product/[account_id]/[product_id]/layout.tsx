@@ -1,18 +1,15 @@
+import { publicView } from "@/types";
 import { ReactNode } from "react";
 import { Pencil1Icon, PersonIcon, Link1Icon } from "@radix-ui/react-icons";
-import { Flex } from "@radix-ui/themes";
 import {
   SettingsLayout,
-  ProductSelector,
-  SettingsHeader,
-  AccountSelector,
+  ProductSettingsHeader,
 } from "@/components/features/settings";
 import { getPageSession } from "@/lib/api/utils";
-import { isAuthorized, isAdmin } from "@/lib/api/authz";
+import { isAuthorized, isAdmin, isProductDisabled } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { productsTable } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
-import { LinkAway } from "@/components/core/LinkAway";
 import { LoginRequired } from "@/components/core";
 import {
   productUrl,
@@ -33,31 +30,45 @@ export default async function ProductLayout({
 }: ProductLayoutProps) {
   const { account_id, product_id } = await params;
 
-  const session = await getPageSession();
+  // The reads below don't depend on each other, so they start together; the
+  // manageable-accounts lookup only waits for the session. Nothing they return
+  // is used until the login and authorization checks have passed.
+  const sessionPromise = getPageSession();
+  const manageableAccountsPromise = sessionPromise.then((s) =>
+    s?.account ? getManageableAccounts(s.account) : []
+  );
+  const [session, product, { products: listedProducts }, manageableAccounts] =
+    await Promise.all([
+      sessionPromise,
+      productsTable.fetchById(account_id, product_id),
+      productsTable.listByAccount(account_id),
+      manageableAccountsPromise,
+    ]);
 
   if (!session?.account) {
     return <LoginRequired />;
   }
 
-  const product = await productsTable.fetchById(account_id, product_id);
   if (!product) {
     notFound();
   }
 
-  // Check if user is authorized for the required permission
-  if (!isAuthorized(session, product, Actions.PutRepository)) {
+  // Whoever may delete a product reaches its settings, even where they may
+  // no longer edit it, as under a disabled account.
+  if (
+    !isAuthorized(session, product, Actions.PutRepository) &&
+    !isAuthorized(session, product, Actions.DeleteRepository)
+  ) {
     notFound();
   }
 
-  const manageableAccounts = await getManageableAccounts(session.account);
-
-  // Get manageable products for the dropdown
-  // Fetch all products for this account that the user can manage
-  let { products: manageableProducts } = await productsTable.listByAccount(
-    account_id
-  );
-  manageableProducts = manageableProducts.filter(
-    (p) => !p.disabled && isAuthorized(session, p, Actions.PutRepository)
+  // Products of this account that the user can manage, for the dropdown.
+  const manageableProducts = listedProducts.filter(
+    (p) => {
+      // Listed without its account; every product here has this one.
+      const held = { ...p, account: product.account };
+      return !isProductDisabled(held) && isAuthorized(session, held, Actions.PutRepository);
+    }
   );
 
   const canEditProduct = isAuthorized(session, product, Actions.PutRepository);
@@ -73,7 +84,9 @@ export default async function ProductLayout({
       label: "Details",
       href: editProductDetailsUrl(account_id, product_id),
       icon: <Pencil1Icon width="16" height="16" />,
-      condition: canEditProduct,
+      condition:
+        canEditProduct ||
+        isAuthorized(session, product, Actions.DeleteRepository),
     },
     {
       id: "memberships",
@@ -93,22 +106,12 @@ export default async function ProductLayout({
 
   return (
     <>
-      <SettingsHeader>
-        <Flex align="center" gap="4">
-          <AccountSelector
-            currentAccount={product.account!}
-            manageableAccounts={manageableAccounts}
-          />
-          <ProductSelector
-            currentProduct={product}
-            manageableProducts={manageableProducts}
-          />
-        </Flex>
-
-        <LinkAway href={productUrl(product.account_id, product.product_id)}>
-          View Product
-        </LinkAway>
-      </SettingsHeader>
+      <ProductSettingsHeader
+        currentProduct={product}
+        manageableAccounts={manageableAccounts.map(publicView)}
+        manageableProducts={manageableProducts}
+        productHref={productUrl(product.account_id, product.product_id)}
+      />
       <SettingsLayout menuItems={menuItems}>{children}</SettingsLayout>
     </>
   );

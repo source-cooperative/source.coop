@@ -64,6 +64,8 @@ Environment variables should only be accessed directly in `src/lib/config.ts`. E
 
 Use `LOGGER` from `src/lib/logging.ts` — not `console.log`. Debug logs are suppressed in production.
 
+A call to DynamoDB or Ory that takes 250ms or more logs a `WARN slow_call` line with a `label` (`ddb` or `ory`), `ms`, and for `ddb` the `command` and whether the read was a cache `hit` (a slow hit waited on another caller's query) or `miss`. To find out why a request was slow, search the host's logs for `slow_call` around its timestamp; several slow requests with the same label point at a shared dependency.
+
 ### Types
 
 All data types are defined in `src/types/` using [Zod](https://zod.dev/) schemas, with TypeScript types inferred via `z.infer`. Zod is also used for server action input validation.

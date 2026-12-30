@@ -1,4 +1,4 @@
-import type { Product, ProductMirror } from "@/types";
+import type { Product, ProductMirror, ProductWithAccount } from "@/types";
 import { isConditionalCheckFailed } from "./errors";
 import {
   PutItemCommand,
@@ -14,7 +14,8 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { accountsTable } from "./accounts";
-import { BaseTable } from "./base";
+import { publicView } from "@/types";
+import { BaseTable, type TransactItem } from "./base";
 import { marshall } from "@aws-sdk/util-dynamodb";
 
 export class ProductsTable extends BaseTable {
@@ -199,7 +200,7 @@ export class ProductsTable extends BaseTable {
   async fetchById(
     account_id: string,
     product_id: string
-  ): Promise<Product | null> {
+  ): Promise<ProductWithAccount | null> {
     try {
       const [result, account] = await Promise.all([
         this.cachedSend(
@@ -214,12 +215,10 @@ export class ProductsTable extends BaseTable {
         accountsTable.fetchById(account_id),
       ]);
 
-      if (!result.Item) return null;
+      // No account means we can't tell whether it is disabled: fail closed.
+      if (!result.Item || !account) return null;
 
-      return {
-        ...(result.Item as Product),
-        account: account || undefined,
-      };
+      return { ...(result.Item as Product), account: publicView(account) };
     } catch (error) {
       if (error instanceof ResourceNotFoundException) return null;
 
@@ -352,18 +351,68 @@ export class ProductsTable extends BaseTable {
    * @param products - Products to attach accounts to
    * @returns Products with accounts attached
    */
-  async attachAccounts(products: Product[]): Promise<Product[]> {
-    if (!products.length) return products;
+  async attachAccounts(products: Product[]): Promise<ProductWithAccount[]> {
+    if (!products.length) return [];
 
     const accounts = await accountsTable.fetchManyByIds(
       products.map((p) => p.account_id).filter((id) => id)
     );
-    const accountMap = new Map(accounts.map((acc) => [acc.account_id, acc]));
+    const accountMap = new Map(accounts.map((acc) => [acc.account_id, publicView(acc)]));
 
-    return products.map((item) => ({
-      ...item,
-      account: accountMap.get(item.account_id) || undefined,
-    }));
+    // A product whose account can't be found is dropped: without it we can't
+    // tell whether the account is disabled, so it fails closed.
+    return products.flatMap((item) => {
+      const account = accountMap.get(item.account_id);
+      return account ? [{ ...item, account }] : [];
+    });
+  }
+
+  /**
+   * Every product that carries any tag, public or not. Scans the whole table
+   * like listProductsByConnectionId; meant for admin review of suggested tags.
+   */
+  async listTagged(): Promise<Product[]> {
+    const matches: Product[] = [];
+    let lastEvaluatedKey: any = undefined;
+    do {
+      const result = await this.list(1000, lastEvaluatedKey);
+      matches.push(...result.products.filter((p) => p.metadata?.tags?.length));
+      lastEvaluatedKey = result.lastEvaluatedKey;
+    } while (lastEvaluatedKey);
+    return matches;
+  }
+
+  /** Every product carrying the tag, public or not. */
+  async listByTag(tag: string): Promise<Product[]> {
+    return (await this.listTagged()).filter((p) =>
+      p.metadata.tags!.includes(tag)
+    );
+  }
+
+  /**
+   * A transaction write replacing a product's tags, and nothing else about
+   * it, that applies only while they are still `from`: a save in the meantime
+   * cancels the transaction rather than being overwritten. A product saved
+   * with no tags may have no `tags` attribute at all, which `from` of `[]`
+   * also matches.
+   */
+  setTagsItem(
+    account_id: string,
+    product_id: string,
+    from: string[],
+    to: string[]
+  ): TransactItem {
+    return {
+      Update: {
+        TableName: this.table,
+        Key: { account_id, product_id },
+        UpdateExpression: "SET metadata.tags = :to",
+        ConditionExpression: from.length
+          ? "metadata.tags = :from"
+          : "attribute_not_exists(metadata.tags) OR metadata.tags = :from",
+        ExpressionAttributeValues: { ":from": from, ":to": to },
+      },
+    };
   }
 
   async delete(account_id: string, product_id: string): Promise<void> {

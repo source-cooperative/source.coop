@@ -17,6 +17,24 @@ down are not the state someone may be in the middle of debugging. When a local
 lookup comes back empty, the cause is in the code far more often than in the
 data.
 
+## Performance
+
+Anything awaited before a response is latency on every request, and
+`getPageSession` alone has dozens of callers. Before adding awaited work (Ory,
+DynamoDB, data-proxy calls) to middleware, `getPageSession` or a heavily
+visited layout, check the request needs it. Defer bookkeeping with `after()`
+([#631](https://github.com/source-cooperative/source.coop/pull/631) is the
+model): keep a `.catch` inside it, and mock `after` in Jest. Reading
+`cookies()` or `headers()` makes a route dynamic.
+
+* Page data comes from one `fetchManyByIds`, not a lookup per row, and reads
+  already go through `cachedSend`, so don't memoize at the call site. No
+  DynamoDB `Scan` on a request path without a bound.
+* A route segment that awaits data gets a `loading.tsx` beside its `page.tsx`,
+  so the layout stays mounted and only the content pane shows the fallback.
+  Reuse `FormSkeleton`. A slow slice of a page can sit in its own Suspense
+  boundary or parallel-route slot.
+
 ## Glossary
 
 When communicating about the system, use these terms:
@@ -59,6 +77,43 @@ the real layout has, so it invents overflow the page doesn't have.
 The JSDoc above `meta`, and above each story export, is published prose on
 ui.source.coop — not a code comment. Write it for a reader.
 
+## End-to-end tests
+
+`npm run test:e2e` runs Playwright against a Storybook build. It exists for what
+script-dispatched events can't show: jsdom, `fireEvent`, Testing Library's
+`userEvent` and a story's `play` function all dispatch from script, so none of
+them sees anything that depends on the browser's own event order (a microtask
+checkpoint between two listeners, say). What a unit test can show stays in Jest.
+
+Every story gets one check for free: `e2e/typing.spec.ts` types into its first
+text field and expects the text to stay. A form needs a story for that to cover
+it.
+
+Behaviour that only a real browser can show, or a bug that was only visible by
+typing or clicking in one, gets its own spec in `e2e/`. Reproduce the bug first
+and confirm the spec fails without the fix.
+
+## Byte sizes, counts and dates
+
+Show these human-readable (`formatBytes`, `formatCount`, `formatDate`), and put
+the raw value in a tooltip on the value itself: `exactBytes`, `exactCount` or
+`exactDate` from `src/lib/format.ts`, shown through `Hint`. Every count goes
+through `formatCount` (no other `Intl.NumberFormat` for compact numbers), and
+`Count` renders one with its exact figure. A date's tooltip is
+the UTC time and how long ago, not the local time. `Stat` takes a `tip` for
+this, and `DateText` takes `tooltip`. Help text defines a label and never
+carries a value, so "Exactly 28,986" doesn't belong in it. Use `Hint` rather
+than a `title` attribute, which keyboard users can't reach, and rather than a
+Popover, which needs a click and a tab stop it doesn't earn for read-only text.
+
+## Account names
+
+Wherever the UI names an account, show it with its card on hover:
+`DisplayNameLink` or `AvatarLinkCompact`, or `AccountInfoHoverCard` around
+anything else. A tooltip can't hold the card, so keep names out of tooltips.
+Look up every account a page names in one `fetchManyByIds` call, pass the
+browser its `publicView`, and show an id that doesn't resolve as plain text.
+
 ## Docs and ADRs
 
 Two repositories outside this one hold prose that a change here can quietly
@@ -71,12 +126,13 @@ account or a product, uploading data, bringing your own bucket — dates the pag
 in `docs/using-source/` that describes it, and a change to how the platform is
 put together dates `docs/about-source/`.
 
-[data.source.coop](https://github.com/source-cooperative/data.source.coop) is the
-data proxy, and its `adrs/` directory records the decisions this app shares with
-it: authorization, STS credentials, API keys, outbound federation. An ADR records
-a decision, not the code that implements it, so a change that merely implements
-one leaves it alone. A change that moves the decision needs a new ADR, or an
-amendment to the one it supersedes, in that repository.
+[architecture](https://github.com/source-cooperative/architecture) holds the
+Architecture Decision Records for every service. Its `adrs/` directory records
+the decisions this app shares with the data proxy: authorization, STS
+credentials, API keys, outbound federation. An ADR records a decision, not the
+code that implements it, so a change that merely implements one leaves it alone.
+A change that moves the decision needs a new ADR, or an amendment to the one it
+supersedes, in that repository.
 
 [`public/llms.txt`](public/llms.txt) is the same documentation written for AI
 agents, and it lives in this repository, so it ships in the same PR as the
@@ -87,7 +143,7 @@ fixed. Every URL in the file should resolve in production without auth.
 
 The PR description says which way it went: name the doc, ADR or `llms.txt`
 line the change affects and link the PR carrying that update, or name the ones
-you checked and say why they still hold. "Checked the data-proxy ADRs; 005 still
+you checked and say why they still hold. "Checked the ADRs; 005 still
 describes the model" is worth writing, because silence reads the same whether
 the docs were checked or forgotten.
 

@@ -15,13 +15,30 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
+jest.mock("@/lib/actions/memberships", () => ({
+  getPendingInvitation: jest.fn(),
+}));
+
+import { getPendingInvitation } from "@/lib/actions/memberships";
 import { getAuthorizedProduct } from "./data";
 import { getPageSession, productsTable } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { Actions } from "@/types/shared";
 
 describe("getAuthorizedProduct", () => {
+  beforeEach(() => (getPendingInvitation as jest.Mock).mockResolvedValue(null));
   afterEach(() => jest.clearAllMocks());
+
+  it("returns a restricted product to a viewer with a pending invitation", async () => {
+    const product = { product_id: "p", account_id: "a", visibility: "restricted" };
+    (productsTable.fetchById as jest.Mock).mockResolvedValue(product);
+    (getPageSession as jest.Mock).mockResolvedValue({ identity_id: "u" });
+    (isAuthorized as jest.Mock).mockReturnValue(false);
+    (getPendingInvitation as jest.Mock).mockResolvedValue({ membership_id: "m" });
+
+    await expect(getAuthorizedProduct("a", "p")).resolves.toBe(product);
+    expect(getPendingInvitation).toHaveBeenCalledWith("a", "p");
+  });
 
   it("returns the product when the viewer is authorized", async () => {
     const product = { product_id: "p", account_id: "a", visibility: "restricted" };

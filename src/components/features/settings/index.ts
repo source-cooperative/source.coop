@@ -4,3 +4,4 @@ export { AccountSelector } from "./AccountSelector";
 export { ProductSelector } from "./ProductSelector";
 export { MembershipsTable } from "./MembershipsTable";
 export { MembershipFieldSelector } from "./InlineMembershipSelector";
+export { ProductSettingsHeader } from "./ProductSettingsHeader";

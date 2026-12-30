@@ -27,14 +27,19 @@ export default async function ServiceAccountsPage({ params }: PageProps) {
   if (!listed.ok) notFound();
 
   const summaries: ServiceAccountSummary[] = await Promise.all(
-    listed.value.items.map(async (account) => ({
-      account,
-      trusts: await accountTrustsTable.listByAccount(account.account_id),
-      grants: (await membershipsTable.listByUser(account.account_id)).filter(
-        (m) => m.state === MembershipState.Member
-      ),
-      keys: (await serviceAccountKeysTable.listByAccount(account.account_id)).map(publicKey),
-    }))
+    listed.value.items.map(async (account) => {
+      const [trusts, memberships, keys] = await Promise.all([
+        accountTrustsTable.listByAccount(account.account_id),
+        membershipsTable.listByUser(account.account_id),
+        serviceAccountKeysTable.listByAccount(account.account_id),
+      ]);
+      return {
+        account,
+        trusts,
+        grants: memberships.filter((m) => m.state === MembershipState.Member),
+        keys: keys.map(publicKey),
+      };
+    })
   );
 
   return (

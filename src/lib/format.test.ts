@@ -1,4 +1,14 @@
-import { formatUrl } from "./format";
+import { exactBytes, exactCount, exactDate, formatCount, formatDate, formatRelative, formatRelativeTime, formatUrl } from "./format";
+
+describe("formatRelative", () => {
+  const now = Date.parse("2026-10-21T12:00:00Z");
+  it("reads days, then months, then years", () => {
+    expect(formatRelative("2026-10-18T12:00:00Z", now)).toMatch(/3 days ago/);
+    expect(formatRelative("2026-10-20T12:00:00Z", now)).toMatch(/yesterday/);
+    expect(formatRelative("2026-05-21T12:00:00Z", now)).toMatch(/5 months ago/);
+    expect(formatRelative("2024-10-21T12:00:00Z", now)).toMatch(/2 years ago/);
+  });
+});
 
 describe("formatUrl", () => {
   it("drops the scheme, a leading www, and a trailing slash", () => {
@@ -61,5 +71,60 @@ describe("formatUrl", () => {
         expect(formatUrl(url, max).length).toBeLessThanOrEqual(max);
       }
     }
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const now = new Date("2024-06-15T12:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+
+  it.each([
+    [ago(30_000), "30 seconds ago"],
+    [ago(5 * 60_000), "5 minutes ago"],
+    [ago(3 * 3600_000), "3 hours ago"],
+    [ago(2 * 24 * 3600_000), "2 days ago"],
+    [ago(21 * 24 * 3600_000), "3 weeks ago"],
+    [ago(400 * 24 * 3600_000), "last year"],
+  ])("%s -> %s", (date, expected) => {
+    expect(formatRelativeTime(date, now)).toBe(expected);
+  });
+
+  it("returns empty string for an unparseable date", () => {
+    expect(formatRelativeTime("not a date", now)).toBe("");
+  });
+});
+
+describe("formatDate", () => {
+  it("renders the medium date style, in UTC unless asked for local", () => {
+    expect(formatDate("2026-03-11T23:30:00Z")).toBe("Mar 11, 2026");
+    expect(formatDate("2026-03-11")).toBe("Mar 11, 2026");
+    expect(formatDate("2026-03-11T12:00:00Z", true)).toBe(
+      new Date("2026-03-11T12:00:00Z").toLocaleDateString(undefined, { dateStyle: "medium" })
+    );
+  });
+});
+
+describe("exact values", () => {
+  it("spells out the raw value", () => {
+    expect(exactBytes(2_410_123_456)).toBe("2,410,123,456 bytes");
+    expect(exactCount(28_986)).toBe("28,986");
+    expect(exactDate("2026-12-04T21:08:24.123Z")).toBe("2026-12-04 21:08:24 UTC");
+  });
+
+  it("gives an unparseable date no tip instead of throwing", () => {
+    expect(exactDate("not a date")).toBe("");
+  });
+});
+
+describe("formatCount", () => {
+  it("keeps three digits and at most one decimal", () => {
+    expect(formatCount(8)).toBe("8");
+    expect(formatCount(12_847)).toBe("12.8K");
+    expect(formatCount(346_000)).toBe("346K");
+    expect(formatCount(1_234_567)).toBe("1.2M");
+  });
+
+  it("leaves a fraction alone, for a chart axis", () => {
+    expect(formatCount(0.5)).toBe("0.5");
   });
 });

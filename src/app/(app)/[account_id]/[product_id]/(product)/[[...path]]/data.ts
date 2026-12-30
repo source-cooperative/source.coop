@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getPageSession, productsTable } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
+import { getPendingInvitation } from "@/lib/actions/memberships";
 import { Actions } from "@/types/shared";
 
 /**
@@ -28,7 +29,13 @@ export async function getAuthorizedProduct(
   if (!product) {
     notFound();
   }
-  if (!isAuthorized(session, product, Actions.GetRepository)) {
+  // An invitee isn't a member until they accept, so a restricted product would
+  // 404 on the page that holds the Accept button. A pending invitation to this
+  // product is enough to view it.
+  if (
+    !isAuthorized(session, product, Actions.GetRepository) &&
+    !(await getPendingInvitation(account_id, product_id))
+  ) {
     notFound();
   }
   return product;

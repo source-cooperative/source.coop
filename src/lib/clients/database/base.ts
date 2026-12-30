@@ -1,13 +1,19 @@
 import { CONFIG } from "@/lib/config";
 import { LOGGER } from "@/lib/logging";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import {
+  DynamoDBDocumentClient,
+  TransactWriteCommand,
+  type TransactWriteCommandInput,
+} from "@aws-sdk/lib-dynamodb";
+import { isTransactionRefused } from "./errors";
 import type { GetOutputType } from "@smithy/types";
 import {
   memoizedRead as defaultMemoizedRead,
   stableStringify,
   type MemoizedRead,
 } from "./request-cache";
+import { timed } from "@/lib/timing";
 
 // Read commands carry their parameters on `.input`; we key the cache on the
 // command class name plus a stable serialization of those parameters. The bound
@@ -19,6 +25,12 @@ interface DynamoCommand {
   readonly input: unknown;
   readonly constructor: { name: string };
 }
+
+/** One write in a transaction, to any table. */
+export type TransactItem = NonNullable<TransactWriteCommandInput["TransactItems"]>[number];
+
+/** The most writes DynamoDB takes in one transaction. */
+export const MAX_TRANSACTION_ITEMS = 100;
 
 // Base class for database operations
 export abstract class BaseTable {
@@ -63,11 +75,36 @@ export abstract class BaseTable {
     command: C
   ): Promise<GetOutputType<C>> {
     const key = `${command.constructor.name}:${stableStringify(command.input)}`;
-    return this.memoizedRead(key, () =>
-      this.client.send(
-        command as unknown as Parameters<DynamoDBDocumentClient["send"]>[0]
-      )
+    // Timed around the whole memoized read, not just the send: a caller that
+    // joins another caller's in-flight query waits as long as it does.
+    let cache = "hit";
+    return timed(
+      "ddb",
+      () =>
+        this.memoizedRead(key, () => {
+          cache = "miss";
+          return this.client.send(
+            command as unknown as Parameters<DynamoDBDocumentClient["send"]>[0]
+          );
+        }),
+      () => ({ cache, command: command.constructor.name })
     ) as Promise<GetOutputType<C>>;
+  }
+
+  /**
+   * Applies up to MAX_TRANSACTION_ITEMS writes, to any tables, all or none.
+   * Answers false, having written nothing, when a condition failed or another
+   * write raced one of them.
+   */
+  async transact(items: TransactItem[]): Promise<boolean> {
+    try {
+      await this.client.send(new TransactWriteCommand({ TransactItems: items }));
+      return true;
+    } catch (error) {
+      if (isTransactionRefused(error)) return false;
+      this.logError("transact", error, { items: items.length });
+      throw error;
+    }
   }
 
   protected logError(

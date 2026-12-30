@@ -41,6 +41,8 @@ export type UsageWindow = (typeof USAGE_WINDOWS)[number];
 export interface UsageTotals {
   bytes: number;
   requests: number; // successful GETs (200/206), sample-weighted
+  /** The subset of `requests` with no Range header (blob9 empty) */
+  fullDownloads: number;
   countries: number;
 }
 
@@ -267,6 +269,7 @@ const adminQuery = unstable_cache(runQuery, ["analytics-admin"], {
 const USAGE_AGGREGATES = `
   SUM(_sample_interval * double1) AS bytes,
   SUM(_sample_interval) AS requests,
+  sumIf(_sample_interval, blob9 = '') AS full_downloads,
   COUNT(DISTINCT blob6) AS countries`;
 
 /**
@@ -390,9 +393,10 @@ export async function getUsage(
       (acc, day) => ({
         bytes: acc.bytes + day.bytes,
         requests: acc.requests + day.requests,
+        fullDownloads: acc.fullDownloads + day.fullDownloads,
         countries: acc.countries,
       }),
-      { bytes: 0, requests: 0, countries: num(windowRows[0]?.countries) },
+      { bytes: 0, requests: 0, fullDownloads: 0, countries: num(windowRows[0]?.countries) },
     );
 
     // Union the slices: an IP active in several weeks is one IP, with its
@@ -443,6 +447,7 @@ function parseUsageAggregates(row: Row): UsageTotals {
   return {
     bytes: num(row.bytes),
     requests: num(row.requests),
+    fullDownloads: num(row.full_downloads),
     countries: num(row.countries),
   };
 }

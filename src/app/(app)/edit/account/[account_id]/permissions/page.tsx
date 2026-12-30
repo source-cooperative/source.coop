@@ -22,11 +22,13 @@ interface PageProps {
 
 export default async function PermissionsPage({ params }: PageProps) {
   const { account_id } = await params;
-  const session = await getPageSession();
+  const [session, account] = await Promise.all([
+    getPageSession(),
+    accountsTable.fetchById(account_id),
+  ]);
   if (!session?.account) {
     return <NotAuthorizedPage />;
   }
-  const account = await accountsTable.fetchById(account_id);
   if (!account) {
     notFound();
   }

@@ -19,8 +19,12 @@ export const metadata: Metadata = {
     title: "Source Cooperative",
     card: "summary_large_image",
   },
+  manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/favicon/favicon.ico",
+    icon: [
+      { url: "/favicon/favicon.ico", sizes: "32x32" },
+      { url: "/favicon/icon.svg", type: "image/svg+xml" },
+    ],
     shortcut: "/favicon/favicon-16x16.png",
     apple: "/favicon/apple-touch-icon.png",
   },

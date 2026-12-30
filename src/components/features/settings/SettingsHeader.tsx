@@ -14,7 +14,9 @@ export function SettingsHeader({ children }: SettingsHeaderProps) {
         marginBottom: "24px",
       }}
     >
-      <Flex justify="between" align="center">
+      {/* Wraps so a long account or product name pushes the trailing link onto
+          its own line instead of squeezing all three. */}
+      <Flex justify="between" align="center" wrap="wrap" gap="2 4">
         {children}
       </Flex>
     </Box>

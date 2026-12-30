@@ -12,46 +12,89 @@ export function formatBytes(bytes: number, decimals: number = 2): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
 }
 
+/** The exact byte count for a hover, e.g. "2,410,123,456 bytes". */
+export const exactBytes = (bytes: number) => `${bytes.toLocaleString("en-US")} bytes`;
+
+const COMPACT = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumSignificantDigits: 3,
+  maximumFractionDigits: 1,
+  roundingPriority: "lessPrecision",
+});
+
 /**
- * Format a date string into a human-readable format that's safe for SSR
- * @param date The date string to format
- * @returns A formatted date string like "5 Feb 2024"
+ * A count as "8", "18.3K", "346K" or "1.2M": at most one decimal and three
+ * digits, so large numbers don't crowd a card. It doesn't round, so a chart
+ * axis can show 0.5; `Count` rounds a sampled estimate first. Every count in the UI goes
+ * through this; pair it with `exactCount` in a tooltip (see `Count`).
  */
-export function formatDateSSR(date: string): string {
-  const dateObj = new Date(date);
-  const day = dateObj.getUTCDate();
-  const month = dateObj.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-  const year = dateObj.getUTCFullYear();
-  return `${day} ${month} ${year}`;
+export const formatCount = (count: number) => COMPACT.format(count);
+
+/** The exact count for a hover, e.g. "28,986". */
+export const exactCount = (count: number) => count.toLocaleString("en-US");
+
+/** The raw instant for a hover: "2026-03-11 14:02:00 UTC". */
+export const exactDate = (iso: string) => {
+  const date = new Date(iso);
+  // toISOString throws on an unparseable date; an empty tip shows no tooltip.
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+};
+
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const DAY_MS = 86_400_000;
+
+/**
+ * "3 days ago", "in 5 months", "yesterday": a date relative to now, in whole
+ * days, then months, then years. Depends on the clock, so render it only
+ * client-side, or accept that server and client may differ.
+ */
+export function formatRelative(iso: string, now = Date.now()): string {
+  const days = Math.round((Date.parse(iso) - now) / DAY_MS);
+  if (Math.abs(days) < 30) return RELATIVE.format(days, "day");
+  if (Math.abs(days) < 365) return RELATIVE.format(Math.round(days / 30), "month");
+  return RELATIVE.format(Math.round(days / 365), "year");
 }
 
 /**
- * Format a date string into a human-readable format with optional time
- * @param date The date string to format
- * @param includeTime Whether to include the time in the output
- * @returns A formatted date string
+ * Format a date as "Mar 11, 2026". Renders in UTC and en-US by default so the
+ * server and the browser agree; pass `local` to use the viewer's locale and
+ * time zone, which only the browser knows.
  */
-export function formatDate(date: string, includeTime: boolean = false): string {
-  const dateObj = new Date(date);
-  
-  if (!includeTime) {
-    // Match the SSR format exactly
-    return formatDateSSR(date);
-  }
+export function formatDate(date: string, local = false): string {
+  return new Date(date).toLocaleDateString(
+    local ? undefined : "en-US",
+    local ? { dateStyle: "medium" } : { dateStyle: "medium", timeZone: "UTC" }
+  );
+}
 
-  // For timestamps, use Intl.DateTimeFormat but maintain consistent date format
-  const day = dateObj.getUTCDate();
-  const month = dateObj.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-  const year = dateObj.getUTCFullYear();
-  const time = new Intl.DateTimeFormat('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-    timeZoneName: 'short'
-  }).format(dateObj);
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 24 * 3600],
+  ['month', 30 * 24 * 3600],
+  ['week', 7 * 24 * 3600],
+  ['day', 24 * 3600],
+  ['hour', 3600],
+  ['minute', 60],
+  ['second', 1],
+];
 
-  return `${day} ${month} ${year} ${time}`;
+/**
+ * Format a date string as a relative time, e.g. "3 weeks ago".
+ * @param date The date string to format
+ * @param now Reference point, for testing
+ * @returns A relative time string, or "" if the date is unparseable
+ */
+export function formatRelativeTime(date: string, now: Date = new Date()): string {
+  const seconds = (new Date(date).getTime() - now.getTime()) / 1000;
+  if (Number.isNaN(seconds)) return '';
+  const [unit, perUnit] =
+    RELATIVE_UNITS.find(([, s]) => Math.abs(seconds) >= s) ??
+    RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
+  return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(
+    Math.round(seconds / perUnit),
+    unit
+  );
 }
 
 const ELLIPSIS = "…";

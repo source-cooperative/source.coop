@@ -1,7 +1,7 @@
 import { Text, Flex, Link as RadixLink } from "@radix-ui/themes";
 import { AccountInfoHoverCard } from "./AccountInfoHoverCard";
 import { accountUrl } from "@/lib/urls";
-import { Account, PublicAccount } from "@/types";
+import type { PublicAccount } from "@/types";
 import Link from "next/link";
 // Deep import, not the `../features/profiles` barrel: that barrel also
 // re-exports EditProfileForm and OrganizationMembers, which reach server-only
@@ -10,7 +10,7 @@ import Link from "next/link";
 import { ProfileAvatar } from "../features/profiles/ProfileAvatar";
 
 interface AccountDisplayProps {
-  account: Account | PublicAccount;
+  account: PublicAccount;
   showHoverCard?: boolean;
   size?: React.ComponentProps<typeof ProfileAvatar>["size"];
 }
@@ -24,20 +24,24 @@ export function AvatarLinkCompact({
   link?: boolean;
 }) {
   const content = (
-    <Flex gap="2" align="center" asChild>
+    <Flex gap="2" align="center" minWidth="0" asChild>
       <span>
         <ProfileAvatar account={props.account} size={size} />
-        <Text size="2">{props.account.name}</Text>
+        <Text size="2" truncate>
+          {props.account.name}
+        </Text>
       </span>
     </Flex>
   );
 
   return (
-    <Flex gap="2" align="center">
+    <Flex gap="2" align="center" minWidth="0">
       <AccountInfoHoverCard {...props} isLink={link}>
         {link ? (
           <RadixLink asChild>
-            <Link href={accountUrl(props.account.account_id)}>{content}</Link>
+            <Link href={accountUrl(props.account.account_id)} prefetch={false}>
+              {content}
+            </Link>
           </RadixLink>
         ) : (
           content
@@ -51,7 +55,7 @@ export function DisplayNameLink(props: AccountDisplayProps) {
   return (
     <AccountInfoHoverCard {...props}>
       <RadixLink asChild>
-        <Link href={accountUrl(props.account.account_id)}>
+        <Link href={accountUrl(props.account.account_id)} prefetch={false}>
           {props.account.name}
         </Link>
       </RadixLink>

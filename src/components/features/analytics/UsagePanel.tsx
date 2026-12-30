@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { Flex } from "@radix-ui/themes";
 import type { UsagePoint, UsageTotals } from "@/lib/clients/analytics";
-import { formatBytes } from "@/lib/format";
+import { Count } from "@/components/core/Hint";
+import { exactBytes, formatBytes } from "@/lib/format";
 import {
   RequestsChart,
   HELP,
   HoverCaption,
-  numberFormat,
   Stat,
   StatRow,
 } from "./panels";
@@ -23,7 +23,7 @@ interface UsagePanelProps {
 
 /**
  * Compact analytics card panel (issue #257 mocks): a stats row (requests,
- * data served, countries) over a daily requests bar chart — hovering a bar
+ * downloads, data served, countries) over a daily requests bar chart — hovering a bar
  * shows that day's numbers. Users/audience detail lives on the full
  * analytics page, not in the card.
  */
@@ -37,17 +37,23 @@ export function UsagePanel({ days, totals }: UsagePanelProps) {
         <Stat
           label="Requests"
           help={HELP.requests}
-          value={numberFormat.format(Math.round(shown.requests))}
+          value={<Count n={shown.requests} />}
+        />
+        <Stat
+          label="Downloads"
+          help={HELP.fullDownloads}
+          value={<Count n={shown.fullDownloads} />}
         />
         <Stat
           label="Data served"
           help={HELP.served}
           value={formatBytes(shown.bytes, 1)}
+          tip={exactBytes(shown.bytes)}
         />
         <Stat
           label="Countries"
           help={HELP.countries}
-          value={numberFormat.format(shown.countries)}
+          value={<Count n={shown.countries} />}
         />
       </StatRow>
 

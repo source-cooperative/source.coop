@@ -11,7 +11,10 @@
 import { Suspense } from "react";
 import { PendingInvitationBanner } from "@/components/features/memberships/PendingInvitationBanner";
 import { ProductSummaryCard } from "@/components/features/products/ProductSummaryCard";
+import { ProductDisabledCallout } from "@/components/features/products/ProductDisabledCallout";
+import { ProductCatalogSummary } from "@/components/features/products/ProductCatalogSummary";
 import { ProductMetaCard } from "@/components/features/products/ProductMetaCard";
+import { ProductPageColumns } from "@/components/features/products/ProductPageColumns";
 import { ProductContentsCard } from "@/components/features/products/object-browser/ProductContentsCard";
 import {
   ProductTabs,
@@ -24,8 +27,7 @@ import { getPageSession } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { dataConnectionsTable } from "@/lib/clients/database";
 import { Actions } from "@/types/shared";
-import { Box, Callout, Flex, Grid } from "@radix-ui/themes";
-import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { Box } from "@radix-ui/themes";
 import { getPendingInvitation } from "@/lib/actions/memberships";
 import { ProductSchemaMetadata } from "@/components/features/products/ProductSchemaMetadata";
 import { getAuthorizedProduct } from "./data";
@@ -53,9 +55,12 @@ export default async function ProductLayout({
   // Hide data-editing controls when the backing data connection is read-only
   const primaryMirror =
     product.metadata.mirrors[product.metadata.primary_mirror];
-  const dataConnection = primaryMirror
-    ? await dataConnectionsTable.fetchById(primaryMirror.connection_id)
-    : null;
+  const [dataConnection, pendingInvitation] = await Promise.all([
+    primaryMirror
+      ? dataConnectionsTable.fetchById(primaryMirror.connection_id)
+      : null,
+    getPendingInvitation(account_id, product_id),
+  ]);
   const canWriteData =
     !!dataConnection &&
     !dataConnection.read_only &&
@@ -69,28 +74,29 @@ export default async function ProductLayout({
     Actions.PutRepository,
   );
 
-  // Check for pending invitation
-  const pendingInvitation = await getPendingInvitation(account_id, product_id);
+  // At the root the contents sit under the summary; inside a folder or object
+  // they drop below the summary/details row at full width, like the preview.
+  const contents = (
+    <Dropzone product={product} prefix={prefix}>
+      <ProductContentsCard
+        accountId={account_id}
+        productId={product_id}
+        path={path?.map((p) => decodeURIComponent(p)) || []}
+        prefix={prefix}
+        canWriteData={canWriteData}
+      >
+        {children}
+      </ProductContentsCard>
+    </Dropzone>
+  );
 
   return (
     <>
       <ProductSchemaMetadata product={product} />
-      {/* A deactivated product is visible only to its owners/maintainers and
-          admins (backend authz 404s everyone else) — make that state
-          unmistakable to whoever can see it. */}
-      {product.disabled && (
-        <Box mt="4">
-          <Callout.Root color="amber" role="alert">
-            <Callout.Icon>
-              <ExclamationTriangleIcon />
-            </Callout.Icon>
-            <Callout.Text>
-              This product is deactivated. It is hidden from everyone except its
-              owners and administrators.
-            </Callout.Text>
-          </Callout.Root>
-        </Box>
-      )}
+      <ProductDisabledCallout
+        product={product}
+        canDelete={isAuthorized(session, product, Actions.DeleteRepository)}
+      />
       {/* Show pending invitation banner if exists */}
       {pendingInvitation && (
         <PendingInvitationBanner
@@ -111,47 +117,46 @@ export default async function ProductLayout({
         </Box>
       )}
 
-      {/* Two columns: summary + contents (+ readme) on the left; details
-          and analytics stacked on the right. */}
-      <Grid mt="4" columns={{ initial: "1", md: "3" }} gap={{ initial: "4", md: "6" }}>
-        <Flex
-          direction="column"
-          gap="4"
-          className="product-summary"
-          style={{ gridColumn: "span 2" }}
-        >
-          {/* Mobile edge padding applies to the summary text only — cards
-              stay full-bleed like they were before the two-column rework */}
-          <Box px={{ initial: "4", md: "0" }}>
-            <ProductSummaryCard product={product} />
-          </Box>
-          <Dropzone product={product} prefix={prefix}>
-            <ProductContentsCard
-              accountId={account_id}
-              productId={product_id}
-              path={path?.map((p) => decodeURIComponent(p)) || []}
-              prefix={prefix}
-              canWriteData={canWriteData}
-            >
-              {children}
-            </ProductContentsCard>
-          </Dropzone>
-        </Flex>
+      {/* Two columns: summary (+ contents at the product root) on the left;
+          details and analytics stacked on the right. Inside a folder or
+          object the contents render full width below this grid. */}
+      <ProductPageColumns
+        main={
+          <>
+            {/* Mobile edge padding applies to the summary text only — cards
+                stay full-bleed like they were before the two-column rework */}
+            <Box id="summary" px={{ initial: "4", md: "0" }}>
+              <ProductSummaryCard product={product} />
+            </Box>
+            {!prefix && contents}
+          </>
+        }
+        aside={
+          <>
+            <ProductMetaCard product={product} />
 
-        <Flex width="100%" className="product-meta" direction="column" gap="4">
-          <ProductMetaCard product={product} />
-          {/* Public requests summary, the same for every viewer (managers
-              reach /-/analytics via the ANALYTICS tab). Streams in after
-              the page shell; hidden when analytics is off. The skeleton
-              reserves the card's space so warm-cache data fills in instead
-              of reflowing the column. */}
-          <Suspense
-            fallback={isAnalyticsConfigured() ? <UsageCardSkeleton /> : null}
-          >
-            <UsageCard accountId={account_id} productId={product_id} />
-          </Suspense>
-        </Flex>
-      </Grid>
+            {/* Whole-product object types from the metadata catalog, fetched
+                client-side; absent until it loads or when the product has no
+                entry. */}
+            {!prefix && <ProductCatalogSummary accountId={account_id} productId={product_id} />}
+
+            {/* Public requests summary, only at the product root, the same for every viewer (managers
+                reach /-/analytics via the ANALYTICS tab). Streams in after
+                the page shell; hidden when analytics is off. The skeleton
+                reserves the card's space so warm-cache data fills in instead
+                of reflowing the column. */}
+            {!prefix && (
+              <Suspense
+                fallback={isAnalyticsConfigured() ? <UsageCardSkeleton /> : null}
+              >
+                <UsageCard accountId={account_id} productId={product_id} />
+              </Suspense>
+            )}
+          </>
+        }
+      />
+
+      {prefix && <Box mt="4">{contents}</Box>}
 
       {/* Full-width rows below both columns: the object preview (file
           views) and the README/viewer. Each slot renders its own Card with

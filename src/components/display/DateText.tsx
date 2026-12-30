@@ -1,24 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { formatDate, formatDateSSR } from '@/lib/format';
+import { Hint } from '@/components/core/Hint';
+import { useWhen } from '@/hooks/useWhen';
 
-interface DateTextProps {
-  date: string;
-  includeTime?: boolean;
+/**
+ * A date with its UTC instant and age on hover. `tooltip` makes it
+ * a focusable Tooltip for keyboard users; without it the hover is a plain
+ * `title`, so a list of dates doesn't add a tab stop per row.
+ */
+export function DateText({ date, tooltip }: { date: string; tooltip?: boolean }) {
+  const { text, hover } = useWhen(date);
+  if (!tooltip) return <span title={hover}>{text}</span>;
+  return <Hint tip={hover}>{text}</Hint>;
 }
-
-export function DateText({ date, includeTime = false }: DateTextProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Use SSR-safe format for initial render to avoid jitter
-  if (!mounted) {
-    return <span>{formatDateSSR(date)}</span>;
-  }
-
-  return <span>{formatDate(date, includeTime)}</span>;
-} 

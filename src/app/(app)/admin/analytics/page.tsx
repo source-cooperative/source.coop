@@ -39,8 +39,12 @@ import { MonoLabel } from "@/components/features/analytics/panels";
 import { HELP, mono } from "@/components/features/analytics/style";
 import { AdminFiltersForm } from "@/components/features/analytics/AdminFiltersForm";
 import { GroupByChips } from "@/components/features/analytics/GroupByChips";
-import { adminAnalyticsUrl, formatBytes } from "@/lib";
+import { Count, Hint } from "@/components/core/Hint";
+import { adminAnalyticsUrl, exactBytes, formatBytes } from "@/lib";
 import { accountUrl } from "@/lib/urls";
+import { accountsTable } from "@/lib/clients/database";
+import { publicView } from "@/lib/operations/accounts";
+import { AccountMention } from "@/components/core/AccountMention";
 
 export const metadata: Metadata = { title: "Admin — Analytics" };
 
@@ -63,8 +67,6 @@ interface PageState {
 
 const first = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
-
-const numberFormat = new Intl.NumberFormat("en-US");
 
 const DAY_MS = 86_400_000;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -219,6 +221,18 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
   } catch (error) {
     queryError = error instanceof Error ? error.message : String(error);
   }
+
+  // Grouped by account, each row names one, so it gets the account's card.
+  const accounts =
+    breakdown && state.groupBy.length === 1 && state.groupBy[0] === "account"
+      ? Object.fromEntries(
+          (
+            await accountsTable.fetchManyByIds(
+              breakdown.groups.map((g) => g.key).filter((k) => k !== OTHER_KEY)
+            )
+          ).map((a) => [a.account_id, publicView(a)])
+        )
+      : {};
 
   const seriesColors = new Map(
     breakdown?.series.map((key, i) => [key, seriesColor(key, i, OTHER_KEY)]),
@@ -531,7 +545,9 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
                           }}
                         />
                         <Text size="1" style={mono()}>
-                          {href ? (
+                          {accounts[group.key] ? (
+                            <AccountMention id={group.key} accounts={accounts} />
+                          ) : href ? (
                             <Link href={href}>{group.key}</Link>
                           ) : (
                             group.key
@@ -541,12 +557,12 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
                     </Table.RowHeaderCell>
                     <Table.Cell justify="end">
                       <Text size="1" style={mono()}>
-                        {formatBytes(group.bytes)}
+                        <Hint tip={exactBytes(group.bytes)}>{formatBytes(group.bytes)}</Hint>
                       </Text>
                     </Table.Cell>
                     <Table.Cell justify="end">
                       <Text size="1" style={mono()}>
-                        {numberFormat.format(Math.round(group.requests))}
+                        <Count n={group.requests} />
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
