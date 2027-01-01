@@ -9,7 +9,7 @@ import {
   tagProps,
 } from "@/lib/clients/database";
 import { getPageSession } from "@/lib";
-import { findEditableProduct, requireEditableProduct } from "@/lib/page-guards";
+import { requireEditableProduct } from "@/lib/page-guards";
 import { isAuthorized, isAdmin } from "@/lib/api/authz";
 import {
   Actions,
@@ -18,13 +18,7 @@ import {
 } from "@/types";
 import { DangerZone } from "@/components/core";
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const { account_id, product_id } = await params;
-  const product = await findEditableProduct(account_id, product_id);
-  return { title: product ? `Edit ${product.title} details` : "Product settings" };
-}
+export const metadata: Metadata = { title: "Product details" };
 
 interface PageProps {
   params: Promise<{ account_id: string; product_id: string }>;

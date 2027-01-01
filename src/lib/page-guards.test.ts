@@ -5,8 +5,6 @@ import { getPageSession } from "@/lib/api/utils";
 import { accountsTable, productsTable } from "@/lib/clients";
 import { AccountFlags, AccountType, type UserSession } from "@/types";
 import {
-  findEditableAccount,
-  findEditableProduct,
   requireAdmin,
   requireEditableAccount,
   requireEditableProduct,
@@ -49,8 +47,6 @@ describe.each([
     await expect(requireEditableAccount("alice")).rejects.toThrow("notFound");
     await expect(requireEditableProduct("alice", "rivers")).rejects.toThrow("notFound");
     await expect(requireAdmin()).rejects.toThrow("notFound");
-    expect(await findEditableAccount("alice")).toBeNull();
-    expect(await findEditableProduct("alice", "rivers")).toBeNull();
   });
 });
 

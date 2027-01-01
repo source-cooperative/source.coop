@@ -2,9 +2,9 @@ import { StatusPage } from "./StatusPage";
 import { LoginButton } from "./LoginButton";
 
 /**
- * Interstitial shown when an unauthenticated user hits a page that requires
- * login. Replaces a server-side redirect-to-login so the return_to can be
- * computed client-side (see LoginButton) instead of via middleware headers.
+ * Interstitial shown when someone whose session has expired opens a page that
+ * requires login. Middleware sends visitors with no session cookie straight to
+ * sign in (`handleSignIn`); it can't tell that a cookie has expired.
  */
 export function LoginRequired() {
   return (

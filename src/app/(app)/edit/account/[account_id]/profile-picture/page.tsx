@@ -2,15 +2,9 @@ import { Metadata } from "next";
 import { Box } from "@radix-ui/themes";
 import { FormTitle } from "@/components/core/FormTitle";
 import { ProfileImageUpload } from "@/components/features/profiles/ProfileImageUpload";
-import { findEditableAccount, requireEditableAccount } from "@/lib/page-guards";
+import { requireEditableAccount } from "@/lib/page-guards";
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const { account_id } = await params;
-  const account = await findEditableAccount(account_id);
-  return { title: account ? `${account.name} settings` : "Account settings" };
-}
+export const metadata: Metadata = { title: "Profile picture" };
 
 interface PageProps {
   params: Promise<{ account_id: string }>;

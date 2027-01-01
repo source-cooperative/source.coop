@@ -1,7 +1,7 @@
 import { createOryMiddleware } from "@ory/nextjs/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { LOGGER } from "@/lib/logging";
-import { productUrl } from "@/lib/urls";
+import { loginUrl, productUrl } from "@/lib/urls";
 
 /**
  * Ignore Chrome DevTools requests by returning 404.
@@ -103,6 +103,27 @@ export const handleCaseRedirect = (
   return NextResponse.redirect(url, 308);
 };
 
+const SIGN_IN_PAGES =
+  /^\/(edit|admin|products\/new|[^/]+\/organization\/new)(\/|$)/;
+
+/**
+ * Send someone with no session cookie to sign in, then back to the page they
+ * asked for. Not a permission check: each page still makes its own.
+ *
+ * Exported for tests.
+ */
+export const handleSignIn = (request: NextRequest): NextResponse | null => {
+  const { pathname, href } = request.nextUrl;
+  if (
+    request.method !== "GET" ||
+    !SIGN_IN_PAGES.test(pathname) ||
+    /\bory_\w*session/i.test(request.headers.get("cookie") ?? "")
+  ) {
+    return null;
+  }
+  return NextResponse.redirect(new URL(loginUrl(href), request.url));
+};
+
 /**
  * Serve the maintainer analytics view on the product root via a query param
  * (`/{account}/{product}?tab=analytics`). Layouts can't read search params,
@@ -183,6 +204,9 @@ export const middleware = async (request: NextRequest) => {
 
   const caseRedirect = handleCaseRedirect(request);
   if (caseRedirect) return caseRedirect;
+
+  const signIn = handleSignIn(request);
+  if (signIn) return signIn;
 
   const analyticsRewrite = handleProductAnalyticsTab(request);
   if (analyticsRewrite) return analyticsRewrite;
