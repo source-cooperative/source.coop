@@ -2,6 +2,21 @@ import { productsTable } from "@/lib/clients/database";
 import { LOGGER } from "@/lib";
 import { isProductDisabled } from "@/lib/api/authz";
 
+// Titles and descriptions are whatever a publisher typed, so they go in as text:
+// a bare `&` or `<` makes the whole feed invalid.
+const XML_ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+const escapeXml = (text: string) =>
+  text
+    // Control characters XML 1.0 has no way to write.
+    .replace(/[^\P{Cc}\t\n\r]/gu, "")
+    .replace(/[&<>"']/g, (c) => XML_ENTITIES[c]);
+
 export async function GET() {
   try {
     // Fetch products for the feed
@@ -23,8 +38,8 @@ export async function GET() {
       .map(
         (product) => `
       <item>
-        <title>${product.title}</title>
-        <description>${product.description || ""}</description>
+        <title>${escapeXml(product.title)}</title>
+        <description>${escapeXml(product.description || "")}</description>
         <link>https://source.coop/${product.account_id}/${
           product.product_id
         }</link>
