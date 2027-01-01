@@ -1,16 +1,23 @@
 /** @jest-environment node */
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
+import { redirectIfStepUpRequired } from "@/lib/api/page-session";
 import { getPageSession } from "@/lib/api/utils";
 import { accountsTable, productsTable } from "@/lib/clients";
+import { loginUrl } from "@/lib/urls";
 import { AccountFlags, AccountType, type UserSession } from "@/types";
 import {
   requireAdmin,
   requireEditableAccount,
   requireEditableProduct,
+  requireSession,
 } from "./page-guards";
 
 jest.mock("@/lib/api/utils", () => ({ getPageSession: jest.fn() }));
+jest.mock("@/lib/api/page-session", () => ({ redirectIfStepUpRequired: jest.fn() }));
+jest.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-request-url": "https://source.coop/edit?a=1" }),
+}));
 jest.mock("@/lib/clients", () => ({
   accountsTable: { fetchById: jest.fn() },
   productsTable: { fetchById: jest.fn() },
@@ -18,6 +25,9 @@ jest.mock("@/lib/clients", () => ({
 jest.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
+  },
+  redirect: (url: string) => {
+    throw new Error(`redirect ${url}`);
   },
 }));
 
@@ -38,16 +48,38 @@ beforeEach(() => {
   (productsTable.fetchById as jest.Mock).mockResolvedValue(product);
 });
 
-describe.each([
-  ["someone signed out", null],
-  ["another person", person("mallory")],
-])("%s", (_who, session) => {
-  beforeEach(() => as(session));
-  it("gets no account, product or admin page", async () => {
-    await expect(requireEditableAccount("alice")).rejects.toThrow("notFound");
-    await expect(requireEditableProduct("alice", "rivers")).rejects.toThrow("notFound");
-    await expect(requireAdmin()).rejects.toThrow("notFound");
+const guards = {
+  requireSession,
+  requireAdmin,
+  requireEditableAccount: () => requireEditableAccount("alice"),
+  requireEditableProduct: () => requireEditableProduct("alice", "rivers"),
+};
+
+describe.each(Object.entries(guards))("%s", (_name, guard) => {
+  it("sends someone with no session to sign in and back", async () => {
+    as(null);
+    await expect(guard()).rejects.toThrow(
+      `redirect ${loginUrl("https://source.coop/edit?a=1")}`,
+    );
   });
+
+  it("sends someone who hasn't finished signing up home", async () => {
+    as({ identity_id: "new" } as UserSession);
+    await expect(guard()).rejects.toThrow(/^redirect \/$/);
+  });
+
+  it("signs out a session that needs its second factor, rather than looping", async () => {
+    as(null);
+    (redirectIfStepUpRequired as jest.Mock).mockRejectedValueOnce(new Error("redirect /logout"));
+    await expect(guard()).rejects.toThrow("redirect /logout");
+  });
+});
+
+it("another person gets no account, product or admin page", async () => {
+  as(person("mallory"));
+  await expect(requireEditableAccount("alice")).rejects.toThrow("notFound");
+  await expect(requireEditableProduct("alice", "rivers")).rejects.toThrow("notFound");
+  await expect(requireAdmin()).rejects.toThrow("notFound");
 });
 
 it("the owner gets their account and product, but no admin page", async () => {
@@ -62,7 +94,7 @@ it("an admin gets all three", async () => {
   as(admin);
   expect(await requireEditableAccount("alice")).toBe(alice);
   expect(await requireEditableProduct("alice", "rivers")).toBe(product);
-  expect(await requireAdmin()).toBe(admin);
+  expect(await requireAdmin()).toEqual(admin);
 });
 
 // Layouts aren't an auth boundary, so a page that reads a record asks for itself.
@@ -75,6 +107,7 @@ const pages = ["admin", "edit"].flatMap((dir) =>
 );
 it.each(pages)("%s checks the visitor before reading a record", (page) => {
   const source = readFileSync(join(APP, page), "utf8");
+  expect(source).not.toContain("getPageSession"); // requireSession redirects.
   const body = source.slice(source.indexOf("export default"));
   if (!/Table\.|searchUsers|list[A-Z]\w*\(/.test(body)) return;
   expect(body).toMatch(

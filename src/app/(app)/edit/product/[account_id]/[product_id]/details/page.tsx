@@ -8,8 +8,7 @@ import {
   tagsTable,
   tagProps,
 } from "@/lib/clients/database";
-import { getPageSession } from "@/lib";
-import { requireEditableProduct } from "@/lib/page-guards";
+import { requireEditableProduct, requireSession } from "@/lib/page-guards";
 import { isAuthorized, isAdmin } from "@/lib/api/authz";
 import {
   Actions,
@@ -30,7 +29,7 @@ export default async function DetailsPage({ params }: PageProps) {
   const [product, account, session, tags] = await Promise.all([
     requireEditableProduct(account_id, product_id),
     accountsTable.fetchById(account_id),
-    getPageSession(),
+    requireSession(),
     tagsTable.listAll(),
   ]);
 

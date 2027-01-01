@@ -1,7 +1,6 @@
 import { ProductCreationForm } from "@/components/features/products/ProductCreationForm";
 import {
   accountsTable,
-  getPageSession,
   membershipsTable,
   tagsTable,
   tagProps,
@@ -9,8 +8,9 @@ import {
 import { canCreateProductForAccount, isAuthorized } from "@/lib/api/authz";
 import { listUsableDataConnections } from "@/lib/data-connections";
 import { Actions, DataConnectionObjectSchema, MembershipState } from "@/types";
-import { Heading, Text } from "@radix-ui/themes";
+import { Text } from "@radix-ui/themes";
 import { FormTitle } from "@/components/core";
+import { requireSession } from "@/lib/page-guards";
 
 export default async function NewProductPage({
   searchParams,
@@ -18,20 +18,7 @@ export default async function NewProductPage({
   searchParams: Promise<{ owner?: string }>;
 }) {
   const { owner } = await searchParams;
-  const session = await getPageSession();
-  if (!session?.account) {
-    return (
-      <>
-        <Heading size="6" mb="4">
-          Access Denied
-        </Heading>
-
-        <Text as="p" size="3" color="gray" className="mb-4">
-          You must be logged in to create a product.
-        </Text>
-      </>
-    );
-  }
+  const session = await requireSession();
 
   // Check if user has permission to create products
   if (!isAuthorized(session, "*", Actions.CreateRepository)) {

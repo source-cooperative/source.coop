@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getPageSession } from "@/lib";
 import { isAdmin } from "@/lib/api/authz";
 import {
   Box,
@@ -45,6 +44,7 @@ import { accountUrl } from "@/lib/urls";
 import { accountsTable } from "@/lib/clients/database";
 import { publicView } from "@/lib/operations/accounts";
 import { AccountMention } from "@/components/core/AccountMention";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = { title: "Admin — Analytics" };
 
@@ -191,7 +191,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
   // The admin layout renders NotAuthorizedPage, but layouts aren't an auth
   // boundary (they render in parallel with pages and don't re-render on
   // soft navigation) — gate the data work here too.
-  if (!isAdmin(await getPageSession())) {
+  if (!isAdmin(await requireSession())) {
     notFound();
   }
 

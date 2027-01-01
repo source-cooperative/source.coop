@@ -37,6 +37,8 @@ export const accountDataConnectionEditUrl = (
 ) => `/edit/account/${account_id}/data-connections/${data_connection_id}`;
 
 // Auth URLs
+/** Carries the page's own URL from middleware, as server components can't read it. */
+export const REQUEST_URL_HEADER = "x-request-url";
 export const loginUrl = (returnTo?: string) => {
   const base = CONFIG.auth.routes.login;
   if (!returnTo) return base;

@@ -1,5 +1,4 @@
-import { getPageSession } from "@/lib/api/utils";
-import { requireEditableProduct } from "@/lib/page-guards";
+import { requireEditableProduct, requireSession } from "@/lib/page-guards";
 import { canManageAccount, isAdmin } from "@/lib/api/authz";
 import {
   canManageDataConnection,
@@ -20,7 +19,7 @@ export default async function ProductDataConnectionsPage({
   const { account_id, product_id } = await params;
 
   const [session, product] = await Promise.all([
-    getPageSession(),
+    requireSession(),
     requireEditableProduct(account_id, product_id),
   ]);
 

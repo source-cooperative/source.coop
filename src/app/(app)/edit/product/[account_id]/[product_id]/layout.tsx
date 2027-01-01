@@ -5,12 +5,10 @@ import {
   SettingsLayout,
   ProductSettingsHeader,
 } from "@/components/features/settings";
-import { getPageSession } from "@/lib/api/utils";
 import { isAuthorized, isAdmin, isProductDisabled } from "@/lib/api/authz";
 import { Actions } from "@/types";
 import { productsTable } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
-import { LoginRequired } from "@/components/core";
 import {
   productUrl,
   editProductDetailsUrl,
@@ -18,6 +16,7 @@ import {
   editProductDataConnectionsUrl,
 } from "@/lib/urls";
 import { getManageableAccounts } from "@/lib/clients/lookups";
+import { requireSession } from "@/lib/page-guards";
 
 interface ProductLayoutProps {
   children: ReactNode;
@@ -33,9 +32,9 @@ export default async function ProductLayout({
   // The reads below don't depend on each other, so they start together; the
   // manageable-accounts lookup only waits for the session. Nothing they return
   // is used until the login and authorization checks have passed.
-  const sessionPromise = getPageSession();
+  const sessionPromise = requireSession();
   const manageableAccountsPromise = sessionPromise.then((s) =>
-    s?.account ? getManageableAccounts(s.account) : []
+    getManageableAccounts(s.account)
   );
   const [session, product, { products: listedProducts }, manageableAccounts] =
     await Promise.all([
@@ -44,10 +43,6 @@ export default async function ProductLayout({
       productsTable.listByAccount(account_id),
       manageableAccountsPromise,
     ]);
-
-  if (!session?.account) {
-    return <LoginRequired />;
-  }
 
   if (!product) {
     notFound();

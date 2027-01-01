@@ -8,7 +8,6 @@ import {
   config,
   middleware,
   handleProductAnalyticsTab,
-  handleSignIn,
   restoreOryCookies,
 } from "./middleware";
 
@@ -105,44 +104,15 @@ describe("handleCaseRedirect", () => {
   });
 });
 
-describe("handleSignIn", () => {
-  const target = (path: string, init?: { method?: string; cookie?: string }) => {
-    const location = handleSignIn(
-      new NextRequest(`https://source.coop${path}`, {
-        method: init?.method,
-        headers: init?.cookie ? { cookie: init.cookie } : {},
-      }),
-    )?.headers.get("location");
-    return location ? new URL(location) : null;
-  };
-
-  it.each([
-    "/edit",
-    "/edit/account/acme/profile",
-    "/edit/product/acme/rivers/details",
-    "/admin",
-    "/admin/user-lookup?q=someone%20else&page=2",
-    "/products/new?owner=acme",
-    "/acme/organization/new",
-  ])("sends %s to sign in and back", (path) => {
-    const url = target(path)!;
-    expect(url.pathname).toBe("/self-service/login/browser");
-    expect(url.searchParams.get("return_to")).toBe(`https://source.coop${path}`);
-  });
-
-  it("leaves public pages alone", () => {
-    for (const path of ["/", "/products", "/acme", "/acme/rivers", "/editor", "/administration/rivers", "/acme/rivers/edit"]) {
-      expect(target(path)).toBeNull();
-    }
-  });
-
-  it("leaves someone with a session cookie, and form posts, to the page", () => {
-    for (const cookie of ["ory_session_abc=x", "a=b; ory_kratos_session=x"]) {
-      expect(target("/edit", { cookie })).toBeNull();
-    }
-    expect(target("/edit", { method: "POST" })).toBeNull();
-    expect(target("/edit", { cookie: "theme=dark" })).not.toBeNull();
-  });
+it("tells pages their own URL, whatever the request claims it is", async () => {
+  const response = await middleware(
+    new NextRequest("https://source.coop/edit?a=1", {
+      headers: { "x-request-url": "https://elsewhere.example" },
+    }),
+  );
+  expect(response.headers.get("x-middleware-request-x-request-url")).toBe(
+    "https://source.coop/edit?a=1",
+  );
 });
 
 describe("middleware matcher", () => {
