@@ -12,6 +12,7 @@ import { InviteMemberForm } from "@/components/features/accounts/InviteMemberFor
 import { MembershipsTable } from "@/components/features/settings/MembershipsTable";
 import { notFound, redirect } from "next/navigation";
 import { getPageSession } from "@/lib";
+import { findEditableProduct } from "@/lib/page-guards";
 import { isAuthorized } from "@/lib/api/authz";
 import { editAccountProfileUrl, editAccountMembershipsUrl } from "@/lib/urls";
 import Link from "next/link";
@@ -20,8 +21,8 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { account_id, product_id } = await params;
-  const product = await productsTable.fetchById(account_id, product_id);
-  return { title: `Edit ${product!.title} memberships` };
+  const product = await findEditableProduct(account_id, product_id);
+  return { title: product ? `Edit ${product.title} memberships` : "Product settings" };
 }
 interface PageProps {
   params: Promise<{ account_id: string; product_id: string }>;

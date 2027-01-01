@@ -28,6 +28,7 @@ jest.mock("@/lib/api/utils", () => ({ getPageSession: jest.fn() }));
 jest.mock("@/lib/api/authz", () => ({
   canManageAccount: jest.fn(),
   isAdmin: jest.fn(),
+  isAuthorized: () => true,
 }));
 jest.mock("@/lib/data-connections", () => ({
   canManageDataConnection: jest.fn(),

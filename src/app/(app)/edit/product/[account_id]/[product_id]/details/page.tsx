@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { ProductCreationForm } from "@/components/features/products/ProductCreationForm";
 import { DeleteProductModal } from "@/components/features/products/DeleteProductModal";
 import {
-  productsTable,
   accountsTable,
   dataConnectionsTable,
   tagsTable,
   tagProps,
 } from "@/lib/clients/database";
 import { getPageSession } from "@/lib";
+import { findEditableProduct, requireEditableProduct } from "@/lib/page-guards";
 import { isAuthorized, isAdmin } from "@/lib/api/authz";
 import {
   Actions,
@@ -22,8 +22,8 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { account_id, product_id } = await params;
-  const product = await productsTable.fetchById(account_id, product_id);
-  return { title: `Edit ${product!.title} details` };
+  const product = await findEditableProduct(account_id, product_id);
+  return { title: product ? `Edit ${product.title} details` : "Product settings" };
 }
 
 interface PageProps {
@@ -34,15 +34,11 @@ export default async function DetailsPage({ params }: PageProps) {
   const { account_id, product_id } = await params;
 
   const [product, account, session, tags] = await Promise.all([
-    productsTable.fetchById(account_id, product_id),
+    requireEditableProduct(account_id, product_id),
     accountsTable.fetchById(account_id),
     getPageSession(),
     tagsTable.listAll(),
   ]);
-
-  if (!product) {
-    notFound();
-  }
 
   if (!account) {
     notFound();
