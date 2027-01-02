@@ -1,12 +1,11 @@
-import { getPageSession } from "@/lib/api/utils";
+import { requireEditableProduct, requireSession } from "@/lib/page-guards";
 import { canManageAccount, isAdmin } from "@/lib/api/authz";
 import {
   canManageDataConnection,
   listUsableDataConnections,
 } from "@/lib/data-connections";
-import { accountsTable, productsTable, dataConnectionsTable } from "@/lib/clients";
+import { accountsTable, dataConnectionsTable } from "@/lib/clients";
 import { publicView } from "@/lib/operations/accounts";
-import { notFound } from "next/navigation";
 import { ProductMirrorsManager } from "@/components/features/data-connections";
 import { toDataConnectionOption } from "@/components/features/data-connections/redact";
 
@@ -20,13 +19,9 @@ export default async function ProductDataConnectionsPage({
   const { account_id, product_id } = await params;
 
   const [session, product] = await Promise.all([
-    getPageSession(),
-    productsTable.fetchById(account_id, product_id),
+    requireSession(),
+    requireEditableProduct(account_id, product_id),
   ]);
-
-  if (!product) {
-    notFound();
-  }
 
   const userIsAdmin = isAdmin(session);
 

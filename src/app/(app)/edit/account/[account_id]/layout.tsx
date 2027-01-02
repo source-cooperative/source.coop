@@ -5,7 +5,6 @@ import {
   SettingsLayout,
   SettingsHeader,
 } from "@/components/features/settings";
-import { getPageSession } from "@/lib/api/utils";
 import {
   isAuthorized,
   canManageAccountDataConnections,
@@ -14,7 +13,6 @@ import {
 import { Actions } from "@/types";
 import { accountsTable } from "@/lib/clients/database";
 import { notFound } from "next/navigation";
-import { LoginRequired } from "@/components/core";
 import {
   PersonIcon,
   LockClosedIcon,
@@ -36,6 +34,7 @@ import {
 } from "@/lib/urls";
 import { LinkAway } from "@/components/core/LinkAway";
 import { getManageableAccounts } from "@/lib/clients/lookups";
+import { requireSession } from "@/lib/page-guards";
 
 interface AccountLayoutProps {
   children: ReactNode;
@@ -50,19 +49,15 @@ export default async function AccountLayout({
 
   // Independent reads start together; the manageable-accounts lookup only
   // waits for the session. Nothing is used until the checks below have passed.
-  const sessionPromise = getPageSession();
+  const sessionPromise = requireSession();
   const manageableAccountsPromise = sessionPromise.then((s) =>
-    s?.account ? getManageableAccounts(s.account) : []
+    getManageableAccounts(s.account)
   );
   const [userSession, accountToEdit, manageableAccounts] = await Promise.all([
     sessionPromise,
     accountsTable.fetchById(account_id),
     manageableAccountsPromise,
   ]);
-
-  if (!userSession?.account) {
-    return <LoginRequired />;
-  }
 
   if (!accountToEdit) {
     notFound();

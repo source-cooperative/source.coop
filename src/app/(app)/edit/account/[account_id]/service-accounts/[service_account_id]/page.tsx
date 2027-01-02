@@ -13,10 +13,10 @@ import {
 } from "@/lib/clients/database";
 import { CONFIG } from "@/lib/config";
 import { publicView } from "@/lib/operations/accounts";
-import { getPageSession } from "@/lib/api/utils";
 import { managedServiceAccount } from "@/lib/accounts/service-accounts";
 import { editAccountServiceAccountsUrl } from "@/lib/urls";
 import { MembershipState, publicKey } from "@/types";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = { title: "Service account" };
 
@@ -26,7 +26,7 @@ interface PageProps {
 
 export default async function ServiceAccountPage({ params }: PageProps) {
   const { account_id, service_account_id } = await params;
-  const account = await managedServiceAccount(await getPageSession(), service_account_id);
+  const account = await managedServiceAccount(await requireSession(), service_account_id);
   // Reached only under its own owner, so the settings around it are that owner's.
   if (!account || account.owner_account_id !== account_id) notFound();
 

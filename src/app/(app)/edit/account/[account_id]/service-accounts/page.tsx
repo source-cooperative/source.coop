@@ -10,10 +10,10 @@ import {
   membershipsTable,
   serviceAccountKeysTable,
 } from "@/lib/clients/database";
-import { getPageSession } from "@/lib/api/utils";
 import { listServiceAccounts } from "@/lib/operations/service-accounts";
 import { createServiceAccountUrl } from "@/lib/urls";
 import { MembershipState, publicKey, type ServiceAccountSummary } from "@/types";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = { title: "Service accounts" };
 
@@ -23,7 +23,7 @@ interface PageProps {
 
 export default async function ServiceAccountsPage({ params }: PageProps) {
   const { account_id } = await params;
-  const listed = await listServiceAccounts(await getPageSession(), account_id);
+  const listed = await listServiceAccounts(await requireSession(), account_id);
   if (!listed.ok) notFound();
 
   const summaries: ServiceAccountSummary[] = await Promise.all(

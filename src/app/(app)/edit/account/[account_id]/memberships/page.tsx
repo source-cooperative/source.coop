@@ -11,9 +11,9 @@ import { FormTitle } from "@/components/core/FormTitle";
 import { InviteMemberForm } from "@/components/features/accounts/InviteMemberForm";
 import { MembershipsTable } from "@/components/features/settings/MembershipsTable";
 import { notFound, redirect } from "next/navigation";
-import { getPageSession } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { editAccountProfileUrl } from "@/lib/urls";
+import { requireSession } from "@/lib/page-guards";
 
 export async function generateMetadata({
   params,
@@ -31,9 +31,9 @@ export default async function MembershipsPage({ params }: PageProps) {
   const { account_id } = await params;
   const [account, userSession] = await Promise.all([
     accountsTable.fetchById(account_id),
-    getPageSession(),
+    requireSession(),
   ]);
-  if (!account || !userSession) {
+  if (!account) {
     notFound();
   }
 

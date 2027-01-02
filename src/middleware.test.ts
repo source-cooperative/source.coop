@@ -104,6 +104,17 @@ describe("handleCaseRedirect", () => {
   });
 });
 
+it("tells pages their own URL, whatever the request claims it is", async () => {
+  const response = await middleware(
+    new NextRequest("https://source.coop/edit?a=1", {
+      headers: { "x-request-url": "https://elsewhere.example" },
+    }),
+  );
+  expect(response.headers.get("x-middleware-request-x-request-url")).toBe(
+    "https://source.coop/edit?a=1",
+  );
+});
+
 describe("middleware matcher", () => {
   const matches = (path: string) =>
     new RegExp(`^${config.matcher[0]}$`).test(path);

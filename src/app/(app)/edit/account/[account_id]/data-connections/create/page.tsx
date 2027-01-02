@@ -5,8 +5,8 @@ import { Box } from "@radix-ui/themes";
 import { DataConnectionForm } from "@/components/features/data-connections";
 import { FormTitle } from "@/components/core/FormTitle";
 import { accountsTable } from "@/lib/clients";
-import { getPageSession } from "@/lib/api/utils";
 import { canManageAccountDataConnections } from "@/lib/api/authz";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = {
   title: "Create data connection",
@@ -21,7 +21,7 @@ export default async function AccountCreateDataConnectionPage({
 }: PageProps) {
   const { account_id } = await params;
   const [session, account] = await Promise.all([
-    getPageSession(),
+    requireSession(),
     accountsTable.fetchById(account_id),
   ]);
   if (!account || !canManageAccountDataConnections(session, account)) {

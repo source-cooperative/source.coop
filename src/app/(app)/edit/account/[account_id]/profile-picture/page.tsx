@@ -1,17 +1,10 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Box } from "@radix-ui/themes";
 import { FormTitle } from "@/components/core/FormTitle";
 import { ProfileImageUpload } from "@/components/features/profiles/ProfileImageUpload";
-import { accountsTable } from "@/lib/clients/database";
+import { requireEditableAccount } from "@/lib/page-guards";
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const { account_id } = await params;
-  const account = await accountsTable.fetchById(account_id);
-  return { title: `${account!.name} settings` };
-}
+export const metadata: Metadata = { title: "Profile picture" };
 
 interface PageProps {
   params: Promise<{ account_id: string }>;
@@ -20,10 +13,7 @@ interface PageProps {
 export default async function ProfilePicturePage({ params }: PageProps) {
   const { account_id } = await params;
 
-  const account = await accountsTable.fetchById(account_id);
-  if (!account) {
-    notFound();
-  }
+  const account = await requireEditableAccount(account_id);
 
   return (
     <Box>

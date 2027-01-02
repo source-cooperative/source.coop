@@ -6,7 +6,7 @@ import { AdminTagList } from "@/components/features/admin/AdminTagList";
 import { AdminTagSuggestions } from "@/components/features/admin/AdminTagSuggestions";
 import { accountsTable, productsTable } from "@/lib/clients/database";
 import { publicView } from "@/lib/operations/accounts";
-import { getPageSession } from "@/lib/api/utils";
+import { requireAdmin } from "@/lib/page-guards";
 import { reviewTag } from "@/lib/actions/tags";
 import { listTags } from "@/lib/operations/tags";
 import { similarTags, splitTag } from "@/lib/tags/similar";
@@ -15,9 +15,8 @@ export const metadata: Metadata = {
   title: "Admin — Tags",
 };
 
-// Access is gated by the /admin layout.
 export default async function AdminTagsPage() {
-  const session = await getPageSession();
+  const session = await requireAdmin();
   const [pending, approved, reviewed, tagged] = await Promise.all([
     listTags(session, { pending: "true" }),
     listTags(session, {}),
