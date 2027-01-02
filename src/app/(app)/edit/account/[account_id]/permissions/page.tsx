@@ -3,11 +3,11 @@ import { FormTitle } from "@/components/core/FormTitle";
 import { AccountFlagsForm } from "@/components/features/accounts/AccountFlagsForm";
 import { accountsTable } from "@/lib/clients";
 import { Box } from "@radix-ui/themes";
-import { getPageSession } from "@/lib/api/utils";
 import { NotAuthorizedPage } from "@/components/core";
 import { notFound } from "next/navigation";
 import { isAuthorized } from "@/lib/api/authz";
 import { Actions } from "@/types";
+import { requireSession } from "@/lib/page-guards";
 
 export async function generateMetadata({
   params,
@@ -23,12 +23,9 @@ interface PageProps {
 export default async function PermissionsPage({ params }: PageProps) {
   const { account_id } = await params;
   const [session, account] = await Promise.all([
-    getPageSession(),
+    requireSession(),
     accountsTable.fetchById(account_id),
   ]);
-  if (!session?.account) {
-    return <NotAuthorizedPage />;
-  }
   if (!account) {
     notFound();
   }

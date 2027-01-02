@@ -11,18 +11,12 @@ import { FormTitle } from "@/components/core/FormTitle";
 import { InviteMemberForm } from "@/components/features/accounts/InviteMemberForm";
 import { MembershipsTable } from "@/components/features/settings/MembershipsTable";
 import { notFound, redirect } from "next/navigation";
-import { getPageSession } from "@/lib";
 import { isAuthorized } from "@/lib/api/authz";
 import { editAccountProfileUrl, editAccountMembershipsUrl } from "@/lib/urls";
 import Link from "next/link";
+import { requireSession } from "@/lib/page-guards";
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
-  const { account_id, product_id } = await params;
-  const product = await productsTable.fetchById(account_id, product_id);
-  return { title: `Edit ${product!.title} memberships` };
-}
+export const metadata: Metadata = { title: "Product memberships" };
 interface PageProps {
   params: Promise<{ account_id: string; product_id: string }>;
 }
@@ -31,10 +25,10 @@ export default async function MembershipsPage({ params }: PageProps) {
   const { account_id, product_id } = await params;
   const [account, userSession, product] = await Promise.all([
     accountsTable.fetchById(account_id),
-    getPageSession(),
+    requireSession(),
     productsTable.fetchById(account_id, product_id),
   ]);
-  if (!account || !userSession) {
+  if (!account) {
     notFound();
   }
   if (!product) {

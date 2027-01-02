@@ -3,21 +3,21 @@ import { Box } from "@radix-ui/themes";
 import { FormTitle } from "@/components/core";
 import { AdminUserLookup } from "@/components/features/admin/AdminUserLookup";
 import { searchUsers } from "@/lib/api/user-lookup";
-import { getPageSession } from "@/lib/api/utils";
+import { requireAdmin } from "@/lib/page-guards";
 
 export const metadata: Metadata = {
   title: "Admin — User lookup",
 };
 
-// Access is gated by the /admin layout.
 export default async function AdminUserLookupPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  const session = await requireAdmin();
   const q = (await searchParams).q?.trim() ?? "";
   const search = q
-    ? await searchUsers(q, (await getPageSession())?.account?.account_id)
+    ? await searchUsers(q, session.account?.account_id)
     : undefined;
 
   return (

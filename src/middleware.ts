@@ -1,7 +1,7 @@
 import { createOryMiddleware } from "@ory/nextjs/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { LOGGER } from "@/lib/logging";
-import { productUrl } from "@/lib/urls";
+import { REQUEST_URL_HEADER, productUrl } from "@/lib/urls";
 
 /**
  * Ignore Chrome DevTools requests by returning 404.
@@ -187,14 +187,11 @@ export const middleware = async (request: NextRequest) => {
   const analyticsRewrite = handleProductAnalyticsTab(request);
   if (analyticsRewrite) return analyticsRewrite;
 
+  const headers = new Headers(request.headers);
+  headers.set(REQUEST_URL_HEADER, request.nextUrl.href);
   const cookie = restoreOryCookies(request.headers.get("cookie"));
-  if (cookie) {
-    const headers = new Headers(request.headers);
-    headers.set("cookie", cookie);
-    return NextResponse.next({ request: { headers } });
-  }
-
-  return NextResponse.next();
+  if (cookie) headers.set("cookie", cookie);
+  return NextResponse.next({ request: { headers } });
 };
 
 export const config = {

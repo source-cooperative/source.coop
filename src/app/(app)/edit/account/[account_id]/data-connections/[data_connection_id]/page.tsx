@@ -6,7 +6,6 @@ import { Box, Button, Text } from "@radix-ui/themes";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { notFound } from "next/navigation";
 import { accountsTable, dataConnectionsTable } from "@/lib/clients";
-import { getPageSession } from "@/lib/api/utils";
 import { canManageAccountDataConnections } from "@/lib/api/authz";
 import {
   DataConnectionForm,
@@ -17,6 +16,7 @@ import { ConnectionUsage } from "@/components/features/data-connections/Connecti
 import { toEditableDataConnection } from "@/components/features/data-connections/redact";
 import { DangerZone } from "@/components/core";
 import { accountDataConnectionsUrl } from "@/lib/urls";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = {
   title: "Edit data connection",
@@ -31,7 +31,7 @@ export default async function AccountEditDataConnectionPage({
 }: PageProps) {
   const { account_id, data_connection_id } = await params;
   const [session, account] = await Promise.all([
-    getPageSession(),
+    requireSession(),
     accountsTable.fetchById(account_id),
   ]);
   if (!account || !canManageAccountDataConnections(session, account)) {

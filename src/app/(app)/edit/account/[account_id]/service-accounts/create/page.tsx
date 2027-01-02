@@ -4,10 +4,10 @@ import { Box } from "@radix-ui/themes";
 import { FormTitle } from "@/components/core/FormTitle";
 import { ServiceAccountForm } from "@/components/features/service-accounts";
 import { accountsTable, productsTable } from "@/lib/clients/database";
-import { getPageSession } from "@/lib/api/utils";
 import { canManageAccountServiceAccounts } from "@/lib/api/authz";
 import { CONFIG } from "@/lib/config";
 import { publicView } from "@/lib/operations/accounts";
+import { requireSession } from "@/lib/page-guards";
 
 export const metadata: Metadata = { title: "Create service account" };
 
@@ -18,7 +18,7 @@ interface PageProps {
 export default async function CreateServiceAccountPage({ params }: PageProps) {
   const { account_id } = await params;
   const [session, owner, allProducts] = await Promise.all([
-    getPageSession(),
+    requireSession(),
     accountsTable.fetchById(account_id),
     productsTable.listByAccountAll(account_id),
   ]);

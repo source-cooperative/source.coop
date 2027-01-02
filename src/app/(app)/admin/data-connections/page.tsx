@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { accountsTable } from "@/lib/clients";
 import { publicView } from "@/types";
-import { getPageSession } from "@/lib/api/utils";
+import { requireAdmin } from "@/lib/page-guards";
 import { listAllDataConnections } from "@/lib/operations/data-connections";
 import { Flex, Button, Heading } from "@radix-ui/themes";
 import Link from "next/link";
@@ -16,9 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DataConnectionsPage() {
-  // The admin layout has already turned away everyone else, and an admin is
-  // shown every connection.
-  const result = await listAllDataConnections(await getPageSession(), {});
+  const result = await listAllDataConnections(await requireAdmin(), {});
   const connections = result.ok ? result.value : [];
 
   const ownerIds = connections

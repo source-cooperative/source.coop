@@ -6,6 +6,7 @@ import { Box, Button, Flex, Text } from "@radix-ui/themes";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { notFound } from "next/navigation";
 import { dataConnectionsTable } from "@/lib/clients";
+import { requireAdmin } from "@/lib/page-guards";
 import {
   DataConnectionForm,
   DeleteConnectionControl,
@@ -27,6 +28,7 @@ interface EditDataConnectionPageProps {
 export default async function EditDataConnectionPage({
   params,
 }: EditDataConnectionPageProps) {
+  await requireAdmin();
   const { data_connection_id } = await params;
   const dataConnection = await dataConnectionsTable.fetchById(
     data_connection_id

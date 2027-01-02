@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
 import { Flex, Heading } from "@radix-ui/themes";
-import { getPageSession } from "@/lib/api/utils";
 import { isAdmin } from "@/lib/api/authz";
 import { NotAuthorizedPage } from "@/components/core";
 import { SettingsHeader, SettingsLayout } from "@/components/features/settings";
@@ -8,6 +7,7 @@ import { ADMIN_TOOLS } from "@/components/features/admin/tools";
 import { anyPendingTags } from "@/lib/clients/database";
 import { adminTagsUrl } from "@/lib";
 import styles from "@/components/layout/Navigation.module.css";
+import { requireSession } from "@/lib/page-guards";
 
 // Gates every route under /admin and presents the admin tools in a settings-
 // style layout (left sidebar menu + content area), matching the account and
@@ -18,7 +18,7 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  const session = await getPageSession();
+  const session = await requireSession();
   if (!isAdmin(session)) {
     return <NotAuthorizedPage />;
   }
