@@ -1,0 +1,216 @@
+#overview.volume {
+  padding: 0 var(--gutter) clamp(16px, 3.2svh, 40px);
+  gap: 0;
+}
+.slides #overview.volume {
+  padding-bottom: 54px;
+}
+.volume-layout {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 43% 53.5%;
+  justify-content: space-between;
+  align-items: center;
+  container-type: inline-size;
+}
+#overview.volume h1 {
+  font-size: min(6.2cqw, 10.6svh);
+  line-height: 1.055;
+  letter-spacing: -0.06em;
+}
+.volume-numbers {
+  margin-top: min(7.5svh, 5.7cqw);
+  position: relative;
+}
+.volume-stats {
+  display: flex;
+  gap: 4cqw;
+  text-align: left;
+  font: normal clamp(13px, 1.52cqw, 20px) / 1.3 var(--sans);
+  letter-spacing: -0.012em;
+  cursor: help;
+}
+.volume-stats strong {
+  display: block;
+  font: bold min(3.14cqw, 5.6svh) / 1.1 var(--mono);
+  letter-spacing: -0.06em;
+  margin-bottom: 0.2em;
+  white-space: nowrap;
+}
+.volume-stats span:first-child {
+  min-width: 13.8cqw;
+}
+.volume-axis,
+.volume-span,
+#volume-details {
+  font: normal clamp(12px, 1.22cqw, 15px) / 1.45 var(--mono);
+  color: var(--soft);
+}
+.volume-span {
+  margin: min(2.6svh, 2cqw) 0 0;
+}
+#volume-details {
+  position: absolute;
+  top: calc(100% + 1.2em);
+  max-width: 100%;
+  white-space: pre-line;
+  color: var(--ink);
+  font-size: clamp(11px, 1.06cqw, 14px);
+}
+.volume-plot {
+  position: relative;
+  min-width: 0;
+}
+.volume-new-year {
+  position: absolute;
+  inset: auto 0 100%;
+  height: clamp(29px, 5svh, 48px);
+  font: normal clamp(9px, 0.85cqw, 10px) / 12px var(--mono);
+  color: var(--soft);
+  pointer-events: none;
+}
+.volume-new-year span {
+  position: absolute;
+  left: clamp(0px, var(--center) - 5.5em, 100% - 11em);
+  width: 11em;
+  padding-left: 1.5em;
+  white-space: nowrap;
+}
+.volume-new-year span::before {
+  content: "";
+  position: absolute;
+  left: 0.5em;
+  top: 5px;
+  width: 1px;
+  height: 1px;
+  background: currentColor;
+  box-shadow: 0 -4px, -4px 0, 4px 0, 0 4px, -2px -2px, 2px -2px, -2px 2px, 2px 2px;
+}
+/* Only the text shifts at the edges. The hairline stays over the bar. */
+.volume-new-year::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: var(--center);
+  width: 1px;
+  height: calc(100% + var(--top) - 20px);
+  background: repeating-linear-gradient(currentColor 0 1px, transparent 1px 3px);
+}
+#volume-chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.32;
+  max-height: 35svh;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+/* The first time, the bars slide up from the axis. */
+.volume-bars.rising {
+  overflow: hidden;
+}
+.rising #volume-chart {
+  animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rising #volume-chart {
+    animation: none;
+  }
+}
+/* Set by visits.js until app.js has taken over. */
+.arriving > main,
+.presenting #overview {
+  display: none;
+}
+#volume-chart:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+/* The chart's length as a measure, or the chosen day under its bar. */
+.volume-axis {
+  position: relative;
+  margin-top: clamp(8px, 1.6cqw, 19px);
+  white-space: nowrap;
+}
+.volume-range {
+  display: flex;
+  justify-content: space-between;
+}
+.volume-day {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink);
+}
+.volume-axis.picked .volume-range {
+  visibility: hidden;
+}
+@media (max-width: 680px), (max-aspect-ratio: 4/5) {
+  .volume-layout {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(24px, 6svh, 78px);
+  }
+  .volume-copy {
+    display: contents;
+  }
+  #overview.volume h1 {
+    text-align: center;
+    font-size: min(9.2cqw, 6.6svh);
+  }
+  #overview.volume h1 br:first-of-type {
+    display: none;
+  }
+  .volume-plot {
+    width: 100%;
+  }
+  .volume-new-year {
+    position: relative;
+    bottom: auto;
+    height: 30px;
+  }
+  .volume-numbers {
+    order: 1;
+    margin: 0;
+    width: 100%;
+    text-align: center;
+  }
+  .volume-stats {
+    margin: auto;
+    justify-content: center;
+    text-align: center;
+    gap: 7cqw;
+    font-size: min(4.1cqw, 2.7svh);
+  }
+  .volume-stats span {
+    min-width: 34cqw;
+  }
+  .volume-stats strong {
+    font-size: min(8.35cqw, 5.4svh);
+  }
+  #volume-details {
+    width: 100%;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  .volume-layout {
+    gap: 2svh;
+    padding-bottom: 28px; /* room for the details */
+  }
+  #volume-details {
+    top: calc(100% + 0.2em);
+  }
+  #volume-chart {
+    height: 25svh;
+  }
+  .volume-plot {
+    width: 60%;
+  }
+}

@@ -1,0 +1,236 @@
+// Everything the Use data page says. pages/use.js only draws it.
+// "source": files in Source's code a part is based on ("repo:path" under github.com/source-cooperative).
+// Every file, size and command below was read or run anonymously on 17 Dec 2026 (file sizes again on 22 Dec),
+// except the two upload commands, which need an account: README of source-coop-cli. See ATTRIBUTION.md.
+window.CONTENT = window.CONTENT || {};
+CONTENT.use = {
+  rail: {
+    viewers: "Preview files",
+    ways: "Access data",
+    built: "Case studies",
+  },
+
+  // 1. The file types Source previews, one viewer at a time.
+  viewers: {
+    title: "Preview files",
+    label: "File types Source previews",
+    // The source.coop commit these files were read at (8 Dec 2026); the mono links open that version.
+    commit: "a96edb2dd6ff309bcc029d0b22ed5630dbc97051",
+    codeFiles: {
+      external: "source.coop:src/components/features/products/object-browser/ObjectPreviewExternal.tsx",
+      internal: "source.coop:src/components/features/products/object-browser/ObjectPreviewInternal.tsx",
+      store: "source.coop:src/components/features/products/object-browser/storeViewer.ts",
+    },
+    // [docs] core-concepts: "Source provides built-in preview functionality for common data formats directly in the browser."
+    // The sample key selects a local renderer in pages/previews.js.
+    items: [
+      {
+        name: "3D models",
+        sample: "mesh",
+        exts: ".glb .gltf .obj .stl",
+        code: "external",
+        file: ["harvard-lil/smithsonian-open-access", "3d/002f2567-7384-4027-9b99-bcb7a7e6361e/USNM153798_cranium_-400-150k-4096-high.gltf", 2389],
+      },
+      {
+        name: "PMTiles",
+        sample: "paris",
+        exts: ".pmtiles",
+        code: "external",
+        file: ["protomaps/openstreetmap", "v4.pmtiles", 134812420554],
+      },
+      {
+        name: "Cloud-optimized GeoTIFF",
+        sample: "elevation",
+        exts: ".tif",
+        code: "external",
+        file: ["ausantarctic/gebco", "GEBCO_2025.tif", 3263078317],
+      },
+      {
+        name: "Zarr",
+        sample: "weather",
+        exts: ".zarr",
+        code: "store",
+        file: ["dynamical/noaa-hrrr-forecast-48-hour", "v0.1.0.zarr", 0],
+        source: ["source.coop:src/components/features/products/object-browser/storeViewer.ts", "source.coop:src/lib/stores/probe.ts"],
+      },
+      {
+        name: "Icechunk",
+        sample: "ocean",
+        exts: ".icechunk",
+        code: "store",
+        file: ["bkr/aoml", "aoml_2012.icechunk", 0],
+        source: ["source.coop:src/components/features/products/object-browser/storeViewer.ts", "source.coop:src/lib/files.ts"],
+      },
+      {
+        name: "Parquet",
+        sample: "fields",
+        exts: ".parquet",
+        code: "external",
+        file: ["ftw/global-data-2e", "vector/2023/zone=14/utm14.parquet", 3394634682],
+      },
+      {
+        name: "STAC GeoParquet",
+        sample: "scenes",
+        exts: ".parquet",
+        code: "external",
+        file: ["maxar/maxar-opendata", "maxar-opendata.parquet", 3671687],
+      },
+      {
+        name: "CSV",
+        sample: "ports",
+        exts: ".csv .tsv",
+        code: "external",
+        file: ["earthgenome/food-twin", "inputs/infrastructure/IWWPorts_infrastructure.csv", 44233],
+      },
+      {
+        name: "Markdown",
+        sample: "md",
+        exts: ".md .markdown",
+        code: "internal",
+        file: ["ftw/global-data-2e", "README.md", 9020],
+        source: ["source.coop:src/components/features/products/object-browser/ObjectPreviewInternal.tsx"],
+      },
+      {
+        name: "Text",
+        sample: "txt",
+        exts: ".txt",
+        code: "internal",
+        file: ["planet/disasterdata", "llms.txt", 8626],
+        source: ["source.coop:src/components/features/products/object-browser/ObjectPreviewInternal.tsx"],
+      },
+      {
+        name: "STAC catalog",
+        sample: "stac",
+        exts: ".json",
+        code: "external",
+        file: ["planet/disasterdata", "catalog.json", 5025],
+      },
+      {
+        name: "JSON",
+        sample: "catalog",
+        exts: ".json .jsonl .ndjson",
+        code: "external",
+        file: ["source/metadata-catalog", "catalog.jsonl", 0],
+      },
+      {
+        name: "Images",
+        sample: "photo",
+        exts: ".png .jpg .webp .svg …",
+        code: "external",
+        file: ["ftw/global-data-2e", "assets/readme/change-matopiba-2018.jpg", 39455],
+      },
+      {
+        name: "PDF",
+        sample: "pdf",
+        exts: ".pdf",
+        code: "external",
+        file: ["planet/rapidai4eo", "documentation.pdf", 247728],
+      },
+      {
+        name: "ZIP",
+        sample: "lakes",
+        exts: ".zip",
+        code: "external",
+        file: ["agentmorris/lila-wildlife", "adkres-invasive/data_12_lakes.zip", 158681914],
+      },
+    ],
+    source: [
+      "source.coop:src/components/features/products/object-browser/ObjectPreview.tsx",
+      "source.coop:src/components/features/products/object-browser/ObjectPreviewExternal.tsx",
+    ],
+  },
+
+  // 2. One file, the ways to reach it, and its two addresses.
+  ways: {
+    title: "Access data",
+    command: "command",
+    exampleLabel: "Example files by cloud provider",
+    examples: window.EXPLAINER_DATA.clouds,
+    // Named as in the docs' "Data Access Methods" list (https://docs.source.coop/core-concepts).
+    // `generic`: the command depends only on the file's address, so it is shown for any public product.
+    methods: [
+      {
+        name: "File URL",
+        description: "Open the file via Source",
+        generic: true,
+        address: "file URL",
+        command: (f) => f.url,
+      },
+      {
+        name: "Browser",
+        description: "Preview on Source",
+        generic: true,
+        address: "browser link",
+        command: (f) => f.page,
+        source: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
+      },
+      {
+        name: "curl",
+        description: "Read the first 1,024 bytes",
+        generic: true,
+        // Byte-range read: answered 206, content-range bytes 0-1023/231692.
+        command: (f) => "curl -r 0-1023 " + f.url,
+        source: ["data.source.coop:README.md"],
+      },
+      {
+        name: "AWS CLI",
+        description: "Download the file",
+        note: {
+          text: "For restricted data, sign in with the",
+          link: "Source CLI",
+          href: "https://docs.source.coop/upload-with-the-cli",
+        },
+        command: (f) => "aws s3 cp " + f.s3 + " . --endpoint-url https://data.source.coop --no-sign-request",
+        source: ["data.source.coop:src/lib.rs"],
+      },
+      {
+        name: "GDAL",
+        description: "Inspect the GeoTIFF header",
+        // Reads the header with range requests: Driver GTiff, 200 × 200, LAYOUT=COG.
+        command: (f) => "gdalinfo /vsicurl/" + f.url,
+        source: ["data.source.coop:README.md"],
+      },
+    ],
+    addresses: {
+      viaSource: "Via Source",
+      permissions: "Source permissions",
+      analytics: "Source Analytics",
+      counted: "Counted in",
+      cloud: {
+        name: (provider) => "Direct from " + provider,
+        permissions: (provider) => provider + " permissions",
+        excluded: "Not counted in",
+        address: "Cloud address",
+      },
+      source: ["data.source.coop:src/lib.rs", "data.source.coop:src/analytics.rs", "data.source.coop:src/source_api/registry.rs"],
+      cloudSource: ["source.coop:src/components/features/products/object-browser/ObjectSummary.tsx"],
+    },
+  },
+
+  // 3. Three case studies on docs.source.coop.
+  built: {
+    title: "Case studies",
+    // Each case: the product, one of its files, and the case study on docs.source.coop.
+    // Names and previews come from the Overview (content/overview.js, reuse.items, same id).
+    items: [
+      {
+        id: "fika",
+        product: "fika/waternet",
+        file: "pmtiles/1020000010.pmtiles",
+        caseStudy: "https://docs.source.coop/case-studies/fika",
+      },
+      {
+        id: "earth-genome",
+        product: "earthgenome/sentinel2-temporal-mosaics",
+        file: "18LWR_2023-01-01_2024-01-01/TCI.tif",
+        caseStudy: "https://docs.source.coop/case-studies/earth-genome",
+      },
+      {
+        id: "dynamical",
+        product: "dynamical/noaa-hrrr-forecast-48-hour",
+        file: "v0.1.0.zarr",
+        caseStudy: "https://docs.source.coop/case-studies/dynamical",
+      },
+    ],
+  },
+};

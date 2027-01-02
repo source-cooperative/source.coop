@@ -18,6 +18,7 @@ Read files through `data.source.coop` rather than by following the file browser 
 
 ## Docs
 
+- [Interactive walkthrough](https://source.coop/-/explainer/index.html) — explore publishing, data access, roles and how requests reach storage
 - [What is Source Cooperative](https://docs.source.coop/what-is-source): what the platform is for and who runs it
 - [Core concepts](https://docs.source.coop/core-concepts): accounts, organizations, products and data connections
 - [Access data](https://docs.source.coop/data-proxy): reading products through the S3-compatible data proxy, anonymously or with credentials

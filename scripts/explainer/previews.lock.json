@@ -1,0 +1,56 @@
+{
+  "mesh": {
+    "path": "3d/002f2567-7384-4027-9b99-bcb7a7e6361e/USNM153798_cranium_-400-150k-4096-high.gltf",
+    "product": "harvard-lil/smithsonian-open-access",
+    "size": 2389,
+    "etag": "\"362125968c33f3918eff9f4a4fa43419\""
+  },
+  "paris": {
+    "path": "v4.pmtiles",
+    "product": "protomaps/openstreetmap",
+    "size": 134812420554,
+    "etag": "\"9e09dd251e816c0ea9208e1e34c28eba-2572\""
+  },
+  "elevation": {
+    "path": "GEBCO_2025.tif",
+    "product": "ausantarctic/gebco",
+    "size": 3263078317,
+    "etag": "\"f83aa4a6c84228ebba319558c9e7c346-389\""
+  },
+  "weather": {
+    "path": "v0.1.0.zarr",
+    "product": "dynamical/noaa-hrrr-forecast-48-hour",
+    "size": 78426,
+    "etag": "\"6414b14cbf8e40be9a3acc47da0b55c7\""
+  },
+  "ocean": {
+    "path": "aoml_2012.icechunk",
+    "product": "bkr/aoml",
+    "size": 690,
+    "etag": "\"84b8cc894bbcadd62e8aae1961e29ad3\""
+  },
+  "fields": {
+    "path": "vector/2023/zone=14/utm14.parquet",
+    "product": "ftw/global-data-2e",
+    "size": 3394634682,
+    "etag": "\"da201a2c63f3a48c9eab05f35bdeb2da\""
+  },
+  "scenes": {
+    "path": "maxar-opendata.parquet",
+    "product": "maxar/maxar-opendata",
+    "size": 3671687,
+    "etag": "\"1f1872b69197340f4f14d871fa3dddd3\""
+  },
+  "pdf": {
+    "path": "documentation.pdf",
+    "product": "planet/rapidai4eo",
+    "size": 247728,
+    "etag": "0x8DB55568DA20F3B"
+  },
+  "lakes": {
+    "path": "adkres-invasive/data_12_lakes.zip",
+    "product": "agentmorris/lila-wildlife",
+    "size": 158681914,
+    "etag": "\"0204c4064a3501da109474fa175f32c1\""
+  }
+}

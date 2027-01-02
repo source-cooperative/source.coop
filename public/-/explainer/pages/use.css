@@ -1,0 +1,768 @@
+/* Use data. Three scenes: preview → access data → use cases. */
+
+/* Shared rhythm for the page's three scenes (style.css gives it to #maps/#viewers/.compact). */
+@media (min-width: 801px) {
+  body[data-page="use"] .scene {
+    gap: clamp(16px, 3svh, 32px);
+    padding-top: clamp(20px, 3.8svh, 48px);
+  }
+  body[data-page="use"] .scene .stage {
+    gap: clamp(18px, 3.4svh, 36px);
+    justify-content: center;
+  }
+}
+@media (min-width: 961px) and (max-height: 690px) {
+  body[data-page="use"] .scene {
+    padding-block: 16px;
+    gap: 14px;
+  }
+  body[data-page="use"] .scene .stage {
+    gap: 16px;
+  }
+}
+
+/* Choices: a quiet column of plain names. The chosen one carries an ink rule. */
+.formats {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.formats button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0 0 0 16px;
+  border-left: 1px solid var(--line);
+  color: var(--soft);
+  font-size: var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.formats button:hover,
+.formats button:focus-visible {
+  color: var(--ink);
+}
+.formats [aria-pressed="true"] {
+  color: var(--ink);
+  border-left: 2px solid var(--ink);
+  padding-left: 15px;
+}
+
+/* 1. One viewer at a time, in a dark window like Source's object page. */
+.viewer {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(170px, 15rem) minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 56px);
+  align-items: stretch;
+}
+.formats {
+  justify-content: space-between;
+}
+.formats button {
+  flex: 1;
+  max-height: 40px;
+  min-height: 22px;
+}
+.window {
+  min-width: 0;
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pane .titlebar {
+  padding: 14px 20px;
+}
+.pane .titlebar span {
+  color: var(--mute-on-dark);
+}
+.pane .titlebar b {
+  color: var(--bone);
+}
+.screen {
+  height: clamp(220px, calc(100svh - 420px), 560px);
+  background: var(--ink);
+  border-bottom: 1px solid var(--light);
+  display: grid;
+  overflow: hidden;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 20px;
+  min-height: 52px;
+  font-size: var(--small);
+}
+.meta .code-link {
+  padding: 0;
+  gap: 7px;
+  color: var(--mute-on-dark);
+  font-size: var(--small);
+  white-space: nowrap;
+}
+.meta .code-link:hover {
+  color: var(--bone);
+}
+.meta .code-link .icon {
+  width: 0.8em;
+  height: 0.8em;
+}
+.meta > span,
+.meta output {
+  margin-left: auto;
+  color: var(--mute-on-dark);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.meta output {
+  margin-left: 0;
+  min-width: 6ch;
+  text-align: right;
+  color: var(--bone);
+}
+.meta .scroll-hint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-left: 0;
+}
+/* While only the still is there, nothing can change yet. */
+.pane:is([data-sample="mesh"], [data-sample="elevation"], [data-sample="weather"]):not(.live) :is(.scroll-hint, output) {
+  visibility: hidden;
+}
+.scroll-hint i {
+  font: 1.35em/1 var(--sans);
+}
+
+/* 3. Use case examples: the three case studies. */
+body[data-page="use"] .gallery .out {
+  font-size: inherit;
+  gap: 0.45em;
+  padding: 0;
+  justify-content: start;
+}
+body[data-page="use"] .gallery .out .icon {
+  width: 0.85em;
+  height: 0.85em;
+}
+body[data-page="use"] .caption .out:last-child {
+  font-size: var(--small);
+}
+body[data-page="use"] .gallery h3 {
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+body[data-page="use"] .gallery h3 a {
+  line-height: 1.35;
+}
+@media (min-width: 801px) {
+  #built .stage {
+    max-width: min(100%, 157svh);
+  }
+  body[data-page="use"] .gallery :is(.compare, .forecast) {
+    aspect-ratio: 1.04;
+    max-height: 49svh;
+  }
+  body[data-page="use"] .gallery .forecast img {
+    height: 76%;
+  }
+}
+@media (min-width: 801px) and (max-height: 890px) {
+  #built .caption {
+    padding: 9px 0;
+  }
+  #built .gallery h3 {
+    margin-top: 12px;
+  }
+}
+
+/* Narrow screens: the names become one row above what they choose. */
+@media (max-width: 800px) {
+  .viewer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .formats {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .formats::-webkit-scrollbar {
+    display: none;
+  }
+  .formats button,
+  .formats [aria-pressed="true"] {
+    flex: none;
+    width: auto;
+    max-height: none;
+    padding: 8px 0;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .formats [aria-pressed="true"] {
+    border-bottom-color: var(--ink);
+  }
+  .screen {
+    height: clamp(245px, 44svh, 440px);
+  }
+  .meta {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 8px 14px;
+  }
+  .pane .titlebar {
+    padding: 13px 16px;
+  }
+}
+
+/* Each local file keeps its place and its controls when hidden. */
+.screen {
+  position: relative;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  font: var(--small) / 1.5 var(--mono);
+  background: var(--ink-2);
+}
+.screen:has(.table-tools) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+/* The page keeps vertical swipes. Horizontal ones come to the viewer. */
+.screen {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.screen:focus-visible,
+.scrollable:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: -4px;
+}
+/* A still and the canvas that replaces it take the same place. */
+.screen > :is(canvas, .photo, .still) {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+[data-sample="mesh"] .screen {
+  background: var(--ink);
+}
+/* The model is sized by the window's height, whatever its width. */
+[data-sample="mesh"] .still {
+  width: auto;
+  max-width: none;
+  justify-self: center;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+[data-sample="paris"] .still {
+  object-fit: cover;
+}
+[data-sample="mesh"].live .screen,
+.pane:has(.zoom-tools) .screen {
+  cursor: grab;
+}
+[data-sample="elevation"].live .screen {
+  cursor: ew-resize;
+}
+[data-sample="mesh"].live .screen:active,
+.pane:has(.zoom-tools) .screen:active {
+  cursor: grabbing;
+}
+.pane:has(.zoom-tools) .screen > * {
+  pointer-events: none;
+}
+.ocean-map {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-area: 1/1;
+}
+.ocean-map > * {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ocean-map img {
+  filter: grayscale(85%) brightness(65%);
+}
+.ocean-map svg {
+  position: relative;
+}
+.ocean-map circle {
+  r: var(--point-radius, 3.5px);
+  pointer-events: auto;
+  stroke: var(--ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ocean-map circle:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+.ocean-map ~ .missing {
+  grid-area: 1/1;
+  place-self: center;
+  position: relative;
+  background: var(--ink);
+}
+[data-sample="ocean"] {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  [data-sample="ocean"] .zoom-hint {
+    display: none;
+  }
+  [data-sample="ocean"] .meta > span:first-of-type {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+.meta:has(.zoom-tools) {
+  padding-block: 6px;
+  column-gap: 14px;
+  flex-wrap: nowrap;
+}
+.meta:has(.zoom-tools) > span:first-of-type {
+  margin-left: 0;
+  color: var(--bone);
+  border-left: 1px solid var(--light);
+  padding-left: 14px;
+}
+.zoom-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.zoom-tools button {
+  height: 38px;
+  min-width: 38px;
+  border-radius: 3px;
+  font-size: 20px;
+  line-height: 1;
+}
+.zoom-tools button:nth-child(2) {
+  min-width: 6ch;
+  font-size: var(--small);
+}
+.zoom-tools button:enabled:hover {
+  background: var(--light);
+}
+@media (max-width: 1070px), (pointer: coarse) {
+  .zoom-hint {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .meta:has(.zoom-tools) .code-link {
+    display: none;
+  }
+  .meta:has(.zoom-tools) > span:first-of-type {
+    padding-left: 0;
+    border: 0;
+  }
+  .zoom-tools button {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+.screen canvas {
+  background: var(--ink-2);
+}
+[data-sample="weather"] canvas {
+  cursor: crosshair;
+}
+.reading {
+  position: absolute;
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 4px 8px;
+  pointer-events: none;
+}
+.heat {
+  pointer-events: none;
+}
+.heat {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: var(--ink);
+  padding: 5px 9px;
+  border-radius: 3px;
+}
+.heat i {
+  display: inline-block;
+  width: 90px;
+  height: 7px;
+  background: linear-gradient(90deg, #3a619d, #6bbec3, #f5e6ae, #ee8f4e, #a33138);
+}
+.scrollable {
+  min-width: 0;
+  /* The wheel scrolls the page. Rows and pages move sideways, by drag or with the arrow keys. */
+  overflow: hidden;
+}
+.missing {
+  padding: 18px 22px;
+}
+.table-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  gap: 12px;
+  color: #c3cdca;
+}
+.filter {
+  width: min(55%, 220px);
+  background: var(--ink);
+  color: var(--bone);
+  padding: 6px 10px;
+  border: 1px solid var(--light);
+  border-radius: 4px;
+}
+.filter::placeholder {
+  color: #b4bfbb;
+}
+.screen table {
+  width: 100%;
+  table-layout: auto;
+  font: inherit;
+  color: inherit;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.screen :is(th, td) {
+  font: inherit;
+  text-align: right;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 1px solid var(--light);
+  padding: 9px 18px;
+  width: auto;
+}
+.screen th {
+  position: sticky;
+  top: 0;
+  background: var(--ink-3);
+  color: #ccd6d2;
+}
+.screen th button::after {
+  content: " ↕";
+  opacity: 0.6;
+}
+.screen th[aria-sort="ascending"] button::after {
+  content: " ↑";
+  opacity: 1;
+}
+.screen th[aria-sort="descending"] button::after {
+  content: " ↓";
+  opacity: 1;
+}
+.screen tr:hover {
+  background: #334141;
+}
+.screen tbody:has(.active) tr:hover {
+  background: transparent;
+}
+.screen tbody tr.active td {
+  background: #3c5151;
+  color: white;
+}
+.screen tbody tr.active td:first-child {
+  box-shadow: inset 2px 0 var(--bone);
+}
+.screen :is(th, td):first-child {
+  text-align: left;
+}
+.records :is(summary, .out) {
+  display: flex;
+  width: 100%;
+  cursor: pointer;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 18px;
+  border-top: 1px solid var(--light);
+  font: inherit;
+}
+.records summary::after {
+  content: "+";
+}
+.records [open] summary::after {
+  content: "−";
+}
+.records [open] summary {
+  background: var(--ink-3);
+}
+.records pre,
+.document {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 18px 22px;
+  line-height: 1.7;
+}
+.document.md {
+  font: 16px/1.6 var(--sans);
+  max-width: 76ch;
+  margin: auto;
+  max-height: 100%;
+}
+.document h3 {
+  margin: 0;
+  font: 700 1.35em/1.25 var(--mono);
+}
+.paper img {
+  display: block;
+  width: min(100%, 680px);
+  height: auto;
+  margin: auto;
+  background: white;
+  border-bottom: 8px solid var(--ink-2);
+}
+.meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  .meta {
+    min-height: 60px;
+  }
+  .meta:has(output, .scroll-hint) .code-link {
+    display: none;
+  }
+  .meta:has(output, .scroll-hint) {
+    flex-wrap: nowrap;
+  }
+  .meta:has(output, .scroll-hint) > span:first-of-type {
+    margin: 0 auto 0 0;
+  }
+  .pane[data-sample="weather"] .meta > span:first-of-type {
+    white-space: normal;
+  }
+  /* Every column fits, so a sideways swipe can move through the rows. */
+  .screen :is(th, td) {
+    padding: 8px 6px;
+    font-size: clamp(9.5px, 2.75vw, 13px);
+  }
+  .screen :is(th, td):first-child {
+    padding-left: 14px;
+  }
+  .screen :is(th, td):last-child {
+    padding-right: 14px;
+  }
+  .screen th button::after {
+    content: none;
+  }
+  [data-sample="scenes"] :is(th, td) {
+    padding-inline: 4px;
+    font-size: clamp(9px, 2.55vw, 13px);
+  }
+}
+/* 2. Two fixed access routes. Only the Source example switches tools. */
+.ways {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3.5svh, 36px);
+}
+.access-example, .access-clouds, .access-clouds button, .access-route h3, #ways .tile {
+  display: flex;
+  align-items: center;
+}
+.access-example {
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+.access-clouds {
+  flex: none;
+  gap: clamp(15px, 2vw, 32px);
+}
+.access-clouds button {
+  gap: 8px;
+  padding: 14px 0;
+  color: var(--soft);
+  font-size: var(--ui);
+}
+.access-clouds img {
+  width: 26px;
+  height: 23px;
+  object-fit: contain;
+}
+.access-clouds button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: var(--ink);
+}
+.access-clouds button[aria-pressed=true] {
+  box-shadow: inset 0 -2px;
+}
+.access-file, .tile span {
+  min-width: 0;
+}
+#ways .tile {
+  max-width: 100%;
+  gap: 12px;
+  padding: 0;
+  font-size: var(--ui);
+  text-decoration: none;
+}
+.tile :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile b { font-weight: 700; text-decoration: underline; }
+.tile small {
+  margin-top: 4px;
+  font-size: var(--small);
+  color: var(--soft);
+}
+.tile > .icon:first-child { width: 25px; height: 25px; }
+.access-route {
+  --inset: clamp(14px, 1.5vw, 22px);
+  display: grid;
+  grid-template-columns: 29% minmax(0, 1fr);
+  gap: 14px 4%;
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: clamp(18px, 3.5svh, 36px);
+}
+.access-route h3 { gap: 10px; }
+.access-route h3 :is(img, .icon) {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+}
+.access-route figcaption {
+  position: static;
+  margin-top: 8px;
+  font: 12px/1.45 var(--sans);
+  text-align: left;
+}
+.access-route figcaption a {
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.source-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+/* Reserve the second line when the sign-in note wraps, so switching tools keeps the page still. */
+.source-caption [hidden] {
+  display: inline !important;
+  visibility: hidden;
+}
+.source-caption .icon {
+  width: .85em;
+  height: .85em;
+}
+.source-tools {
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 4px;
+}
+.cloud-address .copyline {
+  background: rgba(18, 26, 27, 0.045);
+  color: var(--ink);
+}
+.cloud-address .copy:hover { background: var(--line); }
+.methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(24px, 4%, 34px);
+  padding-inline: var(--inset);
+  border-bottom: 1px solid var(--light);
+}
+.methods button {
+  color: #b7bfbd;
+  line-height: 1.3;
+  padding: 11px 0;
+  white-space: nowrap;
+}
+.methods button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--bone);
+}
+.methods button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px;
+}
+/* Keep the picker still when providers and commands wrap at different lengths. */
+.commands, .commands [data-pane], .cloud-address, .cloud-info,
+:is(.commands, .cloud-address) [data-example] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.commands [data-pane], :is(.commands, .cloud-address, .cloud-info) [data-example] {
+  grid-area: 1/1;
+}
+.cloud-info [hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+:is(.commands, .cloud-address) [hidden] {
+  display: grid !important;
+  visibility: hidden;
+}
+.access-route .copyline {
+  width: 100%;
+  margin: 0;
+  padding: var(--inset);
+  align-items: center;
+  gap: 16px;
+}
+.access-route .copyline code {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.access-route code:has(.address-link) { text-wrap: balance; }
+#ways .address-link {
+  display: inline;
+  text-decoration: none;
+  font-size: inherit;
+  padding: 0;
+}
+#ways .address-link:hover { text-decoration: underline; }
+.address-link .icon {
+  margin-left: .4em;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.1em;
+}
+.access-route :is(.methods button, .copyline) {
+  font-size: clamp(12px, 1vw, 14px);
+}
+@media (max-width: 900px) {
+  .ways { gap: 20px; }
+  .access-route {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 20px;
+  }
+  .access-route h3 { gap: 7px; }
+  .access-route .copyline { gap: 8px; }
+}
+@media (max-width: 800px) {
+  .access-example {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .access-file { max-width: 100%; }
+  .access-clouds button { padding-block: 10px; }
+}
+@media (max-width: 500px) {
+  .access-clouds { width: 100%; justify-content: space-between; gap: 6px; }
+  .access-clouds button { gap: 6px; }
+  .access-clouds img { width: 21px; }
+  .methods { justify-content: space-between; gap: 0 8px; }
+}
