@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/source-cooperative/source.coop/compare/v1.8.4...v1.9.0) (2027-01-02)
+
+
+### Features
+
+* limit a product to one data connection ([#834](https://github.com/source-cooperative/source.coop/issues/834)) ([27b41b0](https://github.com/source-cooperative/source.coop/commit/27b41b09cc4607dba82e304c5698f485354059ed))
+
+
+### Bug Fixes
+
+* **auth:** check access in each settings and admin page, and redirect to sign in ([#846](https://github.com/source-cooperative/source.coop/issues/846)) ([e3c81f1](https://github.com/source-cooperative/source.coop/commit/e3c81f1c77b737bb354f5c8993c89ebb5a3f828e))
+* **ui:** show the hamburger-sized skeleton for the menu on mobile ([#809](https://github.com/source-cooperative/source.coop/issues/809)) ([e922f61](https://github.com/source-cooperative/source.coop/commit/e922f61f9d4d838cf0081e59e34b951ed1c4a6fb))
+
 ## [1.8.4](https://github.com/source-cooperative/source.coop/compare/v1.8.3...v1.8.4) (2026-12-15)
 
 
