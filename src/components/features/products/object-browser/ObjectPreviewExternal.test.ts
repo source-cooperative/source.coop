@@ -151,14 +151,23 @@ function mockFetchResponse(bytes: Buffer) {
 
 describe("getIframeSrc", () => {
   describe("tif/tiff", () => {
-    it("returns null for a regular TIFF (IFD beyond probe)", async () => {
+    it("returns the image-viewer URL for a regular TIFF (IFD beyond probe)", async () => {
       // Simulate a non-COG TIFF: valid header but IFD offset points past the buffer.
       const buf = Buffer.alloc(64);
       buf.writeUInt16LE(0x4949, 0);
       buf.writeUInt16LE(42, 2);
       buf.writeUInt32LE(0xffff, 4); // IFD beyond probe
       mockFetchResponse(buf);
-      await expect(getIframeSrc(sourceUrl, "tif")).resolves.toBeNull();
+      await expect(getIframeSrc(sourceUrl, "tif")).resolves.toMatch(/image-viewer/);
+    });
+
+    it("returns the image-viewer URL for a regular TIFF with .tiff extension", async () => {
+      const buf = Buffer.alloc(64);
+      buf.writeUInt16LE(0x4949, 0);
+      buf.writeUInt16LE(42, 2);
+      buf.writeUInt32LE(0xffff, 4);
+      mockFetchResponse(buf);
+      await expect(getIframeSrc(sourceUrl, "tiff")).resolves.toMatch(/image-viewer/);
     });
 
     it("returns the cog-viewer URL when the probe returns null (multi-tile COG)", async () => {

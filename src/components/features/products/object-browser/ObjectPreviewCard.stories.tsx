@@ -59,6 +59,15 @@ export const COG: Story = {
   },
 };
 
+/** A plain TIFF (non-COG): previewed with image-viewer rather than cog-viewer. */
+export const TIFF: Story = {
+  args: {
+    viewerUrl: "https://source-cooperative.github.io/image-viewer/?url=...",
+    label: "TIFF",
+    children: viewerPlaceholder,
+  },
+};
+
 /** A Zarr v2 store detected by the server-side probe. */
 export const ZarrV2: Story = {
   name: "Zarr v2",
