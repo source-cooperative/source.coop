@@ -70,7 +70,6 @@ const NON_ACCOUNT_SEGMENTS = new Set([
   "admin",
   "edit",
   "email-verified",
-  "feed.xml",
   "featured",
   "logout",
   "onboarding",
